@@ -452,6 +452,7 @@ public class HTMLExtractManager {
 
                             Intent i = new Intent(UIManager.ACTION_WEATHER);
                             i.putExtra(XMLPrefsManager.VALUE_ATTRIBUTE, o);
+                            if(weatherFormat.equals(Behavior.weather_format.defaultValue())) i.putExtra(UIManager.WEATHER_SHORT, weather.getShort());
                             LocalBroadcastManager.getInstance(context.getApplicationContext()).sendBroadcast(i);
                         }
                     } else if(pathType == StoreableValue.Type.xpath) {

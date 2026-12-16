@@ -42,6 +42,7 @@ import ohi.andre.consolelauncher.managers.notifications.NotificationMonitorServi
 import ohi.andre.consolelauncher.managers.notifications.NotificationService;
 import ohi.andre.consolelauncher.managers.suggestions.SuggestionsManager;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
+import ohi.andre.consolelauncher.terminal.Fastfetch;
 import ohi.andre.consolelauncher.terminal.Picker;
 import ohi.andre.consolelauncher.terminal.PickerHost;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
@@ -82,6 +83,8 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
 
         Intent startMain = new Intent(Intent.ACTION_MAIN);
         startMain.addCategory(Intent.CATEGORY_HOME);
+        startMain.setClass(this, LauncherActivity.class); // this one, also when another app is the home screen
+        startMain.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
         CharSequence reloadMessage = Tuils.EMPTYSTRING;
         if (categories != null && !categories.isEmpty()) {
@@ -355,6 +358,8 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
         in.in(Tuils.EMPTYSTRING);
         ui.focusTerminal();
 
+        if(XMLPrefsManager.getBoolean(Ui.show_fastfetch)) out.onOutput(Fastfetch.text(this));
+
         List<String> imported = ThemeEngine.takeImported();
         if(!imported.isEmpty()) out.onOutput(getString(R.string.config_imported) + Tuils.SPACE + TextUtils.join(", ", imported));
         for(String error : ThemeEngine.errors()) out.onOutput(ThemeEngine.errorColor(), error);
@@ -476,11 +481,8 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
         if(main != null) main.destroy();
         if(ui != null) ui.dispose();
 
-        if(last) {
-            XMLPrefsManager.dispose();
-            if(RegexManager.instance != null) RegexManager.instance.dispose();
-            if(TimeManager.instance != null) TimeManager.instance.dispose();
-        }
+//        RegexManager and TimeManager stay: there can be two of these at once, in the recent apps and as the home screen
+        XMLPrefsManager.dispose();
 
         disposed = true;
     }

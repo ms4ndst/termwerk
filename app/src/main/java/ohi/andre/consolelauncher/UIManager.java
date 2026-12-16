@@ -82,6 +82,7 @@ public class UIManager {
     public static String ACTION_LOGTOFILE = BuildConfig.APPLICATION_ID + ".ui_log";
     public static String ACTION_CLEAR = BuildConfig.APPLICATION_ID + "ui_clear";
     public static String ACTION_WEATHER = BuildConfig.APPLICATION_ID + "ui_weather";
+    public static final String WEATHER_SHORT = "short";
     public static String ACTION_WEATHER_GOT_LOCATION = BuildConfig.APPLICATION_ID + "ui_weather_location";
     public static String ACTION_WEATHER_DELAY = BuildConfig.APPLICATION_ID + "ui_weather_delay";
     public static String ACTION_WEATHER_MANUAL_UPDATE = BuildConfig.APPLICATION_ID + "ui_weather_update";
@@ -788,7 +789,8 @@ public class UIManager {
 
                     s = Tuils.span(context, s, weatherColor, labelSizes[Label.weather.ordinal()]);
 
-                    updateText(Label.weather, s);
+                    String compact = intent.getStringExtra(WEATHER_SHORT);
+                    updateText(Label.weather, compact == null ? s : Tuils.span(context, compact, weatherColor, labelSizes[Label.weather.ordinal()]));
 
                     if(showWeatherUpdate) {
                         // Output only the formatted weather line (location + condition + temperature)

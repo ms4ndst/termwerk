@@ -215,15 +215,6 @@ public class RegexManager {
         return s;
     }
 
-    public void dispose() {
-        if(regexes != null) {
-            regexes.clear();
-            regexes = null;
-        }
-
-        instance = null;
-    }
-
     public static class Regex {
         public Pattern regex;
         public String literalPattern;

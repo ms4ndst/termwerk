@@ -9,10 +9,14 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.time.Duration
 import java.time.Instant
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Forecasts from SMHI, the Swedish weather service. They cover northern Europe, and need no key. */
 object Smhi {
-    class Weather(val celsius: Double, val sky: String)
+    class Weather(val celsius: Double, val sky: String) {
+        /** "5° Halfclear sky", for the status line. */
+        val short: String get() = "${celsius.roundToInt()}° $sky".trim()
+    }
 
     /** Positions have to be within the area, and can't have many decimals. */
     @JvmStatic

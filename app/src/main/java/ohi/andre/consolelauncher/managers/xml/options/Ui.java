@@ -668,10 +668,26 @@ public enum Ui implements XMLPrefsSave {
             return XMLPrefsSave.BOOLEAN;
         }
     },
+    show_fastfetch {
+        @Override
+        public String defaultValue() {
+            return "true";
+        }
+
+        @Override
+        public String info() {
+            return "If true, t-ui starts with what the command \"fastfetch\" shows: a logo and facts about your phone";
+        }
+
+        @Override
+        public String type() {
+            return XMLPrefsSave.BOOLEAN;
+        }
+    },
     weather_index {
         @Override
         public String defaultValue() {
-            return "7";
+            return "0";
         }
 
         @Override

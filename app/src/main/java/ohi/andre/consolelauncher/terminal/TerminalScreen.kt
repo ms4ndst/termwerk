@@ -5,6 +5,7 @@ package ohi.andre.consolelauncher.terminal
 import android.text.InputType
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -53,15 +54,20 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -506,8 +512,11 @@ private fun StatusLines(state: TerminalState, style: TerminalStyle) {
     val more = state.status(Place.More)
     val density = LocalDensity.current
     Column(Modifier.fillMaxWidth().background(style.surface)) {
-        if (more.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = GUTTER, vertical = 2.dp)) {
-            StatusItems(more, style, density)
+        if (more.isNotEmpty()) {
+            val scroll = rememberScrollState()
+            Row(Modifier.fadingEdges(scroll).horizontalScroll(scroll).padding(horizontal = GUTTER, vertical = 2.dp)) {
+                StatusItems(more, style, density)
+            }
         }
         if (session.isNotEmpty() || main.isNotEmpty()) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             session.forEach {
@@ -520,6 +529,18 @@ private fun StatusLines(state: TerminalState, style: TerminalStyle) {
             Row(Modifier.padding(horizontal = GUTTER, vertical = 2.dp)) { StatusItems(main, style, density) }
         }
     }
+}
+
+/** Fades out the sides there's more to scroll to. */
+private fun Modifier.fadingEdges(scroll: ScrollState) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    val edge = 40.dp.toPx()
+    if (scroll.canScrollBackward) drawRect(
+        Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), 0f, edge), size = Size(edge, size.height), blendMode = BlendMode.DstIn,
+    )
+    if (scroll.canScrollForward) drawRect(
+        Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), size.width - edge, size.width), Offset(size.width - edge, 0f), Size(edge, size.height), blendMode = BlendMode.DstIn,
+    )
 }
 
 @Composable

@@ -299,6 +299,7 @@
     <string name="help_shortcut">-ls [appName] -> show the shortcuts of this app
         \n-use [shortcutID OR shortcut index] [optional: appName] -> use the specified shortcut
         \n-cp [index] [appName] -> copy to clipboard the nth shortcut of the selected app (first: 0)</string>
+    <string name="help_fastfetch">A logo and facts about your phone. It\'s also shown at the start, unless \"show_fastfetch\" is false</string>
     <string name="help_status">Get info about battery charge, wifi status and mobile data</string>
     <string name="help_theme">\"theme\" alone opens a list to try them out
         \n-list -> list the themes

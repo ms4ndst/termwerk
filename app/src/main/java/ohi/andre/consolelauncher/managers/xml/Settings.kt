@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import ohi.andre.consolelauncher.commands.CommandsPreferences
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave
 import ohi.andre.consolelauncher.managers.xml.options.Behavior
+import ohi.andre.consolelauncher.managers.xml.options.Ui
 import ohi.andre.consolelauncher.theming.Argb
 import ohi.andre.consolelauncher.theming.LauncherConfig
 import ohi.andre.consolelauncher.theming.OptionColors
@@ -112,6 +113,10 @@ object Settings {
                     option == null -> value.toIntOrNull()?.let { settings = settings + (node.tagName to JsonPrimitive(it)) }
                     // These were the default for another weather service.
                     option == Behavior.weather_format && ("Weather:" in value || "Temp:" in value) -> Unit
+                    // The old default. It put the weather last, where it's off the screen.
+                    option == Ui.weather_index && value == "7" -> Unit
+                    // Also an old default; fastfetch is there instead.
+                    option == Behavior.show_hints && value == "true" -> Unit
                     OptionColors.covers(option) -> color(value)?.let {
                         if (it == color(option.defaultValue())) custom -= option.label() else custom[option.label()] = Argb.hex(it)
                     }

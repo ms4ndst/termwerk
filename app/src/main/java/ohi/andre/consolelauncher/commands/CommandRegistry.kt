@@ -26,6 +26,7 @@ object CommandRegistry {
         ohi.andre.consolelauncher.commands.main.raw.devutils(),
         ohi.andre.consolelauncher.commands.main.raw.donate(),
         ohi.andre.consolelauncher.commands.main.raw.exit(),
+        ohi.andre.consolelauncher.commands.main.raw.fastfetch(),
         ohi.andre.consolelauncher.commands.main.raw.flash(),
         ohi.andre.consolelauncher.commands.main.raw.font(),
         ohi.andre.consolelauncher.commands.main.raw.help(),

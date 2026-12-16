@@ -194,9 +194,4 @@ public class TimeManager {
         return spannableString;
     }
 
-    public void dispose() {
-        dateFormatList = null;
-
-        instance = null;
-    }
 }

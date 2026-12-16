@@ -25,4 +25,9 @@ class SmhiTest {
     @Test fun positionsHaveFewDecimals() {
         assertEquals("https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/18.0686/lat/59.3293/data.json", Smhi.url(59.32932349, 18.06858128))
     }
+
+    @Test fun theShortVersionHasNoDecimals() {
+        assertEquals("5° Halfclear sky", Smhi.Weather(5.1, "Halfclear sky").short)
+        assertEquals("0°", Smhi.Weather(-0.3, "").short)
+    }
 }

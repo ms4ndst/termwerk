@@ -18,6 +18,8 @@
 
 - **Output** scrolls back in blocks, one per command, with the colours programs print (ANSI, 256 colours and true colour).
   Tap an old command to run it again, long-press it to edit it, long-press output to copy it.
+- **`fastfetch`** greets you with a logo and facts about your phone. `config set show_fastfetch false` turns that off;
+  `config set show_hints true` brings back the hints there used to be.
 - **The prompt** shows who and where you are. `session_info_format` changes it, `show_session_info` hides it.
 - **Completion** is fuzzy: `gmp` finds Google Maps. Tab takes the first suggestion, shown greyed out behind the cursor when
   it continues what you typed. It also knows theme and font names.
@@ -108,6 +110,7 @@ notification filters and replies stay in the files they were in.
     - `%main` - Weather condition (e.g., "Clear sky", "Overcast")
     - `%temp` - Temperature in Celsius
   - Example output: `Stockholm: Overcast -0.8°C`
+  - The status line has a short version, `5° Halfclear sky`, unless you set a format of your own
   - Configure with `config set weather_format`
   
   **Location Detection:**

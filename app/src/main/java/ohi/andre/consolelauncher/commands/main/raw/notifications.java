@@ -216,7 +216,7 @@ public class notifications extends ParamCommand implements APICommand {
 
             @Override
             public String exec(ExecutePack pack) {
-                pack.context.startActivity(Tuils.webPage("https://github.com/Andre1299/TUI-ConsoleLauncher/wiki/Notifications"));
+                pack.context.startActivity(Tuils.webPage("https://github.com/fandreuz/TUI-ConsoleLauncher/wiki/Notifications"));
                 return null;
             }
         };

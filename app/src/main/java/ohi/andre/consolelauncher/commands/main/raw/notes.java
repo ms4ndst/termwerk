@@ -129,7 +129,7 @@ public class notes extends ParamCommand {
 
             @Override
             public String exec(ExecutePack pack) {
-                pack.context.startActivity(Tuils.webPage("https://github.com/Andre1299/TUI-ConsoleLauncher/wiki/Notes"));
+                pack.context.startActivity(Tuils.webPage("https://github.com/fandreuz/TUI-ConsoleLauncher/wiki/Notes"));
                 return null;
             }
         };

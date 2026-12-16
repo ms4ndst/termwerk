@@ -102,7 +102,7 @@ public class reply extends ParamCommand implements APICommand {
 
             @Override
             public String exec(ExecutePack pack) {
-                pack.context.startActivity(Tuils.webPage("https://github.com/Andre1299/TUI-ConsoleLauncher/wiki/Reply"));
+                pack.context.startActivity(Tuils.webPage("https://github.com/fandreuz/TUI-ConsoleLauncher/wiki/Reply"));
                 return null;
             }
         };

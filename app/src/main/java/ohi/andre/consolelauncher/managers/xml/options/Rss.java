@@ -1,7 +1,6 @@
 package ohi.andre.consolelauncher.managers.xml.options;
 
-import ohi.andre.consolelauncher.managers.RssManager;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsElement;
+import ohi.andre.consolelauncher.managers.xml.XMLPrefsRoot;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 
 /**
@@ -154,27 +153,16 @@ public enum Rss implements XMLPrefsSave {
             return "If true, you will be able to click on an RSS item to open the associated webpage";
         }
     },
-//    long_click_rss {
-//        @Override
-//        public String defaultValue() {
-//            return "true";
-//        }
-//    }
     ;
 
     @Override
-    public XMLPrefsElement parent() {
-        return RssManager.instance;
+    public XMLPrefsRoot parent() {
+        return XMLPrefsRoot.RSS;
     }
 
     @Override
     public String label() {
         return name();
-    }
-
-    @Override
-    public String[] invalidValues() {
-        return null;
     }
 
     @Override

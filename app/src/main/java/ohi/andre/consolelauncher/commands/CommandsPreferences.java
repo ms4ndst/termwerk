@@ -2,6 +2,7 @@ package ohi.andre.consolelauncher.commands;
 
 import java.util.HashMap;
 
+import ohi.andre.consolelauncher.managers.xml.Settings;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 import ohi.andre.consolelauncher.managers.xml.options.Cmd;
@@ -26,7 +27,7 @@ public class CommandsPreferences {
 
     public String get(String s) {
         String v = preferenceHashMap.get(s);
-        if(v == null) return XMLPrefsManager.get(XMLPrefsManager.XMLPrefsRoot.CMD, s);
+        if(v == null) return Settings.get(s);
         return v;
     }
 

@@ -35,7 +35,6 @@ object CommandRegistry {
         ohi.andre.consolelauncher.commands.main.raw.notes(),
         ohi.andre.consolelauncher.commands.main.raw.notifications(),
         ohi.andre.consolelauncher.commands.main.raw.open(),
-        ohi.andre.consolelauncher.commands.main.raw.rate(),
         ohi.andre.consolelauncher.commands.main.raw.refresh(),
         ohi.andre.consolelauncher.commands.main.raw.regex(),
         ohi.andre.consolelauncher.commands.main.raw.reply(),

@@ -1,14 +1,11 @@
 package ohi.andre.consolelauncher.commands.main.raw
 
-import android.content.Intent
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import ohi.andre.consolelauncher.R
 import ohi.andre.consolelauncher.commands.CommandAbstraction
 import ohi.andre.consolelauncher.commands.ExecutePack
 import ohi.andre.consolelauncher.commands.main.MainPack
 import ohi.andre.consolelauncher.commands.main.Param
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand
-import ohi.andre.consolelauncher.managers.ThemeManager
 import ohi.andre.consolelauncher.terminal.Picker
 import ohi.andre.consolelauncher.terminal.PickerHost
 import ohi.andre.consolelauncher.theming.LauncherConfig
@@ -36,7 +33,7 @@ class theme : ParamCommand() {
                 val mode = LauncherConfig.Mode.entries.firstOrNull { it.name.equals(wanted, ignoreCase = true) }
                     ?: return pack.context.getString(R.string.theme_mode_usage)
                 if (!ThemeEngine.isActive) return pack.context.getString(R.string.theme_needs_palette)
-                return applied(pack, ThemeEngine.update(pack.context) { it.copy(mode = mode) }, "${ThemeEngine.currentPalette}, ${mode.name.lowercase()}")
+                return applied(pack, ThemeEngine.update { it.copy(mode = mode) }, "${ThemeEngine.currentPalette}, ${mode.name.lowercase()}")
             }
         },
         wallpaper(CommandAbstraction.NO_SPACE_STRING) {
@@ -53,43 +50,27 @@ class theme : ParamCommand() {
                 return listOfNotNull(
                     "theme: ${ThemeEngine.currentPalette}",
                     "mode: ${t.mode.name.lowercase()}",
-                    "font: ${ThemeEngine.currentFont ?: "from ui.xml"}",
+                    "font: ${ThemeEngine.currentFont ?: "t-ui's own"}",
                     "wallpaper: ${onOff(t.matchingWallpaper)}",
                     "lock screen: ${onOff(t.matchingLockScreen)}",
-                    t.colors.takeIf { it.isNotEmpty() }?.entries?.joinToString("\n", "changed colours:\n") { "  ${it.key} ${it.value}" },
+                    (if (ThemeEngine.isActive) t.colors else t.custom).takeIf { it.isNotEmpty() }?.entries?.joinToString("\n", "changed colours:\n") { "  ${it.key} ${it.value}" },
                 ).plus(ThemeEngine.errors).joinToString("\n")
             }
         },
         old {
             override fun exec(pack: ExecutePack): String? {
-                val previous = ThemeEngine.theme.previous
-                // Between two online themes it's the XML files that changed.
-                if (previous == null || previous.equals(ThemeEngine.theme.palette, ignoreCase = true)) return broadcast(pack, ThemeManager.ACTION_REVERT)
+                val previous = ThemeEngine.theme.previous ?: return pack.context.getString(R.string.theme_old_not_found)
                 return switchTo(pack, previous)
             }
         },
-        standard {
-            override fun exec(pack: ExecutePack) = broadcast(pack, ThemeManager.ACTION_STANDARD)
-        },
 
-        // From before there were palettes: a number or name from the list, else an online theme's id.
+        // From before there were palettes.
         view {
             override fun exec(pack: ExecutePack) = list.exec(pack)
         },
         apply(CommandAbstraction.PLAIN_TEXT) {
-            override fun exec(pack: ExecutePack): String? {
-                val text = pack.string
-                ThemeEngine.paletteNamed(text)?.let { return switchTo(pack, it) }
-                val intent = Intent(ThemeManager.ACTION_APPLY).putExtra(ThemeManager.NAME, text.trim())
-                LocalBroadcastManager.getInstance(pack.context.applicationContext).sendBroadcast(intent)
-                return null
-            }
-        },
-        create {
-            override fun exec(pack: ExecutePack) = open(pack, "https://tui.tarunshankerpandey.com/create.php")
-        },
-        tutorial {
-            override fun exec(pack: ExecutePack) = open(pack, "https://github.com/Andre1299/TUI-ConsoleLauncher/wiki/Themes")
+            override fun completions() = set.completions()
+            override fun exec(pack: ExecutePack) = set.exec(pack)
         };
 
         override fun args() = types
@@ -107,7 +88,7 @@ class theme : ParamCommand() {
     override fun onNothingTyped(pack: ExecutePack): String? {
         val context = pack.context
         val host = context as? PickerHost ?: return super.onNothingTyped(pack)
-        val notes = mapOf(LauncherConfig.WALLPAPER to "its colours", LauncherConfig.CUSTOM to "theme.xml")
+        val notes = mapOf(LauncherConfig.WALLPAPER to "its colours", LauncherConfig.CUSTOM to "your colours")
         val rows = (ThemeEngine.paletteNames + LauncherConfig.CUSTOM).map { name ->
             Picker.Row(name, notes[name], colors = { dark -> ThemeEngine.colorsOf(context, name, dark) })
         }
@@ -118,7 +99,7 @@ class theme : ParamCommand() {
         host.openPicker(Picker(
             "themes", rows, rows.indexOfFirst { it.name.equals(ThemeEngine.currentPalette, ignoreCase = true) }, ThemeEngine.isDark,
             onShow = { row, dark -> ThemeEngine.preview(context, change(row, dark)) },
-            onPick = { row, dark -> picked(pack) { applied(pack, ThemeEngine.update(context, change(row, dark)), ThemeEngine.currentPalette) } },
+            onPick = { row, dark -> picked(pack) { applied(pack, ThemeEngine.update(change(row, dark)), ThemeEngine.currentPalette) } },
             onCancel = ThemeEngine::cancelPreview,
         ))
         return null
@@ -137,7 +118,7 @@ class theme : ParamCommand() {
         }
 
         private fun switchTo(pack: ExecutePack, name: String): String? {
-            val ok = ThemeEngine.setPalette(pack.context, name)
+            val ok = ThemeEngine.setPalette(name)
             return applied(pack, ok, ThemeEngine.currentPalette)
         }
 
@@ -161,7 +142,7 @@ class theme : ParamCommand() {
         }
 
         private fun wallpaper(pack: ExecutePack, home: Boolean): String {
-            fun save(on: Boolean) = ThemeEngine.update(pack.context) { if (home) it.copy(matchingWallpaper = on) else it.copy(matchingLockScreen = on) }
+            fun save(on: Boolean) = ThemeEngine.update { if (home) it.copy(matchingWallpaper = on) else it.copy(matchingLockScreen = on) }
             val choice = pack.string.orEmpty().lowercase()
             if (choice == "off") return if (save(false)) "off" else pack.context.getString(R.string.theme_unable)
             if (choice != "on" && choice != "now") return pack.context.getString(R.string.theme_wallpaper_usage)
@@ -170,14 +151,5 @@ class theme : ParamCommand() {
             return pack.context.getString(R.string.theme_wallpaper_set)
         }
 
-        private fun broadcast(pack: ExecutePack, action: String): String? {
-            LocalBroadcastManager.getInstance(pack.context.applicationContext).sendBroadcast(Intent(action))
-            return null
-        }
-
-        private fun open(pack: ExecutePack, url: String): String? {
-            pack.context.startActivity(Tuils.webPage(url))
-            return null
-        }
     }
 }

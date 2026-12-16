@@ -20,7 +20,6 @@ import java.io.File;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -32,9 +31,6 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import ohi.andre.consolelauncher.MainManager;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsElement;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsList;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 import ohi.andre.consolelauncher.tuils.StoppableThread;
 import ohi.andre.consolelauncher.tuils.Tuils;
 import ohi.andre.consolelauncher.tuils.html_escape.HtmlEscape;
@@ -45,13 +41,12 @@ import okhttp3.ResponseBody;
 
 import static ohi.andre.consolelauncher.managers.xml.XMLPrefsManager.VALUE_ATTRIBUTE;
 import static ohi.andre.consolelauncher.managers.xml.XMLPrefsManager.set;
-import static ohi.andre.consolelauncher.managers.xml.XMLPrefsManager.writeTo;
 
 /**
  * Created by francescoandreuzzi on 01/10/2017.
  */
 
-public class RssManager implements XMLPrefsElement {
+public class RssManager {
 
     private final int RSS_CHECK_DELAY = 5000;
 
@@ -79,32 +74,8 @@ public class RssManager implements XMLPrefsElement {
 
     private SimpleDateFormat defaultRSSDateFormat = new SimpleDateFormat("EEE, d MMM yyyy HH:mm:ss Z");
 
-    private static XMLPrefsList values;
-
     public static final String PATH = "rss.xml";
     public static final String NAME = "RSS";
-
-    public static XMLPrefsElement instance = null;
-
-    @Override
-    public String[] delete() {
-        return null;
-    }
-
-    @Override
-    public XMLPrefsList getValues() {
-        return values;
-    }
-
-    @Override
-    public void write(XMLPrefsSave save, String value) {
-        set(new File(Tuils.getFolder(), PATH), save.label(), new String[] {VALUE_ATTRIBUTE}, new String[] {value});
-    }
-
-    @Override
-    public String path() {
-        return PATH;
-    }
 
     private int defaultColor, downloadMessageColor;
     private String defaultFormat, timeFormat, downloadFormat;
@@ -130,7 +101,6 @@ public class RssManager implements XMLPrefsElement {
     private ConnectivityManager connectivityManager;
 
     public RssManager(Context context, OkHttpClient client) {
-        instance = this;
         this.context = context;
 
         connectivityManager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -144,8 +114,6 @@ public class RssManager implements XMLPrefsElement {
         this.client = client;
 
         prepare();
-
-        values = new XMLPrefsList();
 
         handler = new Handler();
         refresh();
@@ -192,104 +160,58 @@ public class RssManager implements XMLPrefsElement {
 
                     NodeList nodes = rootElement.getElementsByTagName("*");
 
-                    List<ohi.andre.consolelauncher.managers.xml.options.Rss> enums = new ArrayList<>(Arrays.asList(ohi.andre.consolelauncher.managers.xml.options.Rss.values()));
-
-                    String[] deleted = instance.delete();
-                    boolean needToWrite = false;
-
                     for(int count = 0; count < nodes.getLength(); count++) {
                         Node node = nodes.item(count);
 
                         String nn = node.getNodeName();
-                        if (Tuils.find(nn, (List) enums) != -1) {
-//                              is an enum value
-                            values.add(nn, node.getAttributes().getNamedItem(VALUE_ATTRIBUTE).getNodeValue());
+                        if (nn.equals(RSS_LABEL)) {
+                            Element t = (Element) node;
+                            feeds.add(Rss.fromElement(t));
+                        } else if(nn.equals(FORMAT_LABEL)) {
+                            Element e = (Element) node;
 
-                            for (int en = 0; en < enums.size(); en++) {
-                                if (enums.get(en).label().equals(nn)) {
-                                    enums.remove(en);
-                                    break;
-                                }
-                            }
-                        } else {
-//                             deleted
-                            int index = deleted == null ? -1 : Tuils.find(nn, deleted);
-                            if(index != -1) {
-                                deleted[index] = null;
-                                Element e = (Element) node;
-                                rootElement.removeChild(e);
-
-                                needToWrite = true;
+                            int id;
+                            try {
+                                id = Integer.parseInt(e.getAttribute(ID_ATTRIBUTE));
+                            } catch (Exception exc) {
+                                id = -1;
                             }
 
-                            else {
-                                String name = node.getNodeName();
-                                if (name.equals(RSS_LABEL)) {
-                                    Element t = (Element) node;
-                                    feeds.add(Rss.fromElement(t));
-                                } else if(name.equals(FORMAT_LABEL)) {
-                                    Element e = (Element) node;
+                            if(id == -1) continue;
 
-                                    int id;
-                                    try {
-                                        id = Integer.parseInt(e.getAttribute(ID_ATTRIBUTE));
-                                    } catch (Exception exc) {
-                                        id = -1;
-                                    }
+                            String format = XMLPrefsManager.getStringAttribute(e, XMLPrefsManager.VALUE_ATTRIBUTE);
 
-                                    if(id == -1) continue;
+                            XMLPrefsManager.IdValue i = new XMLPrefsManager.IdValue(format, id);
+                            formats.add(i);
+                        } else if(nn.equals(REGEX_CMD_LABEL)) {
+                            Element e = (Element) node;
 
-                                    String format = XMLPrefsManager.getStringAttribute(e, XMLPrefsManager.VALUE_ATTRIBUTE);
-
-                                    XMLPrefsManager.IdValue i = new XMLPrefsManager.IdValue(format, id);
-                                    formats.add(i);
-                                } else if(name.equals(REGEX_CMD_LABEL)) {
-                                    Element e = (Element) node;
-
-                                    int id;
-                                    try {
-                                        id = Integer.parseInt(e.getAttribute(ID_ATTRIBUTE));
-                                    } catch (Exception exc) {
-                                        continue;
-                                    }
-
-                                    String regex = XMLPrefsManager.getStringAttribute(e, XMLPrefsManager.VALUE_ATTRIBUTE);
-                                    if(regex == null || regex.length() == 0) continue;
-
-                                    String on = XMLPrefsManager.getStringAttribute(e, ON_ATTRIBUTE);
-                                    if(on == null || on.length() == 0) continue;
-
-                                    String cmd = XMLPrefsManager.getStringAttribute(e, CMD_ATTRIBUTE);
-                                    if(cmd == null || cmd.length() == 0) continue;
-
-                                    cmdRegexes.add(new CmdableRegex(id, on, regex, cmd));
-                                }
+                            int id;
+                            try {
+                                id = Integer.parseInt(e.getAttribute(ID_ATTRIBUTE));
+                            } catch (Exception exc) {
+                                continue;
                             }
+
+                            String regex = XMLPrefsManager.getStringAttribute(e, XMLPrefsManager.VALUE_ATTRIBUTE);
+                            if(regex == null || regex.length() == 0) continue;
+
+                            String on = XMLPrefsManager.getStringAttribute(e, ON_ATTRIBUTE);
+                            if(on == null || on.length() == 0) continue;
+
+                            String cmd = XMLPrefsManager.getStringAttribute(e, CMD_ATTRIBUTE);
+                            if(cmd == null || cmd.length() == 0) continue;
+
+                            cmdRegexes.add(new CmdableRegex(id, on, regex, cmd));
                         }
                     }
 
-                    if (enums.size() > 0) {
-                        for (XMLPrefsSave s : enums) {
-                            String value = s.defaultValue();
-
-                            Element em = document.createElement(s.label());
-                            em.setAttribute(VALUE_ATTRIBUTE, value);
-                            rootElement.appendChild(em);
-
-                            values.add(s.label(), value);
-                        }
-
-                        writeTo(document, rssIndexFile);
-                    } else if (needToWrite) {
-                        writeTo(document, rssIndexFile);
-                    }
                 } catch (Exception e) {
                     Tuils.log(e);
                     Tuils.toFile(e);
                 }
 
                 click = XMLPrefsManager.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Rss.click_rss);
-//                longClick = XMLPrefsManager.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Rss.long_click_rss);
                 defaultFormat = XMLPrefsManager.get(ohi.andre.consolelauncher.managers.xml.options.Rss.rss_default_format);
                 defaultColor = XMLPrefsManager.getColor(ohi.andre.consolelauncher.managers.xml.options.Rss.rss_default_color);
                 includeRssDefault = XMLPrefsManager.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Rss.include_rss_default);
@@ -648,11 +570,6 @@ public class RssManager implements XMLPrefsElement {
                             .url(feed.url)
                             .get();
 
-//                    if(!firstTime && feed.lMod != null && feed.etag != null) {
-//                        builder.addHeader(IF_MODIFIED_SINCE_FIELD, feed.lMod);
-//                        builder.addHeader(IF_NONE_MATCH_FIELD, quotes + feed.etag + quotes);
-//                    }
-
                     Response response = client.newCall(builder.build()).execute();
 
                     if(response.isSuccessful() && (firstTime || response.code() != 304)) {
@@ -688,10 +605,6 @@ public class RssManager implements XMLPrefsElement {
                             Tuils.sendOutput(ThemeEngine.errorColor(), context, context.getString(R.string.rss_invalid_empty) + Tuils.SPACE + feed.id);
                             return;
                         }
-
-//                        feed.lMod = response.header(LAST_MODIFIED_FIELD);
-//                        feed.etag = response.header(ETAG_FIELD);
-//                        if(feed.etag != null) feed.etag = feed.etag.replaceAll("\"", Tuils.EMPTYSTRING);
 
                         response.close();
 
@@ -922,7 +835,6 @@ public class RssManager implements XMLPrefsElement {
         public long updateTimeSeconds, lastCheckedClient, lastShownItem;
         public int id;
         public boolean show;
-//        public String lMod, etag;
 
         public String entryTag, dateTag;
 
@@ -1004,8 +916,6 @@ public class RssManager implements XMLPrefsElement {
             this.lastCheckedClient = lastCheckedClient;
             this.id = id;
             this.show = show;
-//            this.lMod = lMod;
-//            this.etag = etag;
 
             this.format = format;
 
@@ -1028,9 +938,6 @@ public class RssManager implements XMLPrefsElement {
         }
 
         public boolean needUpdate() {
-//            Tuils.log("lc", lastCheckedClient);
-//            Tuils.log(System.currentTimeMillis() - lastCheckedClient);
-//            Tuils.log("up", updateTimeSeconds * 1000);
             return System.currentTimeMillis() - lastCheckedClient >= (updateTimeSeconds * 1000);
         }
 

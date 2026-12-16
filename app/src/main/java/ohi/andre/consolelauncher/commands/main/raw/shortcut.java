@@ -14,7 +14,6 @@ import ohi.andre.consolelauncher.commands.ExecutePack;
 import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.specific.APICommand;
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
-import ohi.andre.consolelauncher.managers.AppsManager;
 import ohi.andre.consolelauncher.managers.LaunchInfo;
 import ohi.andre.consolelauncher.tuils.Tuils;
 
@@ -184,7 +183,6 @@ public class shortcut extends ParamCommand implements APICommand {
 
     @Override
     public boolean willWorkOn(int api) {
-//        return false;
         return api >= Build.VERSION_CODES.N_MR1;
     }
 

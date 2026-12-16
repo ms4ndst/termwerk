@@ -6,7 +6,9 @@ import android.graphics.Typeface
 import android.os.FileObserver
 import android.os.Handler
 import android.os.Looper
+import ohi.andre.consolelauncher.managers.xml.Settings
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager
+import ohi.andre.consolelauncher.managers.xml.XMLPrefsRoot
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave
 import ohi.andre.consolelauncher.managers.xml.options.Theme
 import ohi.andre.consolelauncher.terminal.Ansi
@@ -14,8 +16,10 @@ import java.io.File
 
 /**
  * The current theme: which palette, its colours, and its font. Colour options read through XMLPrefsManager get their
- * value from here, so every part of the app follows the palette. With the palette "custom" this steps aside and
- * theme.xml decides, as it did before there were palettes.
+ * value from here, so every part of the app follows the palette. The palette "custom" is a list of single
+ * colours, as it was before there were palettes.
+ *
+ * This also holds the rest of config.json, as it's one file; see [Settings].
  *
  * The theme can change while the launcher runs. Most of the app reads its colours once, though, and puts them into the
  * text it prints. So that code gets the colours of the *session*, which stay the same until the launcher restarts, and
@@ -41,27 +45,55 @@ object ThemeEngine {
         val errors: List<String>,
     ) {
         /** What's on screen; if two states agree on this, there's nothing to redraw. */
-        val look get() = listOf(palette, colors, font, systemFont, config.theme.colors)
+        val look get() = listOf(palette, colors, font, systemFont, config.theme.colors, config.theme.custom, config.settings)
     }
 
     @Volatile private var state: State? = null
     /** The saved theme while [state] is only a preview, else null. */
     private var saved: State? = null
     private var folder: File? = null
+    private var context: Context? = null
     @Volatile private var session: LookColors? = null
 
+    /** The XML files whose settings [load] took over, for telling people about it once. */
+    @Volatile private var imported: List<String> = emptyList()
+
+    @JvmStatic fun takeImported(): List<String> = imported.also { imported = emptyList() }
+
     /**
-     * Reads config.json, palettes/ and fonts/ in [folder]. [firstRun]: there are no settings yet, so start with a
-     * palette; otherwise someone is updating, and keeps the colours they have until they pick one.
+     * Reads config.json, palettes/ and fonts/ in [folder], and takes over the settings from before there was a
+     * config.json. Someone with a theme.xml is updating, and keeps the colours they have until they pick a palette.
      */
     @JvmStatic
     @Synchronized
-    fun load(context: Context, folder: File, firstRun: Boolean) {
+    fun load(context: Context, folder: File) {
         this.folder = folder
-        val defaults = LauncherConfig(LauncherConfig.Theme(palette = if (firstRun) LauncherConfig.DEFAULT_PALETTE else LauncherConfig.CUSTOM))
-        val loaded = ConfigStore(File(folder, CONFIG_FILE)).load(state?.config, defaults)
+        val updating = File(folder, XMLPrefsRoot.THEME.file).exists()
+        val defaults = LauncherConfig(LauncherConfig.Theme(palette = if (updating) LauncherConfig.CUSTOM else LauncherConfig.DEFAULT_PALETTE))
+        val store = ConfigStore(File(folder, CONFIG_FILE))
+        val loaded = store.load(state?.config, defaults)
+        val errors = listOfNotNull(loaded.error).toMutableList()
+        var config = loaded.config
+        // With a mistake in config.json there's nothing to add to; it can wait.
+        if (loaded.error == null) Settings.importXml(folder, config)?.let {
+            errors += it.errors
+            if (it.config == config || store.save(it.config)) {
+                config = it.config
+                it.finish()
+                imported = imported + it.files
+            }
+        }
         saved = null
-        state = resolve(context, readLibrary(folder), loaded.config, listOfNotNull(loaded.error))
+        state = resolve(context, readLibrary(folder), config, errors)
+        this.context = context
+    }
+
+    /** Takes over settings from XML files that were just put into the folder. Returns the files. */
+    fun importXml(): List<String> {
+        val context = context ?: return emptyList()
+        val folder = folder ?: return emptyList()
+        showing { load(context, folder) }
+        return takeImported()
     }
 
     private fun readLibrary(folder: File): Library {
@@ -94,6 +126,8 @@ object ThemeEngine {
             find(palettes, LauncherConfig.DEFAULT_PALETTE)!!
         }
         theme.colors.forEach { (name, value) -> if (Argb.parse(value) == null) errors += "$CONFIG_FILE: $name: \"$value\" isn't a colour" }
+
+        errors += Settings.problems(config).map { "$CONFIG_FILE: $it" }
 
         val systemFont = theme.font.equals(LauncherConfig.FONT_SYSTEM, ignoreCase = true)
         val themeFont = if (custom) null else font(palette?.font) ?: font(TerminalFonts.DEFAULT)
@@ -140,7 +174,7 @@ object ThemeEngine {
 
     // ------------------------------------------------------------ for the rest of the app
 
-    /** False while theme.xml decides the colours. */
+    /** False while the palette is "custom". */
     @JvmStatic val isActive: Boolean @JvmName("isActive") get() = state?.colors != null
     @JvmStatic val isDark: Boolean @JvmName("isDark") get() = state?.colors?.isDark ?: true
 
@@ -181,25 +215,23 @@ object ThemeEngine {
         return { swaps[it] ?: it }
     }
 
-    /** The current theme's value for a colour option, or null if theme.xml or suggestions.xml decides. */
+    /** The current theme's value for a colour option, or null if it's the option's default. */
     @JvmStatic
     fun valueOf(option: XMLPrefsSave): String? {
         val s = state ?: return null
-        val colors = s.colors ?: return null
         if (!OptionColors.covers(option)) return null
-        val color = s.config.theme.colors[option.label()]?.let(Argb::parse) ?: OptionColors.of(option, colors)
-        return color?.let(Argb::hex)
+        val own = (if (s.colors == null) s.config.theme.custom else s.config.theme.colors)[option.label()]?.let(Argb::parse)
+        return (own ?: s.colors?.let { OptionColors.of(option, it) })?.let(Argb::hex)
     }
 
     /**
-     * `config set input_color …` while a palette is on: keeps the colour in config.json, on top of the palette.
-     * Setting the option's default (or nothing) goes back to the palette's. False if the XML file should have it.
+     * `config set input_color …`: keeps the colour on top of the palette. Setting the option's default (or nothing)
+     * goes back to the palette's.
      */
-    @JvmStatic
-    fun write(context: Context?, option: XMLPrefsSave, value: String): Boolean {
-        if (!isActive || !OptionColors.covers(option)) return false
-        val keep = value != option.defaultValue() && Argb.parse(value) != null
-        return update(context) { if (keep) it.copy(colors = it.colors + (option.label() to value)) else it.copy(colors = it.colors - option.label()) }
+    fun write(option: XMLPrefsSave, value: String): Boolean {
+        val color = Settings.color(value)?.takeIf { value != option.defaultValue() }?.let(Argb::hex)
+        fun change(all: Map<String, String>) = if (color == null) all - option.label() else all + (option.label() to color)
+        return update { if (it.palette.equals(LauncherConfig.CUSTOM, ignoreCase = true)) it.copy(custom = change(it.custom)) else it.copy(colors = change(it.colors)) }
     }
 
     /** The theme's font, or null for the font settings that came before themes. */
@@ -213,7 +245,8 @@ object ThemeEngine {
 
     // ------------------------------------------------------------ for the theme and font commands
 
-    val theme: LauncherConfig.Theme get() = state?.config?.theme ?: LauncherConfig.Theme()
+    val config: LauncherConfig get() = state?.config ?: LauncherConfig()
+    val theme: LauncherConfig.Theme get() = config.theme
     val paletteNames: List<String> get() = state?.library?.palettes.orEmpty().map { it.name } + LauncherConfig.WALLPAPER
     val fonts: List<FontOption> get() = state?.library?.fonts.orEmpty()
     val fontNames: List<String> get() = fonts.map { it.label }
@@ -239,21 +272,23 @@ object ThemeEngine {
 
     /** Switches palette, remembering the one before. Single-colour overrides were for the old palette, so they go. */
     @JvmStatic
-    fun setPalette(context: Context, name: String): Boolean = update(context) { withPalette(it, name) }
+    fun setPalette(name: String): Boolean = update { withPalette(it, name) }
 
     fun withPalette(theme: LauncherConfig.Theme, name: String): LauncherConfig.Theme =
         if (theme.palette.equals(name, ignoreCase = true)) theme else theme.copy(palette = name, previous = theme.palette, colors = emptyMap())
 
-    /** Saves a change to config.json and shows it. Changes the saved theme, not what's being previewed. */
-    fun update(context: Context?, change: (LauncherConfig.Theme) -> LauncherConfig.Theme): Boolean = showing {
+    /** Saves a change to the theme and shows it. Changes the saved theme, not what's being previewed. */
+    fun update(change: (LauncherConfig.Theme) -> LauncherConfig.Theme): Boolean = updateConfig { it.copy(theme = change(it.theme)) }
+
+    /** Saves a change to config.json and shows it. */
+    fun updateConfig(change: (LauncherConfig) -> LauncherConfig): Boolean = showing {
         val dir = folder ?: return@showing false
+        val context = context ?: return@showing false
         val old = saved ?: state ?: return@showing false
-        val config = old.config.copy(theme = change(old.config.theme))
+        val config = change(old.config)
         if (!ConfigStore(File(dir, CONFIG_FILE)).save(config, keepBroken = true)) return@showing false
-        if (context != null) {
-            saved = null
-            state = resolve(context, old.library, config)
-        }
+        saved = null
+        state = resolve(context, old.library, config)
         true
     }
 
@@ -273,6 +308,7 @@ object ThemeEngine {
     /** The phone switched between dark and light, which "mode": "system" follows. */
     @JvmStatic
     fun phoneModeChanged(context: Context) = showing {
+        this.context = context.applicationContext ?: context
         fun again(s: State) = resolve(context, s.library, s.config)
         saved = saved?.let(::again)
         state = state?.let(::again)
@@ -317,7 +353,7 @@ object ThemeEngine {
             if (saved != null) { waiting = true; return@Runnable }
             waiting = false
             val before = errors
-            showing { load(context, dir, firstRun = false) }
+            showing { load(this.context ?: context, dir) }
             errors.filter { it !in before }.forEach(onError)
         }
         val afterPreview = Runnable { if (waiting) check.run() }

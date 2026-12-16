@@ -124,7 +124,7 @@ object Ansi {
     private fun rgb(r: Int, g: Int, b: Int): Int =
         (0xFF shl 24) or (r.coerceIn(0, 255) shl 16) or (g.coerceIn(0, 255) shl 8) or b.coerceIn(0, 255)
 
-    /** xterm's colours, for when theme.xml decides the colours and there's no palette. */
+    /** xterm's colours, for when the colours are the user's own and there's no palette. */
     val XTERM: List<Int> = listOf(
         0x000000, 0xCD0000, 0x00CD00, 0xCDCD00, 0x3B78FF, 0xCD00CD, 0x00CDCD, 0xE5E5E5,
         0x7F7F7F, 0xFF0000, 0x00FF00, 0xFFFF00, 0x5C5CFF, 0xFF00FF, 0x00FFFF, 0xFFFFFF,

@@ -33,7 +33,6 @@ import ohi.andre.consolelauncher.managers.HTMLExtractManager;
 import ohi.andre.consolelauncher.managers.MessagesManager;
 import ohi.andre.consolelauncher.managers.RssManager;
 import ohi.andre.consolelauncher.managers.TerminalManager;
-import ohi.andre.consolelauncher.managers.ThemeManager;
 import ohi.andre.consolelauncher.managers.TimeManager;
 import ohi.andre.consolelauncher.managers.TuiLocationManager;
 import ohi.andre.consolelauncher.managers.music.MusicManager2;
@@ -127,7 +126,6 @@ public class MainManager {
     private AppsManager appsManager;
     private ContactManager contactManager;
     private MusicManager2 musicManager2;
-    private ThemeManager themeManager;
     private HTMLExtractManager htmlExtractManager;
 
     MessagesManager messagesManager;
@@ -165,42 +163,7 @@ public class MainManager {
                 .cache(new Cache(mContext.getCacheDir(), 10*1024*1024))
                 .build();
 
-//        new Thread() {
-//            @Override
-//            public void run() {
-//                super.run();
-//
-//                int lat = -90, lon = 0;
-//
-//                for(int j = 0; j < 120; j++) {
-//                    Tuils.log("----------------" + j + "----------------");
-//
-//                    try {
-//                        Request.Builder builder = new Request.Builder()
-//                                .url("http://api.openweathermap.org/data/2.5/weather?lat=" + lat++ + "&lon=" + lon++ + "&appid=1f798f99228596c20ccfda51b9771a86&units=metric")
-//                                .cacheControl(CacheControl.FORCE_NETWORK)
-//                                .get();
-//
-//                        Response response = client.newCall(builder.build()).execute();
-//
-//                        Tuils.log("code", response.code());
-//                        if (!response.isSuccessful()) {
-//                            Tuils.log("not succesfull");
-//                            return;
-//                        }
-//
-//                        InputStream inputStream = response.body().byteStream();
-//                        String json = Tuils.inputStreamToString(inputStream);
-//                        Tuils.log(json);
-//                    } catch (Exception e) {
-//                        Tuils.log(e);
-//                    }
-//                }
-//            }
-//        }.start();
-
         rssManager = new RssManager(mContext, client);
-        themeManager = new ThemeManager(client, mContext, mContext);
         musicManager2 = XMLPrefsManager.getBoolean(Behavior.enable_music) ? new MusicManager2(mContext) : null;
         ChangelogManager.printLog(mContext, client);
         htmlExtractManager = new HTMLExtractManager(mContext, client);
@@ -370,7 +333,6 @@ public class MainManager {
 
         if(messagesManager != null) messagesManager.onDestroy();
 
-        themeManager.dispose();
         htmlExtractManager.dispose(mContext);
         aliasManager.dispose();
         LocalBroadcastManager.getInstance(mContext.getApplicationContext()).unregisterReceiver(receiver);

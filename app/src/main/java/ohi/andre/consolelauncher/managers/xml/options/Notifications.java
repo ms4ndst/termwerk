@@ -1,7 +1,6 @@
 package ohi.andre.consolelauncher.managers.xml.options;
 
-import ohi.andre.consolelauncher.managers.notifications.NotificationManager;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsElement;
+import ohi.andre.consolelauncher.managers.xml.XMLPrefsRoot;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 
 /**
@@ -136,8 +135,8 @@ public enum Notifications implements XMLPrefsSave {
     };
 
     @Override
-    public XMLPrefsElement parent() {
-        return NotificationManager.instance;
+    public XMLPrefsRoot parent() {
+        return XMLPrefsRoot.NOTIFICATIONS;
     }
 
     @Override
@@ -148,11 +147,6 @@ public enum Notifications implements XMLPrefsSave {
     @Override
     public String type() {
         return XMLPrefsSave.BOOLEAN;
-    }
-
-    @Override
-    public String[] invalidValues() {
-        return null;
     }
 
     @Override

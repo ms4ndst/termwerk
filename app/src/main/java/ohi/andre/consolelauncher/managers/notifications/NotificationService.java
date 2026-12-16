@@ -39,7 +39,6 @@ import ohi.andre.consolelauncher.managers.xml.options.Notifications;
 import ohi.andre.consolelauncher.tuils.StoppableThread;
 import ohi.andre.consolelauncher.tuils.Tuils;
 
-
 @TargetApi(Build.VERSION_CODES.JELLY_BEAN_MR2)
 public class NotificationService extends NotificationListenerService {
 
@@ -225,9 +224,6 @@ public class NotificationService extends NotificationListenerService {
                             if(notificationManager.match(text)) continue;
 
                             int found = isInPastNotifications(pack, text);
-//                        if(found == 0) {
-//                            Tuils.log("app " + pack, pastNotifications.get(pack).toString());
-//                        }
 
                             if(found == 2) continue;
 
@@ -256,9 +252,6 @@ public class NotificationService extends NotificationListenerService {
                             } catch (Exception e) {
                                 Tuils.log(e);
                             }
-
-//                        Tuils.log("text", text);
-//                        Tuils.log("--------");
 
                             Tuils.sendOutput(NotificationService.this.getApplicationContext(), s, TerminalManager.CATEGORY_NO_COLOR, click ? notification.contentIntent : null, longClick ? n : null);
 

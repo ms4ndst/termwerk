@@ -7,7 +7,6 @@ import android.content.Intent;
 import android.net.Uri;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
-import java.io.File;
 
 import ohi.andre.consolelauncher.BuildConfig;
 import ohi.andre.consolelauncher.LauncherActivity;
@@ -18,7 +17,7 @@ import ohi.andre.consolelauncher.commands.CommandsPreferences;
 import ohi.andre.consolelauncher.commands.ExecutePack;
 import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
-import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
+import ohi.andre.consolelauncher.managers.xml.Settings;
 import ohi.andre.consolelauncher.tuils.Tuils;
 import ohi.andre.consolelauncher.tuils.interfaces.Reloadable;
 import ohi.andre.consolelauncher.tuils.stuff.PolicyReceiver;
@@ -84,8 +83,9 @@ public class tui extends ParamCommand {
 
             @Override
             public String exec(ExecutePack pack) {
-                File file = new File(Tuils.getFolder(), "cmd.xml");
-                return XMLPrefsManager.set(file, pack.get().getClass().getSimpleName() + CommandsPreferences.PRIORITY_SUFFIX, new String[] {XMLPrefsManager.VALUE_ATTRIBUTE}, new String[] {String.valueOf(pack.getInt())});
+                String command = pack.get().getClass().getSimpleName();
+                boolean saved = Settings.set(command + CommandsPreferences.PRIORITY_SUFFIX, pack.getInt());
+                return pack.context.getString(saved ? R.string.config_needs_restart : R.string.config_not_saved);
             }
 
             @Override
@@ -105,13 +105,6 @@ public class tui extends ParamCommand {
                 return null;
             }
         },
-        googlep {
-            @Override
-            public String exec(ExecutePack pack) {
-                pack.context.startActivity(Tuils.webPage("https://plus.google.com/communities/103936578623101446195"));
-                return null;
-            }
-        },
         twitter {
             @Override
             public String exec(ExecutePack pack) {
@@ -122,7 +115,7 @@ public class tui extends ParamCommand {
         sourcecode {
             @Override
             public String exec(ExecutePack pack) {
-                pack.context.startActivity(Tuils.webPage("https://github.com/Andre1299/TUI-ConsoleLauncher"));
+                pack.context.startActivity(Tuils.webPage("https://github.com/fandreuz/TUI-ConsoleLauncher"));
                 return null;
             }
         },
@@ -153,23 +146,6 @@ public class tui extends ParamCommand {
                 return null;
             }
         }
-//        ,
-//        exclude_message {
-//            @Override
-//            public int[] args() {
-//                return new int[] {CommandAbstraction.INT};
-//            }
-//
-//            @Override
-//            public String exec(ExecutePack pack) {
-//                return null;
-//            }
-//
-//            @Override
-//            public String onNotArgEnough(ExecutePack pack, int n) {
-//
-//            }
-//        }
         ;
 
         @Override

@@ -22,7 +22,6 @@ import org.xml.sax.SAXParseException;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -30,22 +29,17 @@ import java.util.Set;
 import ohi.andre.consolelauncher.BuildConfig;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsElement;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsList;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 import ohi.andre.consolelauncher.managers.xml.options.Reply;
 import ohi.andre.consolelauncher.tuils.PrivateIOReceiver;
 import ohi.andre.consolelauncher.tuils.Tuils;
 
-import static ohi.andre.consolelauncher.managers.xml.XMLPrefsManager.VALUE_ATTRIBUTE;
 import static ohi.andre.consolelauncher.managers.xml.XMLPrefsManager.set;
-import static ohi.andre.consolelauncher.managers.xml.XMLPrefsManager.writeTo;
 
 /**
  * Created by francescoandreuzzi on 17/01/2018.
  */
 
-public class ReplyManager implements XMLPrefsElement {
+public class ReplyManager {
 
     public static String PATH = "reply.xml";
     public static String NAME = "REPLY";
@@ -63,7 +57,6 @@ public class ReplyManager implements XMLPrefsElement {
     private BroadcastReceiver receiver;
 
     public static ReplyManager instance;
-    private XMLPrefsList values;
 
     private boolean enabled;
 
@@ -71,26 +64,18 @@ public class ReplyManager implements XMLPrefsElement {
 
     public static int nextUsableId;
 
-    @Override
-    public String path() {
-        return PATH;
-    }
-
     public ReplyManager(Context context) {
         enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH;
         if(!enabled) return;
 
         notificationWears = new HashSet<>();
-        values = new XMLPrefsList();
         this.context = context;
 
         instance = this;
 
-        load(true);
+        load();
 
-        // Add null-safety for missing XML preferences
-        ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsEntry replyEnabledEntry = values.get(Reply.reply_enabled);
-        enabled = replyEnabledEntry != null && Boolean.parseBoolean(replyEnabledEntry.value);
+        enabled = XMLPrefsManager.getBoolean(Reply.reply_enabled);
         if(!enabled) {
             notificationWears = null;
             boundApps = null;
@@ -127,7 +112,7 @@ public class ReplyManager implements XMLPrefsElement {
                             replyTo(ReplyManager.this.context, id, what);
                         }
                     } else if(intent.getAction().equals(ACTION_UPDATE)) {
-                        load(false);
+                        load();
                     } else if(intent.getAction().equals(ACTION_LS)) {
                         ls(context);
                     }
@@ -138,11 +123,9 @@ public class ReplyManager implements XMLPrefsElement {
         }
     }
 
-    private void load(boolean loadPrefs) {
+    private void load() {
         if(boundApps != null) boundApps.clear();
         else boundApps = new ArrayList<>();
-
-        List<Reply> enums = new ArrayList<>(Arrays.asList(Reply.values()));
 
         File file = new File(Tuils.getFolder(), PATH);
 
@@ -173,46 +156,20 @@ public class ReplyManager implements XMLPrefsElement {
                 final Node node = nodes.item(count);
                 String nn = node.getNodeName();
 
-                if (Tuils.find(nn, enums) != -1) {
-                    if(loadPrefs) {
-                        values.add(nn, node.getAttributes().getNamedItem(VALUE_ATTRIBUTE).getNodeValue());
+                int id = XMLPrefsManager.getIntAttribute((Element) node, ID_ATTRIBUTE);
 
-                        for (int en = 0; en < enums.size(); en++) {
-                            if (enums.get(en).label().equals(nn)) {
-                                enums.remove(en);
-                                break;
-                            }
-                        }
-                    }
-                } else {
-                    int id = XMLPrefsManager.getIntAttribute((Element) node, ID_ATTRIBUTE);
-
-                    ApplicationInfo info;
-                    try {
-                        info = mgr.getApplicationInfo(nn, 0);
-                    } catch (Exception e) {
-                        Tuils.log(e);
-                        continue;
-                    }
-
-                    String label = info.loadLabel(mgr).toString();
-                    if (id != -1) boundApps.add(new BoundApp(id, nn, label));
-                }
-            }
-
-            if (loadPrefs && enums.size() > 0) {
-                for (XMLPrefsSave s : enums) {
-                    String value = s.defaultValue();
-
-                    Element em = d.createElement(s.label());
-                    em.setAttribute(VALUE_ATTRIBUTE, value);
-                    root.appendChild(em);
-
-                    values.add(s.label(), value);
+                ApplicationInfo info;
+                try {
+                    info = mgr.getApplicationInfo(nn, 0);
+                } catch (Exception e) {
+                    Tuils.log(e);
+                    continue;
                 }
 
-                writeTo(d, file);
+                String label = info.loadLabel(mgr).toString();
+                if (id != -1) boundApps.add(new BoundApp(id, nn, label));
             }
+
         } catch (Exception e) {
             Tuils.log(e);
         }
@@ -340,27 +297,7 @@ public class ReplyManager implements XMLPrefsElement {
             boundApps.clear();
             boundApps = null;
         }
-        if(values != null) {
-            values.list.clear();
-            values = null;
-        }
-
         instance = null;
-    }
-
-    @Override
-    public XMLPrefsList getValues() {
-        return values;
-    }
-
-    @Override
-    public void write(XMLPrefsSave save, String value) {
-        set(new File(Tuils.getFolder(), PATH), save.label(), new String[] {VALUE_ATTRIBUTE}, new String[] {value});
-    }
-
-    @Override
-    public String[] delete() {
-        return null;
     }
 
     public void check(int id) {
@@ -420,24 +357,4 @@ public class ReplyManager implements XMLPrefsElement {
         Tuils.sendOutput(context, s);
     }
 
-//    private static class NotificationHolder {
-//        BindedApp app;
-//
-//        List<RemoteInput> remoteInputs;
-//        Bundle bundle;
-//        PendingIntent pendingIntent;
-//
-//        public NotificationHolder(BindedApp app, List<RemoteInput> remoteInputs, Bundle bundle, PendingIntent pendingIntent) {
-//            this.app = app;
-//            this.remoteInputs = remoteInputs;
-//            this.bundle = bundle;
-//            this.pendingIntent = pendingIntent;
-//        }
-//
-//        @Override
-//        public boolean equals(Object obj) {
-//            NotificationHolder h = (NotificationHolder) obj;
-//            return h.app.equals(app);
-//        }
-//    }
 }

@@ -12,8 +12,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
-import android.location.Location;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -44,6 +42,7 @@ import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.specific.RedirectCommand;
 import ohi.andre.consolelauncher.managers.HTMLExtractManager;
 import ohi.andre.consolelauncher.managers.NotesManager;
+import ohi.andre.consolelauncher.managers.Smhi;
 import ohi.andre.consolelauncher.managers.TerminalManager;
 import ohi.andre.consolelauncher.managers.TimeManager;
 import ohi.andre.consolelauncher.managers.TuiLocationManager;
@@ -158,7 +157,6 @@ public class UIManager {
 
 //        %(charging:not charging)
 
-        //        final Pattern optionalCharging = Pattern.compile("%\\(([^\\/]*)\\/([^)]*)\\)", Pattern.CASE_INSENSITIVE);
         Pattern optionalCharging;
         final Pattern value = Pattern.compile("%v", Pattern.LITERAL | Pattern.CASE_INSENSITIVE);
 
@@ -457,10 +455,6 @@ public class UIManager {
         final Pattern ip6 = Pattern.compile("%ip6", Pattern.CASE_INSENSITIVE | Pattern.LITERAL);
         final Pattern dt = Pattern.compile("%dt", Pattern.CASE_INSENSITIVE | Pattern.LITERAL);
 
-//        final Pattern optionalWifi = Pattern.compile("%\\(([^/]*)/([^)]*)\\)", Pattern.CASE_INSENSITIVE);
-//        final Pattern optionalData = Pattern.compile("%\\[([^/]*)/([^\\]]*)\\]", Pattern.CASE_INSENSITIVE);
-//        final Pattern optionalBluetooth = Pattern.compile("%\\{([^/]*)/([^}]*)\\}", Pattern.CASE_INSENSITIVE);
-
         Pattern optionalWifi, optionalData, optionalBluetooth;
 
         String format, optionalValueSeparator;
@@ -658,47 +652,8 @@ public class UIManager {
             weatherDelay = XMLPrefsManager.getInt(Behavior.weather_update_time);
             weatherDelay *= 1000;
 
-            // Force update to new weather format with location, condition, and temperature
-            try {
-                String currentFormat = XMLPrefsManager.get(Behavior.weather_format);
-                // Update if format is old (contains "Weather:" or "Temp:") or missing %name
-                if(currentFormat == null || currentFormat.trim().length() == 0 || 
-                   !currentFormat.contains("%name") || 
-                   currentFormat.contains("Weather:") || 
-                   currentFormat.contains("Temp:")) {
-                    Behavior.weather_format.parent().write(Behavior.weather_format, "%name: %main %temp°C");
-                }
-            } catch (Exception ignored) {}
-
             String where = XMLPrefsManager.get(Behavior.weather_location);
             if(where == null || where.length() == 0 || (!Tuils.isNumber(where) && !where.contains(","))) {
-//                Tuils.location(mContext, new Tuils.ArgsRunnable() {
-//                    @Override
-//                    public void run() {
-//                        setUrl(
-//                                "lat=" + get(int.class, 0) + "&lon=" + get(int.class, 1),
-//                                finalKey,
-//                                XMLPrefsManager.get(Behavior.weather_temperature_measure));
-//                        WeatherRunnable.this.run();
-//                    }
-//                }, new Runnable() {
-//                    @Override
-//                    public void run() {
-//                        updateText(Label.weather, Tuils.span(mContext, mContext.getString(R.string.location_error), XMLPrefsManager.getColor(Theme.weather_color), labelSizes[Label.weather.ordinal()]));
-//                    }
-//                }, handler);
-
-//                Location l = Tuils.getLocation(mContext);
-//                if(l != null) {
-//                    setUrl(
-//                            "lat=" + l.getLatitude() + "&lon=" + l.getLongitude(),
-//                            finalKey,
-//                            XMLPrefsManager.get(Behavior.weather_temperature_measure));
-//                    WeatherRunnable.this.run();
-//                } else {
-//                    updateText(Label.weather, Tuils.span(mContext, mContext.getString(R.string.location_error), XMLPrefsManager.getColor(Theme.weather_color), labelSizes[Label.weather.ordinal()]));
-//                }
-
                 TuiLocationManager l = TuiLocationManager.instance(mContext);
                 l.add(ACTION_WEATHER_GOT_LOCATION);
 
@@ -746,8 +701,7 @@ public class UIManager {
         }
 
         private void setUrl(double latitude, double longitude) {
-            // SMHI Coordinates Forecast API: https://opendata-download-metfcst.smhi.se/api/category/pmp3g/version/2/geotype/point/lon/{lon}/lat/{lat}/data.json
-            url = "https://opendata-download-metfcst.smhi.se/api/category/pmp3g/version/2/geotype/point/lon/" + longitude + "/lat/" + latitude + "/data.json";
+            url = Smhi.url(latitude, longitude);
         }
     }
 
@@ -784,7 +738,6 @@ public class UIManager {
         filter.addAction(ACTION_UPDATE_HINT);
         filter.addAction(ACTION_ROOT);
         filter.addAction(ACTION_NOROOT);
-//        filter.addAction(ACTION_CLEAR_SUGGESTIONS);
         filter.addAction(ACTION_LOGTOFILE);
         filter.addAction(ACTION_CLEAR);
         filter.addAction(ACTION_WEATHER);
@@ -805,8 +758,6 @@ public class UIManager {
                     mTerminalAdapter.onRoot();
                 } else if(action.equals(ACTION_NOROOT)) {
                     mTerminalAdapter.onStandard();
-//                } else if(action.equals(ACTION_CLEAR_SUGGESTIONS)) {
-//                    if(suggestionsManager != null) suggestionsManager.clear();
                 } else if(action.equals(ACTION_LOGTOFILE)) {
                     String fileName = intent.getStringExtra(FILE_NAME);
                     if(fileName == null || fileName.contains(File.separator)) return;
@@ -844,10 +795,6 @@ public class UIManager {
                         Tuils.sendOutput(context, s.toString(), TerminalManager.CATEGORY_OUTPUT);
                     }
                 } else if(action.equals(ACTION_WEATHER_GOT_LOCATION)) {
-//                    int result = intent.getIntExtra(XMLPrefsManager.VALUE_ATTRIBUTE, 0);
-//                    if(result == PackageManager.PERMISSION_DENIED) {
-//                        updateText(Label.weather, Tuils.span(context, context.getString(R.string.location_error), weatherColor, labelSizes[Label.weather.ordinal()]));
-//                    } else handler.post(weatherRunnable);
 
                     if(intent.getBooleanExtra(TuiLocationManager.FAIL, false)) {
                         handler.removeCallbacks(weatherRunnable);
@@ -862,7 +809,7 @@ public class UIManager {
 
                         location = Tuils.locationName(context, lastLatitude, lastLongitude);
 
-                        if(!weatherPerformedStartupRun || XMLPrefsManager.wasChanged(Behavior.weather_key, false)) {
+                        if(!weatherPerformedStartupRun) {
                             handler.removeCallbacks(weatherRunnable);
                             handler.post(weatherRunnable);
                         }
@@ -984,7 +931,7 @@ public class UIManager {
             mediumPercentage = XMLPrefsManager.getInt(Behavior.battery_medium);
             lowPercentage = XMLPrefsManager.getInt(Behavior.battery_low);
 
-            Tuils.registerBatteryReceiver(context, batteryUpdate);
+            batteryReceiver = Tuils.registerBatteryReceiver(context, batteryUpdate);
         } else {
             batteryUpdate = null;
         }
@@ -1034,7 +981,6 @@ public class UIManager {
             unlockTimeOrder = XMLPrefsManager.getInt(Behavior.unlock_time_order);
 
             nextUnlockCycleRestart = preferences.getLong(NEXT_UNLOCK_CYCLE_RESTART, 0);
-//            Tuils.log("set", nextUnlockCycleRestart);
 
 //            how many unlock times the format shows, if any
             m = timePattern.matcher(unlockFormat);
@@ -1068,6 +1014,7 @@ public class UIManager {
     public void restyle() {
         Tuils.cancelFont();
         rootView.setBackgroundColor(XMLPrefsManager.getCurrentColor(backgroundOption));
+        mTerminalAdapter.updatePrompt();
         state.restyle();
     }
 
@@ -1218,7 +1165,7 @@ public class UIManager {
         mTerminalAdapter.dispose();
         if(notesManager != null) notesManager.dispose(mContext);
         LocalBroadcastManager.getInstance(mContext.getApplicationContext()).unregisterReceiver(receiver);
-        Tuils.unregisterBatteryReceiver(mContext);
+        if(batteryReceiver != null) mContext.unregisterReceiver(batteryReceiver);
 
         Tuils.cancelFont();
 
@@ -1300,6 +1247,7 @@ public class UIManager {
         };
     }
 
+    private BroadcastReceiver batteryReceiver = null;
     private BroadcastReceiver lockReceiver = null;
     private void registerLockReceiver() {
         if(lockReceiver != null) return;
@@ -1374,11 +1322,7 @@ public class UIManager {
     Runnable unlockTimeRunnable = new Runnable() {
         @Override
         public void run() {
-//            Tuils.log("run");
             long delay = nextUnlockCycleRestart - System.currentTimeMillis();
-//            Tuils.log("nucr", nextUnlockCycleRestart);
-//            Tuils.log("now", System.currentTimeMillis());
-//            Tuils.log("delay", delay);
             if(delay <= 0) {
                 unlockTimes = 0;
 
@@ -1389,7 +1333,6 @@ public class UIManager {
                 }
 
                 Calendar now = Calendar.getInstance();
-//                Tuils.log("nw", now.toString());
 
                 int hour = now.get(Calendar.HOUR_OF_DAY), minute = now.get(Calendar.MINUTE);
                 if(unlockHour < hour || (unlockHour == hour && unlockMinute <= minute)) {
@@ -1399,10 +1342,8 @@ public class UIManager {
                 nextRestart.set(Calendar.HOUR_OF_DAY, unlockHour);
                 nextRestart.set(Calendar.MINUTE, unlockMinute);
                 nextRestart.set(Calendar.SECOND, 0);
-//                Tuils.log("nr", nextRestart.toString());
 
                 nextUnlockCycleRestart = nextRestart.getTimeInMillis();
-//                Tuils.log("new setted", nextUnlockCycleRestart);
 
                 preferences.edit()
                         .putLong(NEXT_UNLOCK_CYCLE_RESTART, nextUnlockCycleRestart)
@@ -1416,14 +1357,12 @@ public class UIManager {
             invalidateUnlockText();
 
             delay = Math.min(delay, UNLOCK_RUNNABLE_DELAY);
-//            Tuils.log("with delay", delay);
             handler.postDelayed(this, delay);
         }
     };
 
     Pattern unlockCount = Pattern.compile("%c", Pattern.CASE_INSENSITIVE);
     Pattern advancement = Pattern.compile("%a(\\d+)(.)");
-//    Pattern timePattern = Pattern.compile("(%t\\d*)(?:\\((?:(\\d+)([^\\)]*))\\)|\\((?:([^\\)]*)(\\d+))\\))?");
     Pattern timePattern = Pattern.compile("(%t\\d*)(?:\\(([^\\)]*)\\))?(\\d+)?");
     Pattern indexPattern = Pattern.compile("%i", Pattern.CASE_INSENSITIVE);
     String whenPattern = "%w";

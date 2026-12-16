@@ -2,26 +2,21 @@
 
     <!-- various text -->
     <string name="app_name">T-UI</string>
-    <string name="location_off">Turn on GPS</string>
     <string name="share_label">Share</string>
     <string name="output_about">Francesco Andreuzzi (Italy)\n\t-> Programmer
         \n\nThanks to Luke Winward for his original idea</string>
     <string name="output_refresh">Refresh: apps, alias, music, contacts, rss feeds</string>
     <string name="output_rate">Thank you!</string>
     <string name="start_notification">T-UI started</string>
-    <string name="tui_running">T-UI is running</string>
     <string name="admin_permission">Lock the screen on double tap</string>
     <string name="tui_reset">t-ui reset to default settings</string>
     <string name="copied">Copied:</string>
-    <string name="tui_busy">t-ui is busy, use \"ctrlc\" to stop the process</string>
     <string name="donate">Do you like my work? You can offer me a coffee (cmd: $ donate). Thank you!</string>
-    <string name="open_file_chooser">Open file with...</string>
 
     <!-- weather -->
-    <string name="weather_cant_update">You can\'t perform a manual update with the default key. You have to create a custom key on the website</string>
+    <string name="weather_unreadable">The weather service sent something t-ui can\'t read</string>
     <string name="weather_error">The weather API is busy. Trying again at:</string>
     <string name="weather_disabled">Weather is not enabled</string>
-    <string name="weather_updated">Weather updated at</string>
 
     <!-- shortcuts -->
     <string name="shortcut_index_greater">The index is greater than the shortcuts count</string>
@@ -37,16 +32,18 @@
     <string name="exclude_notification">Exclude notification</string>
     <string name="exclude_app">Exclude app</string>
     <string name="reply_notification">Reply to the last notification</string>
-    <string name="notification_service_not_running">The notification service is\'t running</string>
 
     <!-- regex -->
     <string name="invalid_regex">Invalid regex:</string>
 
     <!-- theme -->
     <string name="theme_not_found">Theme not found</string>
-    <string name="theme_invalid">Invalid theme</string>
     <string name="theme_old_not_found">You don\'t have an old theme</string>
-    <string name="theme_reverted">Reverted to the previous theme</string>
+    <string name="config_needs_restart">(shows after \"restart\")</string>
+    <string name="config_not_saved">Couldn\'t save config.json</string>
+    <string name="config_no_group">No such group. There are:</string>
+    <string name="config_no_editor">No app to edit it with. You can use</string>
+    <string name="config_imported">Your settings are in config.json now. Copies of the old files are in the imported folder:</string>
     <string name="theme_mode_usage">Use dark, light or system</string>
     <string name="theme_needs_palette">Pick a theme first, e.g. \"theme set gruvbox\"</string>
     <string name="theme_wallpaper_usage">Use on, off or now</string>
@@ -65,34 +62,29 @@
     <string name="notification_low_api">Notifications are supported on Android 4.3+ only. Use \'config -set show_notifications false\' to disable this message</string>
 
     <!-- helps texts -->
-    <string name="firsthelp_text">First time with t-ui?\n\ttutorial -> view the tutorial on GitHub\n\thelp     -> get a list of available commands</string>
     <string name="permissions_toast">You have to grant Storage permission</string>
-    <string name="output_usedefapp">You can use \"apps -default_app\" instead</string>
 
     <!-- tui folder not found -->
-    <string name="tuinotfound_app">Your apps preferences couldn\'t be loaded because your \"t-ui\" folder is not readable at the moment (you should try to use the command \"restart\")</string>
     <string name="tuinotfound_rss">Your rss preferences couldn\'t be loaded because your \"t-ui\" folder is not readable at the moment (you should try to use the command \"restart\")</string>
     <string name="tuinotfound_notifications">Your notifications preferences couldn\'t be loaded because your \"t-ui\" folder is not readable at the moment (you should try to use the command \"restart\")</string>
     <string name="tuinotfound_xmlprefs">Your xml preferences couldn\'t be loaded because your \"t-ui\" folder is not readable at the moment (you should try to use the command \"restart\")</string>
 
     <!-- hints -->
+
     <string-array name="hints">
-        <item name="hint_twitter">Did you know? t-ui is on Twitter. Have a look (\"$ tui -twitter\")</item>
-        <item name="hint_telegram">Did you know? There\'s a Telegram group with many enthusiastic users, where you can discuss, share and chat (\"$ tui -telegram\")</item>
-        <item name="hint_googlep">Did you know? Our official Google+ community is full of tips, experimental apks and discussions (\"$ tui -googlep\")</item>
+        <item name="hint_theme">Try out themes with \"theme\" and fonts with \"font\"</item>
+        <item name="hint_settings">\"config ls changed\" shows every setting you\'ve changed. They\'re all in config.json</item>
         <item name="hint_tutorial">Did you read the tutorial? (\"$ tutorial\")</item>
-        <item name="hint_theme">Did you know that you can easily switch your theme? Have a look at the cmd \"$ theme\"</item>
-        <item name="hint_theme2">Did you know? You can create your custom theme and share it with other users. Have a look at the cmd \"$ theme -create\"</item>
         <item name="hint_help">Doubts about a command? Use \"$ help cmdName\"</item>
         <item name="hint_music">Did you know? You can listen to music using t-ui. Have a look at the cmd \"$ music\"</item>
-        <item name="hint_appgroups">Did you know? t-ui 6.4 introduced App Groups.\nYou can get more details with the cmd \"$ apps -tutorial\"</item>
+        <item name="hint_appgroups">Did you know? You can group your apps. See \"help apps\"</item>
         <item name="hint_notifications">Did you know? You can see your notifications inside t-ui. If you\'re interested, have a look at the tutorial: \"$ notifications -tutorial\"</item>
-        <item name="hint_clear">Are you sick of clearing your screen? Have a look at the options \"clear_after_cmds\", \"clear_after_seconds\" and \"maxlines\"</item>
+        <item name="hint_clear">Are you sick of clearing your screen? Have a look at the options \"clear_after_cmds\", \"clear_after_seconds\" and \"max_lines\"</item>
         <item name="hint_wallpaper">Do you want to use your wallpaper as t-ui background? Use the cmd: \"$ config -set system_wallpaper true\"</item>
-        <item name="hint_config">Doubts about any config option? Use the cmd \"$ config -info [option]\"table</item>
+        <item name="hint_config">Doubts about any config option? Use the cmd \"$ config -info [option]\"</item>
         <item name="hint_alias">Did you know that t-ui supports aliases? For more info, use the cmd \"$ alias -tutorial\"</item>
         <item name="hint_excludenotification">Did you know? You can exclude an unwanted notification by long-clicking on it</item>
-        <item name="hint_disable">You can disable this messages with the cmd \"$ config -set show_hints false\"</item>
+        <item name="hint_disable">You can turn these messages off with the cmd \"$ config -set show_hints false\"</item>
     </string-array>
 
 
@@ -101,16 +93,13 @@
         <item>If you want to get info about the behavior of a command, type \"help cmdName\"</item>
         <item>Launch your apps typing their name</item>
         <item>You can call your contacts with the cmd \"call contactName\"</item>
-        <item>t-ui is highly customizable. Check \"config -ls\" or use the cmd \"config -tutorial\" to see what you can change</item>
+        <item>t-ui is highly customizable. Type \"config ls\" to see what you can change</item>
         <item>Type \"theme\" to try out the themes, and \"font\" for the fonts</item>
-        <item>Join our community! Google+, Twitter, Telegram and GitHub. Use the cmd \"tui\"</item>
     </string-array>
 
     <!-- apps -->
     <string name="output_appnotfound">Application not found</string>
     <string name="activity_not_found">Activity not found</string>
-    <string name="app_installed">App installed:</string>
-    <string name="app_uninstalled">App uninstalled:</string>
     <string name="app_shortcut_not_found">Shortcut not found</string>
 
     <!-- pending operation -->
@@ -120,18 +109,14 @@
     <!-- various errors -->
     <string name="output_nopermissions">You didn\'t grant the permission</string>
     <string name="output_waitingpermission">Waiting permission</string>
-    <string name="output_problemcamera">There was a problem while connecting to your device camera</string>
     <string name="output_invalidarg">Invalid argument</string>
     <string name="output_lessarg">Less arguments than expected</string>
     <string name="invalid_integer">Invalid integer</string>
-    <string name="output_nothing_found">Not found</string>
     <string name="output_xmlproblem1">There was an XML problem with your file</string>
     <string name="output_xmlproblem2">, t-ui will use default values.\nFix or delete the file to recover your options</string>
     <string name="output_errorlabel">Error:</string>
     <string name="output_invalidcolor">Invalid color</string>
     <string name="output_groupnotfound">Group not found</string>
-    <string name="output_groupexists">This group already exists</string>
-    <string name="output_groupspace">Spaces are not allowed inside group names</string>
     <string name="output_notification_error">The notification service couldn\'t be started:</string>
     <string name="reply_app_not_found">Couldn\'t find bound app:</string>
     <string name="no_internet">No internet access</string>
@@ -147,8 +132,6 @@
 
     <!-- note -->
     <string name="note_not_found">Note not found</string>
-    <string name="row_used">This row is busy</string>
-    <string name="note_max_reached">Your notes reached the value set in notes_max_lines. You can scroll to see them all, change the value, or disable this message (ui.xml: show_scroll_notes_message).</string>
 
     <!-- id -->
     <string name="id_already">Busy ID</string>
@@ -163,8 +146,6 @@
     <string name="rss_invalid_empty">Invalid RSS: the file is empty:</string>
 
     <!-- alias -->
-    <string name="output_aliasnotfound">Alias not found:</string>
-    <string name="output_problemaddingalias">There was a problem with your alias</string>
     <string name="output_notaddingalias1">The name of your alias:</string>
     <string name="output_notaddingalias2">is equal to its value. This may lead to bad behaviors, so it has been excluded. You should edit the name to use it</string>
     <string name="output_notaddingalias3">is equal to the part of its value before the first space (i.e. aliasName=play ; aliasValue = play store). This may lead to crashes and freezes, so it has been excluded. You should edit the name to use it</string>
@@ -186,14 +167,11 @@
 
     <!-- phone -->
     <string name="output_wifi">WiFi active:</string>
-    <string name="output_data">Mobile Data active:</string>
     <string name="output_bluetooth">Bluetooth active:</string>
     <string name="output_bluetooth_unavailable">Bluetooth is not available on this device</string>
-    <string name="output_airplane">Airplane mode active:</string>
 
     <!-- music -->
     <string name="output_playing">Playing:</string>
-    <string name="output_stopped">Player stopped</string>
     <string name="output_songnotfound">Song not found</string>
     <string name="output_musicdisabled">enable_music is false</string>
     <string name="no_songs">0 songs found</string>
@@ -203,9 +181,6 @@
     <string name="output_invalid_param">Invalid option:</string>
 
     <!-- flash -->
-    <string name="output_flashon">Flashlight ON</string>
-    <string name="output_flashoff">Flashlight OFF</string>
-    <string name="output_flashlightnotavailable">Your device doesn\'t support flashlight</string>
 
     <!-- status -->
     <string name="battery_label">Battery:</string>
@@ -216,13 +191,9 @@
     <string name="bluetooth_label">Bluetooth:</string>
 
     <!-- contacts -->
-    <string name="sms_hint">write your SMS or nothing to cancel</string>
     <string name="output_numbernotfound">Contact not found</string>
-    <string name="output_smsnotsent">SMS not sent</string>
-    <string name="output_smssent">SMS sent</string>
 
 
-    <string name="help_airplane">Toggle airplane mode</string>
     <string name="help_alias">-add [aliasName] [alias content] -> add a new alias
         \n-rm [aliasName] -> remove an existing alias
         \n-ls -> list your aliases
@@ -235,9 +206,7 @@
         \n-l [appName] -> show details about an app
         \n-ps [appName] -> show Google Play Store page for an app
         \n-st [appName] -> show Settings details for an app
-        \n-default_app [index] [appName or most_used or null] -> set the default_app at the specified index
         \n-frc [appName] -> force t-ui to launch an app
-        \n-file -> open apps.xml
         \n-reset [appName] -> reset the \"launched_times\" value of the given app to 0
         \n-mkgp [groupName] -> create a new group with the given name
         \n-rmgp [groupName] -> delete the group with the given name
@@ -266,17 +235,16 @@
     <string name="help_changelog">Show the changelog of the current version</string>
     <string name="help_config">-set [option] [value] -> set the value of an option
         \n-append [option] [value] -> append the given string to the value of the selected option
-        \n-file [file] -> open a config file (behavior.xml, ui.xml, theme.xml, ...)
+        \n-ls [group] -> list the settings: all of them, a group (ui, behavior, ...), or \"changed\"
+        \n-file [file] -> open config.json, or another file with your data, in an editor
         \n-erase [option] -> set the value of an option to \"\"
-        \n-setr [option] [value] -> same to \"-set\", but restarts t-ui automatically
         \n-get [option] -> get the value of an option
         \n-fontsize [value] -> change the global font size
         \n-reset [option] -> reset the value of an option
         \n-info [option] -> request info about the given option
-        \n-apply [file] -> move a file to the t-ui directory
-        \n-tutorial -> open the tutorial page
+        \n-apply [file] -> use a font, or settings or a theme from an older t-ui (ui.xml, theme.xml, ...)
+        \n\nSettings are saved in config.json, next to the palettes and fonts folders
     </string>
-    <string name="help_data">Toggle mobile data</string>
     <string name="help_devutils">There\'s nothing interesting there</string>
     <string name="help_donate">Offer a coffee to the developer (PayPal only)</string>
     <string name="help_flash">Toggle the flashlight</string>
@@ -308,7 +276,6 @@
         \n-lock [id] OR [text] -> lock an existing note
         \n-unlock [id] OR [text] -> unlock an existing note
         \n-tutorial -> open the tutorial page on GitHub</string>
-    <string name="help_rate">Leave a feedback on the Play Store page</string>
     <string name="help_refresh">Refresh apps, alias, music, contacts</string>
     <string name="help_regex">-add [ID] [regex] -> add a new regex with the given ID
         \n-rm [ID] -> remove the regex with the given ID
@@ -335,15 +302,12 @@
     <string name="help_status">Get info about battery charge, wifi status and mobile data</string>
     <string name="help_theme">\"theme\" alone opens a list to try them out
         \n-list -> list the themes
-        \n-set [name or number] -> use a theme, e.g. \"theme set gruvbox\"; \"wallpaper\" takes its colours from the wallpaper, \"custom\" uses theme.xml
+        \n-set [name or number] -> use a theme, e.g. \"theme set gruvbox\"; \"wallpaper\" takes its colours from the wallpaper, \"custom\" is your own list of colours
         \n-mode [dark|light|system] -> the theme\'s dark or light version
         \n-wallpaper [on|off|now] -> a wallpaper in the theme\'s colours: with every theme, never, or just once
         \n-lockscreen [on|off|now] -> the same for the lock screen
         \n-info -> what\'s in use, and any problems with your theme files
         \n-old -> go back to the theme before this one
-        \n-standard -> the original t-ui colours
-        \n-apply [theme_id] -> an online theme by id (needs internet)
-        \n-create -> create a theme for -apply
         \n\nYour own themes go in the palettes folder, next to config.json</string>
     <string name="help_font">\"font\" alone opens a list to try them out
         \n-list -> list the fonts
@@ -362,24 +326,15 @@
         \n-log [fileName] -> log the text on screen to the file
         \n-priority [command] [int] -> set the priority of the selected command
         \n-twitter -> show t-ui Twitter page
-        \n-googlep -> show the community on Google+
         \n-telegram -> open the official Telegram group
         \n-sourcecode -> open the GitHub page
         \n-folder -> print the path of the t-ui folder</string>
-    <string name="help_tuinotes">-add [line] [text] -> add a new note at the specified line (the note will be appended if line is omitted)
-        \n-rm [line] -> remove the note at the specified line
-        \n-clear -> remove all the notes</string>
     <string name="help_tutorial">Open the tutorial page on GitHub</string>
     <string name="help_uninstall">Uninstall an application
         \n\nUsage:
         \n$ uninstall [appName]
     </string>
     <string name="help_wifi">Toggle wifi</string>
-    <string name="help_sms">Send an SMS.
-        \n\nUsage:
-        \n$ sms [contactName/number]
-        \n$ [text]
-    </string>
     <string name="help_vibrate">Make your device vibrate.
         \n\nUsage:
         \n$ vibrate [milliseconds]

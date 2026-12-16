@@ -1,7 +1,6 @@
 package ohi.andre.consolelauncher.managers.xml.options;
 
-import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsElement;
+import ohi.andre.consolelauncher.managers.xml.XMLPrefsRoot;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 
 /**
@@ -28,18 +27,13 @@ public enum Cmd implements XMLPrefsSave {
     };
 
     @Override
-    public XMLPrefsElement parent() {
-        return XMLPrefsManager.XMLPrefsRoot.CMD;
+    public XMLPrefsRoot parent() {
+        return XMLPrefsRoot.CMD;
     }
 
     @Override
     public String label() {
         return name();
-    }
-
-    @Override
-    public String[] invalidValues() {
-        return null;
     }
 
     @Override

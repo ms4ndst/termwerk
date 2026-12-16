@@ -36,7 +36,7 @@ Twenty-one themes with their own monospace fonts, most with a dark and a light v
 | `theme list`, `theme set gruvbox` | list the themes, use one by name or number |
 | `theme mode dark\|light\|system` | the theme's dark or light version |
 | `theme set wallpaper` | colours from your wallpaper (Material You) |
-| `theme set custom` | the colours in `theme.xml`, as before there were themes |
+| `theme set custom` | your own colours, one by one; those from an older version's `theme.xml` end up here |
 | `theme wallpaper now\|on\|off` | a matching wallpaper; `theme lockscreen` does the same for the lock screen |
 | `theme old`, `theme info` | go back one theme; what's in use and any mistakes in your files |
 | `font`, `font list`, `font set fira code` | the same for fonts: try them out, list them, use another font; `font set theme` goes back to the theme's own |
@@ -46,17 +46,34 @@ they were. With a hardware keyboard: ↑ ↓, Tab for dark or light, Enter, Esc.
 
 `config set input_color #ff00ff` changes one colour on top of the theme; `config reset input_color` undoes it.
 
-Everything is saved in `config.json`, in `Android/data/ohi.andre.consolelauncher/files/t-ui/`. Edits to it show up right
-away. If it has a mistake, the last good theme stays and the mistake is shown in the terminal.
+Everything is saved in `config.json`, in `Android/data/ohi.andre.consolelauncher/files/t-ui/`. Edits to its theme show up
+right away. If it has a mistake, the last good theme stays and the mistake is shown in the terminal.
 
 **Your own themes** go in `palettes/` next to it: Noctalia colour schemes (the files scrollwerk uses), base16 / base24
 (`.yaml` or `.json`) or Windows Terminal schemes. **Your own fonts** (`.ttf`, `.otf`) go in `fonts/`.
 
 The bundled fonts are built by `tools/gen_fonts.py`; their licenses are in `app/src/main/assets/licenses/fonts`.
 
-## Recent Updates (January 2026)
+## Settings
 
-### Network & Weather Improvements
+| Command | What it does |
+|---|---|
+| `config ls`, `config ls ui` | all settings with their values, or one group of them |
+| `config ls changed` | only the ones you have changed |
+| `config info show_ram` | what a setting does, its default and its value now |
+| `config set show_ram false`, `config reset show_ram` | change a setting, or go back to its default |
+| `config file` | open `config.json` in an editor |
+| `config apply <file>` | use a font, or settings or a theme from an older version |
+
+They're in `config.json` too, under `"settings"`, and only those you have changed. How the terminal looks changes right
+away; for the rest, `config set` tells you to `restart`.
+
+**Updating from a version with XML files?** `ui.xml`, `theme.xml`, `behavior.xml` and the others are read into
+`config.json` the first time it starts, and the originals are kept in `imported/`. Your aliases, notes, feeds,
+notification filters and replies stay in the files they were in.
+
+## Weather and network
+
 - **Wi-Fi Status Display**: Fixed Wi-Fi detection using NetworkCapabilities API with legacy fallback for older devices. Now correctly shows connected Wi-Fi SSID instead of "no internet connection"
 
 - **Weather command (`tuiweather`)**
@@ -80,9 +97,9 @@ The bundled fonts are built by `tools/gen_fonts.py`; their licenses are in `app/
   - Uses **SMHI** (Swedish Meteorological Institute) - Official Swedish weather service
   - Free API with no authentication required
   - Accurate forecasts for Sweden and surrounding areas
-  - API endpoint: `opendata-download-metfcst.smhi.se/api/category/pmp3g`
+  - API endpoint: `opendata-download-metfcst.smhi.se/api/category/snow1g/version/1`
   - Requires coordinates in `lat,lon` format
-  - Configure location via command or in `behavior.xml`: `weather_location`
+  - Configure location via command or `config set weather_location 59.33,18.06`
   
   **Display Format:**
   - Default format: `%name: %main %temp°C`
@@ -91,7 +108,7 @@ The bundled fonts are built by `tools/gen_fonts.py`; their licenses are in `app/
     - `%main` - Weather condition (e.g., "Clear sky", "Overcast")
     - `%temp` - Temperature in Celsius
   - Example output: `Stockholm: Overcast -0.8°C`
-  - Configure via `behavior.xml`: `weather_format`
+  - Configure with `config set weather_format`
   
   **Location Detection:**
   - Automatically converts coordinates to city names using Android Geocoder
@@ -101,7 +118,6 @@ The bundled fonts are built by `tools/gen_fonts.py`; their licenses are in `app/
   
   **Technical Details:**
   - HTTPS API calls for security compliance
-  - SMHI forecast JSON parsing with JsonPath
   - Weather symbol codes (1-27) automatically converted to readable text
   - Configurable auto-update interval via `weather_update_time` (seconds)
   - Update control via `weather_auto_update` boolean setting
@@ -185,9 +201,9 @@ Then update `keystore.properties` with your credentials. **Never commit producti
 **@tui_launcher**&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-->&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**[Twitter.com](https://twitter.com/tui_launcher)**<br>
 **Official community**&nbsp;&nbsp;-->&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**[Reddit](https://www.reddit.com/r/tui_launcher/)**<br>
 **Official Group**&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-->&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**[Telegram](https://t.me/tuilauncher)**<br>
-**GitHub**&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-->&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**[GitHub.com](https://github.com/Andre1299/TUI-ConsoleLauncher)**<br>
-**Wiki**&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-->&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**[GitHub.com](https://github.com/Andre1299/TUI-ConsoleLauncher/wiki)**<br>
-**FAQ**&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-->&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**[GitHub.com](https://github.com/Andre1299/TUI-ConsoleLauncher/wiki/FAQ)**
+**GitHub**&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-->&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**[GitHub.com](https://github.com/fandreuz/TUI-ConsoleLauncher)**<br>
+**Wiki**&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-->&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**[GitHub.com](https://github.com/fandreuz/TUI-ConsoleLauncher/wiki)**<br>
+**FAQ**&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-->&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;**[GitHub.com](https://github.com/fandreuz/TUI-ConsoleLauncher/wiki/FAQ)**
 
 ## Some mentions
 

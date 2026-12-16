@@ -24,7 +24,7 @@ class font : ParamCommand() {
             override fun completions() = ThemeEngine.fontNames + LauncherConfig.FONT_THEME + LauncherConfig.FONT_SYSTEM
             override fun exec(pack: ExecutePack): String? {
                 val name = ThemeEngine.fontNamed(pack.string) ?: return pack.context.getString(R.string.font_not_found)
-                return theme.applied(pack, ThemeEngine.update(pack.context) { it.copy(font = name) }, name, R.string.font_applied)
+                return theme.applied(pack, ThemeEngine.update { it.copy(font = name) }, name, R.string.font_applied)
             }
         };
 
@@ -51,7 +51,7 @@ class font : ParamCommand() {
         host.openPicker(Picker(
             "fonts", rows, rows.indexOfFirst { it.name.equals(ThemeEngine.theme.font, ignoreCase = true) }, dark = null,
             onShow = { row, _ -> ThemeEngine.preview(context, change(row)) },
-            onPick = { row, _ -> theme.picked(pack) { theme.applied(pack, ThemeEngine.update(context, change(row)), row.name, R.string.font_applied) } },
+            onPick = { row, _ -> theme.picked(pack) { theme.applied(pack, ThemeEngine.update(change(row)), row.name, R.string.font_applied) } },
             onCancel = ThemeEngine::cancelPreview,
         ))
         return null

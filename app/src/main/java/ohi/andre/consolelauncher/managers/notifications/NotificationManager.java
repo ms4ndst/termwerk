@@ -3,7 +3,6 @@ package ohi.andre.consolelauncher.managers.notifications;
 import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.annotation.TargetApi;
 import android.content.Context;
-import android.graphics.Color;
 import android.os.Build;
 
 import org.w3c.dom.Document;
@@ -14,7 +13,6 @@ import org.xml.sax.SAXParseException;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -22,23 +20,19 @@ import java.util.regex.Pattern;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.managers.RegexManager;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsElement;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsList;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 import ohi.andre.consolelauncher.managers.xml.options.Notifications;
 import ohi.andre.consolelauncher.tuils.Tuils;
 
 import static ohi.andre.consolelauncher.managers.xml.XMLPrefsManager.VALUE_ATTRIBUTE;
 import static ohi.andre.consolelauncher.managers.xml.XMLPrefsManager.resetFile;
 import static ohi.andre.consolelauncher.managers.xml.XMLPrefsManager.set;
-import static ohi.andre.consolelauncher.managers.xml.XMLPrefsManager.writeTo;
 
 /**
  * Created by francescoandreuzzi on 29/04/2017.
  */
 
 @TargetApi(Build.VERSION_CODES.JELLY_BEAN_MR2)
-public class NotificationManager implements XMLPrefsElement {
+public class NotificationManager {
 
     private static String COLOR_ATTRIBUTE = "color";
     public static String ENABLED_ATTRIBUTE = "enabled";
@@ -52,27 +46,6 @@ public class NotificationManager implements XMLPrefsElement {
     public boolean default_app_state;
     public String default_color;
 
-    @Override
-    public String[] delete() {
-        return null;
-    }
-
-    @Override
-    public XMLPrefsList getValues() {
-        return values;
-    }
-
-    @Override
-    public void write(XMLPrefsSave save, String value) {
-        set(new File(Tuils.getFolder(), PATH), save.label(), new String[] {VALUE_ATTRIBUTE}, new String[] {value});
-    }
-
-    @Override
-    public String path() {
-        return PATH;
-    }
-
-    private XMLPrefsList values;
     private List<NotificatedApp> apps;
     private List<Pattern> filters;
     private List<XMLPrefsManager.IdValue> formats;
@@ -89,7 +62,6 @@ public class NotificationManager implements XMLPrefsElement {
         apps = new ArrayList<>();
         filters = new ArrayList<>();
         formats = new ArrayList<>();
-        values = new XMLPrefsList();
 
         try {
             File r = Tuils.getFolder();
@@ -121,26 +93,13 @@ public class NotificationManager implements XMLPrefsElement {
             Document d = (Document) o[0];
             Element root = (Element) o[1];
 
-            List<Notifications> enums = new ArrayList<>(Arrays.asList(Notifications.values()));
             NodeList nodes = root.getElementsByTagName("*");
-
-            String[] deleted = instance.delete();
-            boolean needToWrite = false;
 
             for(int count = 0; count < nodes.getLength(); count++) {
                 Node node = nodes.item(count);
 
                 String nn = node.getNodeName();
-                if (Tuils.find(nn, (List) enums) != -1) {
-                    values.add(nn, node.getAttributes().getNamedItem(VALUE_ATTRIBUTE).getNodeValue());
-
-                    for (int en = 0; en < enums.size(); en++) {
-                        if (enums.get(en).label().equals(nn)) {
-                            enums.remove(en);
-                            break;
-                        }
-                    }
-                } else if (nn.equals(FILTER_ATTRIBUTE)) {
+                if (nn.equals(FILTER_ATTRIBUTE)) {
                     if (node.getNodeType() == Node.ELEMENT_NODE) {
                         Element e = (Element) node;
 
@@ -178,15 +137,6 @@ public class NotificationManager implements XMLPrefsElement {
                         formats.add(new XMLPrefsManager.IdValue(format, id));
                     }
                 } else {
-                    int index = deleted == null ? -1 : Tuils.find(nn, deleted);
-                    if(index != -1) {
-                        deleted[index] = null;
-                        Element e = (Element) node;
-                        root.removeChild(e);
-
-                        needToWrite = true;
-                    }
-
                     if (node.getNodeType() == Node.ELEMENT_NODE) {
                         Element e = (Element) node;
 
@@ -202,21 +152,6 @@ public class NotificationManager implements XMLPrefsElement {
                 }
             }
 
-            if (enums.size() > 0) {
-                for (XMLPrefsSave s : enums) {
-                    String value = s.defaultValue();
-
-                    Element em = d.createElement(s.label());
-                    em.setAttribute(VALUE_ATTRIBUTE, value);
-                    root.appendChild(em);
-
-                    values.add(s.label(), value);
-                }
-
-                writeTo(d, file);
-            } else if (needToWrite) {
-                writeTo(d, file);
-            }
         } catch (Exception e) {
             Tuils.log(e);
             Tuils.toFile(e);
@@ -240,11 +175,6 @@ public class NotificationManager implements XMLPrefsElement {
     }
 
     public void dispose() {
-
-        if(values != null) {
-            values.list.clear();
-            values = null;
-        }
 
         if(apps != null) {
             apps.clear();
@@ -293,7 +223,6 @@ public class NotificationManager implements XMLPrefsElement {
     }
 
     public boolean match(String text) {
-//        if(pkg.equals(BuildConfig.APPLICATION_ID)) return true;
 
         for(Pattern f : filters) {
 

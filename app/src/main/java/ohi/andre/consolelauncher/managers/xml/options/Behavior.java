@@ -4,8 +4,7 @@ import android.os.Environment;
 
 import java.io.File;
 
-import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsElement;
+import ohi.andre.consolelauncher.managers.xml.XMLPrefsRoot;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 import ohi.andre.consolelauncher.tuils.Tuils;
 
@@ -431,22 +430,6 @@ public enum Behavior implements XMLPrefsSave {
             return XMLPrefsSave.TEXT;
         }
     },
-    enable_app_launch {
-        @Override
-        public String defaultValue() {
-            return "true";
-        }
-
-        @Override
-        public String info() {
-            return "If false, you won't be able to launch apps from t-ui, unless you use \"apps -frc\"";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.BOOLEAN;
-        }
-    },
     app_launch_format {
         @Override
         public String defaultValue() {
@@ -574,38 +557,6 @@ public enum Behavior implements XMLPrefsSave {
         @Override
         public String info() {
             return "The path to your home directory";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.TEXT;
-        }
-    },
-    app_installed_format {
-        @Override
-        public String defaultValue() {
-            return "App installed: %p";
-        }
-
-        @Override
-        public String info() {
-            return "The format of the \"app installed\" message ";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.TEXT;
-        }
-    },
-    app_uninstalled_format {
-        @Override
-        public String defaultValue() {
-            return "App uninstalled: %p";
-        }
-
-        @Override
-        public String info() {
-            return "The format of the \"app uninstalled\" message ";
         }
 
         @Override
@@ -933,22 +884,6 @@ public enum Behavior implements XMLPrefsSave {
             return XMLPrefsSave.TEXT;
         }
     },
-    htmlextractor_notfound_message {
-        @Override
-        public String defaultValue() {
-            return "Not found";
-        }
-
-        @Override
-        public String info() {
-            return "The message printed when there are no result inside your htmlextract query";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.TEXT;
-        }
-    },
     tui_notification_time_color {
         @Override
         public String defaultValue() {
@@ -981,38 +916,6 @@ public enum Behavior implements XMLPrefsSave {
             return XMLPrefsSave.COLOR;
         }
     },
-    weather_key {
-        @Override
-        public String defaultValue() {
-            return "deprecated";
-        }
-
-        @Override
-        public String info() {
-            return "Deprecated: SMHI is now the weather provider and does not require an API key";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.TEXT;
-        }
-    },
-    weather_temperature_measure {
-        @Override
-        public String defaultValue() {
-            return "metric";
-        }
-
-        @Override
-        public String info() {
-            return "metric = Celsius; imperial = Fahrenheit; standard = Kelvin";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.TEXT;
-        }
-    },
     weather_location {
         @Override
         public String defaultValue() {
@@ -1021,12 +924,12 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "The ID of your country (check the wiki) or your coords separated by a comma (lat,lon)";
+            return "Where the weather is for: latitude and longitude separated by a comma, like 59.33,18.06";
         }
 
         @Override
         public String type() {
-            return XMLPrefsSave.INTEGER;
+            return XMLPrefsSave.TEXT;
         }
     },
     weather_format {
@@ -1122,7 +1025,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String type() {
-            return XMLPrefsSave.INTEGER;
+            return XMLPrefsSave.TEXT;
         }
     },
     not_available_text {
@@ -1202,7 +1105,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String type() {
-            return XMLPrefsSave.BOOLEAN;
+            return XMLPrefsSave.INTEGER;
         }
     },
     location_update_mindistance {
@@ -1239,18 +1142,13 @@ public enum Behavior implements XMLPrefsSave {
     };
 
     @Override
-    public XMLPrefsElement parent() {
-        return XMLPrefsManager.XMLPrefsRoot.BEHAVIOR;
+    public XMLPrefsRoot parent() {
+        return XMLPrefsRoot.BEHAVIOR;
     }
 
     @Override
     public String label() {
         return name();
-    }
-
-    @Override
-    public String[] invalidValues() {
-        return null;
     }
 
     @Override

@@ -1,7 +1,6 @@
 package ohi.andre.consolelauncher.managers.xml.options;
 
-import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsElement;
+import ohi.andre.consolelauncher.managers.xml.XMLPrefsRoot;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 
 /**
@@ -44,18 +43,13 @@ public enum Toolbar implements XMLPrefsSave {
     };
 
     @Override
-    public XMLPrefsElement parent() {
-        return XMLPrefsManager.XMLPrefsRoot.TOOLBAR;
+    public XMLPrefsRoot parent() {
+        return XMLPrefsRoot.TOOLBAR;
     }
 
     @Override
     public String label() {
         return name();
-    }
-
-    @Override
-    public String[] invalidValues() {
-        return null;
     }
 
     @Override

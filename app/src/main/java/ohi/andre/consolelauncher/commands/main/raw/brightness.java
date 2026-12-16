@@ -53,7 +53,6 @@ public class brightness implements CommandAbstraction {
 
             refreshBrightness(((Activity) pack.context).getWindow(), b);
 
-//                if(autobrightnessState == SCREEN_BRIGHTNESS_MODE_AUTOMATIC) setAutoBrightness((Activity) pack.context, true);
         });
 
         return null;

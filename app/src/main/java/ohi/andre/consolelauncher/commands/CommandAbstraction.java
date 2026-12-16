@@ -17,7 +17,6 @@ public interface CommandAbstraction {
     int CONFIG_FILE = 22;
     int CONFIG_ENTRY = 23;
     int INT = 24;
-    int DEFAULT_APP = 25;
     int ALL_PACKAGES = 26;
     int NO_SPACE_STRING = 27;
     int APP_GROUP = 28;

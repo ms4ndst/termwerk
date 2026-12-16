@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -17,7 +18,9 @@ class ThemeEngineTest {
     private val context = ContextWrapper(null)
     private val config get() = File(tmp.root, "config.json")
 
-    private fun load(firstRun: Boolean = true) = ThemeEngine.load(context, tmp.root, firstRun)
+    @Before fun forget() { ThemeEngine.takeImported() }
+
+    private fun load() = ThemeEngine.load(context, tmp.root)
     private fun color(hex: String) = "#FF$hex"
 
     @Test fun firstStartGetsAPaletteAndWritesTheConfig() {
@@ -30,33 +33,42 @@ class ThemeEngineTest {
     }
 
     @Test fun updatingKeepsTheColoursPeopleHave() {
-        load(firstRun = false)
+        File(tmp.root, "theme.xml").writeText("""<THEME><input_color value="#FF8800"/><output_color value="#ffffffff"/></THEME>""")
+        load()
         assertFalse(ThemeEngine.isActive)
-        assertNull(ThemeEngine.valueOf(Theme.bg_color))
+        assertEquals(color("FF8800"), ThemeEngine.valueOf(Theme.input_color))
+        assertNull(ThemeEngine.valueOf(Theme.output_color)) // at its default
         assertNull(ThemeEngine.typeface(context))
-        assertFalse(ThemeEngine.write(context, Theme.input_color, "#FF0000"))
+        assertEquals(listOf("theme.xml"), ThemeEngine.takeImported())
+
+        // They're still there after trying a palette.
+        ThemeEngine.setPalette("Nord")
+        ThemeEngine.setPalette("custom")
+        assertEquals(color("FF8800"), ThemeEngine.valueOf(Theme.input_color))
+        assertTrue(ThemeEngine.write(Theme.input_color, "#FF0000"))
+        assertEquals(mapOf("input_color" to color("FF0000")), ThemeEngine.theme.custom)
     }
 
     @Test fun suggestionsFollowThePaletteToo() {
         load()
-        ThemeEngine.setPalette(context, "Gruvbox")
+        ThemeEngine.setPalette("Gruvbox")
         assertEquals(color("3C3836"), ThemeEngine.valueOf(Suggestions.apps_bg_color))
         assertNull(ThemeEngine.valueOf(Suggestions.suggestions_size))
     }
 
     @Test fun switchingRemembersThePreviousAndSurvivesARestart() {
         load()
-        ThemeEngine.setPalette(context, "Nord")
+        ThemeEngine.setPalette("Nord")
         load()
         assertEquals("Nord", ThemeEngine.currentPalette)
         assertEquals("Catppuccin", ThemeEngine.theme.previous)
-        ThemeEngine.setPalette(context, "nord") // again: nothing to go back to changes
+        ThemeEngine.setPalette("nord") // again: nothing to go back to changes
         assertEquals("Catppuccin", ThemeEngine.theme.previous)
     }
 
     @Test fun lightMode() {
         load()
-        ThemeEngine.update(context) { it.copy(mode = LauncherConfig.Mode.Light) }
+        ThemeEngine.update { it.copy(mode = LauncherConfig.Mode.Light) }
         assertEquals(color("EFF1F5"), ThemeEngine.valueOf(Theme.bg_color))
         assertFalse(ThemeEngine.isDark)
     }
@@ -78,7 +90,7 @@ class ThemeEngineTest {
         load()
         ThemeEngine.preview(context) { ThemeEngine.withPalette(it, "Nord") }
         ThemeEngine.preview(context) { ThemeEngine.withPalette(it, "Gruvbox") }
-        ThemeEngine.setPalette(context, "Gruvbox")
+        ThemeEngine.setPalette("Gruvbox")
         ThemeEngine.cancelPreview()
         assertEquals("Gruvbox", ThemeEngine.currentPalette)
         assertEquals("Catppuccin", ThemeEngine.theme.previous)
@@ -89,24 +101,24 @@ class ThemeEngineTest {
     @Test fun singleColoursOverrideThePaletteUntilResetOrSwitched() {
         load()
         val own = ThemeEngine.valueOf(Theme.input_color)
-        assertTrue(ThemeEngine.write(context, Theme.input_color, "#123456"))
+        assertTrue(ThemeEngine.write(Theme.input_color, "#123456"))
         assertEquals(color("123456"), ThemeEngine.valueOf(Theme.input_color))
-        assertTrue(ThemeEngine.write(context, Theme.input_color, Theme.input_color.defaultValue())) // config reset
+        assertTrue(ThemeEngine.write(Theme.input_color, Theme.input_color.defaultValue())) // config reset
         assertEquals(own, ThemeEngine.valueOf(Theme.input_color))
 
-        ThemeEngine.write(context, Theme.input_color, "#123456")
-        ThemeEngine.setPalette(context, "Nord")
+        ThemeEngine.write(Theme.input_color, "#123456")
+        ThemeEngine.setPalette("Nord")
         assertTrue(ThemeEngine.theme.colors.isEmpty())
     }
 
     @Test fun aBrokenEditKeepsTheLastGoodThemeAndIsNeverLost() {
         load()
-        ThemeEngine.setPalette(context, "Nord")
+        ThemeEngine.setPalette("Nord")
         config.writeText("{ \"theme\": { \"palette\": ")
         load()
         assertEquals("Nord", ThemeEngine.currentPalette)
         assertTrue(ThemeEngine.errors.single().startsWith("config.json:"))
-        ThemeEngine.setPalette(context, "One")
+        ThemeEngine.setPalette("One")
         assertEquals("{ \"theme\": { \"palette\": ", File(tmp.root, "config.json.broken").readText())
         assertTrue(LauncherConfig.parse(config.readText()).isSuccess)
     }
@@ -134,9 +146,9 @@ class ThemeEngineTest {
         load()
         assertEquals(1, ThemeEngine.paletteNames.count { it == "Nord" })
         assertTrue(ThemeEngine.errors.single().startsWith("palettes/bad.json:"))
-        ThemeEngine.setPalette(context, "Nord")
+        ThemeEngine.setPalette("Nord")
         assertEquals(color("101010"), ThemeEngine.valueOf(Theme.bg_color))
-        ThemeEngine.setPalette(context, "Ink")
+        ThemeEngine.setPalette("Ink")
         assertEquals("VT323", ThemeEngine.currentFont)
     }
 

@@ -16,7 +16,6 @@ import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
 import ohi.andre.consolelauncher.managers.AppsManager;
 import ohi.andre.consolelauncher.managers.LaunchInfo;
 import ohi.andre.consolelauncher.managers.AppUtils;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 import ohi.andre.consolelauncher.managers.xml.options.Apps;
 import ohi.andre.consolelauncher.tuils.Tuils;
 
@@ -117,44 +116,6 @@ public class apps extends ParamCommand {
                 return null;
             }
         },
-        default_app {
-            @Override
-            public int[] args() {
-                return new int[] {CommandAbstraction.INT, CommandAbstraction.DEFAULT_APP};
-            }
-
-            @Override
-            public String exec(ExecutePack pack) {
-                int index = pack.getInt();
-
-                Object o = pack.get();
-
-                String marker;
-                if(o instanceof LaunchInfo) {
-                    LaunchInfo i = (LaunchInfo) o;
-                    marker = i.componentName.getPackageName() + "-" + i.componentName.getClassName();
-                } else {
-                    marker = (String) o;
-                }
-
-                try {
-                    XMLPrefsSave save = Apps.valueOf("default_app_n" + index);
-                    save.parent().write(save, marker);
-                    return null;
-                } catch (Exception e) {
-                    return pack.context.getString(R.string.invalid_integer);
-                }
-            }
-
-            @Override
-            public String onArgNotFound(ExecutePack pack, int index) {
-                int res;
-                if(index == 1) res = R.string.invalid_integer;
-                else res = R.string.output_appnotfound;
-
-                return pack.context.getString(res);
-            }
-        },
         st {
             @Override
             public int[] args() {
@@ -182,18 +143,6 @@ public class apps extends ParamCommand {
                 Intent intent = ((MainPack) pack).appsManager.getIntent(i);
                 pack.context.startActivity(intent);
 
-                return null;
-            }
-        },
-        file {
-            @Override
-            public int[] args() {
-                return new int[0];
-            }
-
-            @Override
-            public String exec(ExecutePack pack) {
-                pack.context.startActivity(Tuils.openFile(pack.context, new File(Tuils.getFolder(), AppsManager.PATH)));
                 return null;
             }
         },
@@ -305,86 +254,6 @@ public class apps extends ParamCommand {
                 }
             }
         },
-//        services {
-//            @Override
-//            public int[] args() {
-//                return new int[] {CommandAbstraction.VISIBLE_PACKAGE};
-//            }
-//
-//            @Override
-//            public String exec(ExecutePack pack) {
-//                LaunchInfo info = pack.get(LaunchInfo.class, 1);
-//
-//                List<String> services = new ArrayList<>();
-//
-//                ActivityManager activityManager = (ActivityManager) pack.context.getSystemService(Context.ACTIVITY_SERVICE);
-//                for(ActivityManager.RunningServiceInfo i : activityManager.getRunningServices(Integer.MAX_VALUE)) {
-//                    ComponentName name = i.service;
-//
-//                    if(info.equals(name.getPackageName())) {
-//                        services.add(name.getClassName().replace(name.getPackageName(), Tuils.EMPTYSTRING));
-//                    }
-//                }
-//
-//                if(services.size() == 0) return "[]";
-//                Collections.sort(services);
-//                return Tuils.toPlanString(services, Tuils.NEWLINE);
-//            }
-//
-//            @Override
-//            public String onNotArgEnough(ExecutePack pack, int n) {
-//
-//                List<SimpleMutableEntry<String, ArrayList<String>>> services = new ArrayList<>();
-//
-//                ActivityManager activityManager = (ActivityManager) pack.context.getSystemService(Context.ACTIVITY_SERVICE);
-//                Tuils.log(activityManager.getRunningServices(Integer.MAX_VALUE).toString());
-//                for(ActivityManager.RunningServiceInfo i : activityManager.getRunningServices(Integer.MAX_VALUE)) {
-//
-//                    boolean check = false;
-//                    for(SimpleMutableEntry<String, ArrayList<String>> s : services) {
-//                        if(s.getKey().equals(i.service.getPackageName())) {
-//                            s.getValue().add(i.service.getClassName().replace(i.service.getPackageName(), Tuils.EMPTYSTRING));
-//
-//                            check = true;
-//                            break;
-//                        }
-//                    }
-//
-//                    if(!check) {
-//                        SimpleMutableEntry<String,ArrayList<String>> s = new SimpleMutableEntry<>(i.service.getPackageName(), new ArrayList<String>());
-//                        s.getValue().add(i.service.getClassName().replace(i.service.getPackageName(), Tuils.EMPTYSTRING));
-//                        services.add(s);
-//                    }
-//                }
-//
-//                if(services.size() == 0) return "[]";
-//                Collections.sort(services, new Comparator<SimpleMutableEntry<String, ArrayList<String>>>() {
-//                    @Override
-//                    public int compare(SimpleMutableEntry<String, ArrayList<String>> o1, SimpleMutableEntry<String, ArrayList<String>> o2) {
-//                        return o1.getKey().compareTo(o2.getKey());
-//                    }
-//                });
-//
-//                PackageManager manager = pack.context.getPackageManager();
-//                StringBuilder b = new StringBuilder();
-//                for(SimpleMutableEntry<String, ArrayList<String>> s : services) {
-//                    String appName = null;
-//                    try {
-//                        appName = manager.getApplicationInfo(s.getKey(), 0).loadLabel(manager).toString();
-//                    } catch (PackageManager.NameNotFoundException e) {}
-//
-//                    if(appName != null) b.append(appName).append(Tuils.SPACE).append("(").append(s.getKey()).append(")");
-//                    else b.append(s.getKey());
-//                    b.append(Tuils.NEWLINE);
-//
-//                    for(String st : s.getValue()) {
-//                        b.append(" - ").append(st).append(Tuils.NEWLINE);
-//                    }
-//                    b.append(Tuils.NEWLINE);
-//                }
-//                return b.toString().trim();
-//            }
-//        },
         reset {
             @Override
             public int[] args() {
@@ -542,7 +411,7 @@ public class apps extends ParamCommand {
 
             @Override
             public String exec(ExecutePack pack) {
-                pack.context.startActivity(Tuils.webPage("https://github.com/Andre1299/TUI-ConsoleLauncher/wiki/Apps"));
+                pack.context.startActivity(Tuils.webPage("https://github.com/fandreuz/TUI-ConsoleLauncher/wiki/Apps"));
                 return null;
             }
         };

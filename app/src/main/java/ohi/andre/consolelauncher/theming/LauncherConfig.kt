@@ -4,17 +4,18 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 
 /**
- * `config.json`, next to the XML files. For now it only holds the theme; the other settings still live in the XML files.
+ * `config.json`: the theme and every setting that isn't at its default; [ohi.andre.consolelauncher.managers.xml.Settings] reads those.
  * Comments and trailing commas are fine, and unknown keys are ignored.
  */
 @Serializable
-data class LauncherConfig(val theme: Theme = Theme()) {
+data class LauncherConfig(val theme: Theme = Theme(), val settings: Map<String, JsonPrimitive> = emptyMap()) {
     @Serializable
     data class Theme(
-        /** A palette's name, "wallpaper" for colours from the wallpaper, or "custom" for the colours in theme.xml. */
+        /** A palette's name, "wallpaper" for colours from the wallpaper, or "custom" for [custom]. */
         val palette: String = DEFAULT_PALETTE,
         val mode: Mode = Mode.Dark,
         /** "theme" = the palette's own font, "system" = the phone's monospace, or a font's name. */
@@ -23,8 +24,10 @@ data class LauncherConfig(val theme: Theme = Theme()) {
         val matchingWallpaper: Boolean = false,
         /** Do the same for the lock screen. */
         val matchingLockScreen: Boolean = false,
-        /** Single colours that override the palette's, by their name in theme.xml or suggestions.xml. */
+        /** Single colours that override the palette's, by the names `config ls theme` and `config ls suggestions` show. */
         val colors: Map<String, String> = emptyMap(),
+        /** The colours of the palette "custom"; those that aren't here are t-ui's original ones. */
+        val custom: Map<String, String> = emptyMap(),
         /** The palette before this one, for `theme old`. */
         val previous: String? = null,
     )

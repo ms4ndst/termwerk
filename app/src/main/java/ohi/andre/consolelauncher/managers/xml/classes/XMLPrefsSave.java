@@ -2,6 +2,8 @@ package ohi.andre.consolelauncher.managers.xml.classes;
 
 import it.andreuzzi.comparestring2.StringableObject;
 
+import ohi.andre.consolelauncher.managers.xml.XMLPrefsRoot;
+
 /**
  * Created by francescoandreuzzi on 06/03/2018.
  */
@@ -12,7 +14,6 @@ public interface XMLPrefsSave extends StringableObject {
     String defaultValue();
     String type();
     String info();
-    XMLPrefsElement parent();
+    XMLPrefsRoot parent();
     String label();
-    String[] invalidValues();
 }

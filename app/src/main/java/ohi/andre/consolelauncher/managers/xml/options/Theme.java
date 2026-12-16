@@ -1,7 +1,6 @@
 package ohi.andre.consolelauncher.managers.xml.options;
 
-import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsElement;
+import ohi.andre.consolelauncher.managers.xml.XMLPrefsRoot;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 
 /**
@@ -332,8 +331,8 @@ public enum Theme implements XMLPrefsSave {
     ;
 
     @Override
-    public XMLPrefsElement parent() {
-        return XMLPrefsManager.XMLPrefsRoot.THEME;
+    public XMLPrefsRoot parent() {
+        return XMLPrefsRoot.THEME;
     }
 
     @Override
@@ -344,11 +343,6 @@ public enum Theme implements XMLPrefsSave {
     @Override
     public String type() {
         return XMLPrefsSave.COLOR;
-    }
-
-    @Override
-    public String[] invalidValues() {
-        return null;
     }
 
     @Override

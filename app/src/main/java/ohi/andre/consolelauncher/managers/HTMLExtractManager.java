@@ -339,7 +339,6 @@ public class HTMLExtractManager {
             return;
         }
 
-//        Document d = (Document) o[0];
         Element root = (Element) o[1];
 
         NodeList nodes = root.getElementsByTagName("*");
@@ -416,76 +415,12 @@ public class HTMLExtractManager {
 
                         CharSequence o = Tuils.span(weatherFormat, weatherColor);
 
-                        if(url.contains("smhi.se")) {
-                            // Parse SMHI JSON: find the entry closest to current time
-                            String conditionText = null;
-                            Double tempC = null;
-                            try {
-                                // Find the timeSeries entry closest to current time
-                                Object tObj = null;
-                                Object sObj = null;
-                                
-                                try {
-                                    // Get current time in milliseconds
-                                    long currentTimeMs = System.currentTimeMillis();
-                                    
-                                    // Read all timeSeries entries
-                                    List<Object> timeSeries = JsonPath.read(json, "$.timeSeries[*]");
-                                    
-                                    if(timeSeries != null && !timeSeries.isEmpty()) {
-                                        // Find the entry with validTime closest to current time (but not in the future)
-                                        int closestIndex = 0;
-                                        long smallestDiff = Long.MAX_VALUE;
-                                        
-                                        for(int i = 0; i < timeSeries.size(); i++) {
-                                            try {
-                                                String validTimeStr = JsonPath.read(json, "$.timeSeries[" + i + "].validTime");
-                                                if(validTimeStr != null) {
-                                                    // Parse ISO 8601 timestamp (e.g., "2026-01-13T12:00:00Z")
-                                                    long validTimeMs = java.time.Instant.parse(validTimeStr).toEpochMilli();
-                                                    long diff = Math.abs(currentTimeMs - validTimeMs);
-                                                    
-                                                    // Prefer current or past times, but accept near-future if it's closest
-                                                    if(diff < smallestDiff) {
-                                                        smallestDiff = diff;
-                                                        closestIndex = i;
-                                                    }
-                                                }
-                                            } catch (Exception ignored) {}
-                                        }
-                                        
-                                        // Get data from the closest entry
-                                        tObj = JsonPath.read(json, "$.timeSeries[" + closestIndex + "].parameters[?(@.name=='t')].values[0]");
-                                        sObj = JsonPath.read(json, "$.timeSeries[" + closestIndex + "].parameters[?(@.name=='Wsymb2')].values[0]");
-                                    }
-                                } catch (Exception e1) {
-                                    // Fall back to first entry or pmp2g format
-                                    try {
-                                        tObj = JsonPath.read(json, "$.timeSeries[0].parameters[?(@.name=='t')].values[0]");
-                                        sObj = JsonPath.read(json, "$.timeSeries[0].parameters[?(@.name=='Wsymb2')].values[0]");
-                                    } catch (Exception e2) {
-                                        try {
-                                            tObj = JsonPath.read(json, "$.approvedData[0].parameters[?(@.name=='t')].values[0]");
-                                            sObj = JsonPath.read(json, "$.approvedData[0].parameters[?(@.name=='Wsymb2')].values[0]");
-                                        } catch (Exception e3) {
-                                            Tuils.log(e3);
-                                        }
-                                    }
-                                }
-                                
-                                if(tObj instanceof List && !((List) tObj).isEmpty()) tempC = toDouble(((List) tObj).get(0));
-                                else tempC = toDouble(tObj);
-
-                                Integer code = null;
-                                if(sObj instanceof List && !((List) sObj).isEmpty()) code = toInt(((List) sObj).get(0));
-                                else code = toInt(sObj);
-                                conditionText = code != null ? smhiSymbolToText(code) : null;
-                            } catch (Exception e) {
-                                Tuils.log(e);
+                        if(Smhi.isFor(url)) {
+                            Smhi.Weather weather = Smhi.parse(json);
+                            if(weather == null) {
+                                output(R.string.weather_unreadable, context, true);
+                                return;
                             }
-
-                            if(tempC == null) tempC = 0d;
-                            if(conditionText == null) conditionText = "";
 
                             Matcher m = weatherFormatPattern.matcher(weatherFormat);
                             while(m.find()) {
@@ -495,13 +430,13 @@ public class HTMLExtractManager {
 
                                 String value = null;
                                 if("temp".equalsIgnoreCase(name) || "t".equalsIgnoreCase(name)) {
-                                    double d = tempC;
+                                    double d = weather.getCelsius();
                                     if(converter != null && converter.length() > 0) {
                                         try { d = Tuils.textCalculus(d, converter); } catch (Exception ex) { Tuils.log(ex); }
                                     }
                                     value = String.format(java.util.Locale.US, "%.1f", d);
                                 } else if("main".equalsIgnoreCase(name) || "condition".equalsIgnoreCase(name) || "wsymb2".equalsIgnoreCase(name)) {
-                                    value = conditionText;
+                                    value = weather.getSky();
                                 } else if("name".equalsIgnoreCase(name)) {
                                     // Use the location passed from UIManager
                                     value = location != null ? location : Tuils.EMPTYSTRING;
@@ -767,7 +702,6 @@ public class HTMLExtractManager {
         REPLACE
     }
 
-//    static Pattern linkColorReplace = Pattern.compile("#([a-zA-Z0-9]{6})?(?:\\[([^\\]]*)\\](@#&.*@#&)|\\[([^\\]]+)\\])", Pattern.CASE_INSENSITIVE);
     static Pattern colorPattern = Pattern.compile("(#[a-fA-F0-9]{6})\\[([^\\]]+)\\]");
     static Pattern linkPattern = Pattern.compile("#\\[((?:(?:http(?:s)?)|(?:www\\.))[^\\]]+)\\]");
     static Pattern replacePattern = Pattern.compile("#(\\[.+?\\])@#&(.+?)&#@");
@@ -777,47 +711,6 @@ public class HTMLExtractManager {
 //    this is used to know where a group begins and when it ends
     static String delimiterStart = "@#&", delimiterEnd = new StringBuilder(delimiterStart).reverse().toString(), optionalValueSeparator;
     static String[] delimiterArray = {delimiterStart, delimiterEnd}, delimiterReplacementArray = {Tuils.EMPTYSTRING, Tuils.EMPTYSTRING};
-
-    private static Double toDouble(Object o) {
-        try { return o == null ? null : Double.parseDouble(o.toString()); } catch (Exception e) { return null; }
-    }
-
-    private static Integer toInt(Object o) {
-        try { return o == null ? null : Integer.parseInt(o.toString()); } catch (Exception e) { return null; }
-    }
-
-    private static String smhiSymbolToText(int code) {
-        switch (code) {
-            case 1: return "Clear sky";
-            case 2: return "Nearly clear";
-            case 3: return "Variable cloudiness";
-            case 4: return "Halfclear sky";
-            case 5: return "Cloudy";
-            case 6: return "Overcast";
-            case 7: return "Fog";
-            case 8: return "Light rain showers";
-            case 9: return "Moderate rain showers";
-            case 10: return "Heavy rain showers";
-            case 11: return "Thunderstorm";
-            case 12: return "Light sleet showers";
-            case 13: return "Moderate sleet showers";
-            case 14: return "Heavy sleet showers";
-            case 15: return "Light snow showers";
-            case 16: return "Moderate snow showers";
-            case 17: return "Heavy snow showers";
-            case 18: return "Light rain";
-            case 19: return "Moderate rain";
-            case 20: return "Heavy rain";
-            case 21: return "Thunder";
-            case 22: return "Light sleet";
-            case 23: return "Moderate sleet";
-            case 24: return "Heavy sleet";
-            case 25: return "Light snow";
-            case 26: return "Moderate snow";
-            case 27: return "Heavy snow";
-            default: return "Unknown";
-        }
-    }
 
     public static CharSequence replaceLinkColorReplace(Context context, CharSequence original, String url) {
         Matcher m = colorPattern.matcher(original);

@@ -143,14 +143,6 @@ public class ContactManager {
         }.start();
     }
 
-    public List<String> listNames() {
-        if(contacts == null || contacts.size() == 0) refreshContacts(context);
-
-        List<String> names = new ArrayList<>();
-        for(Contact c : contacts) names.add(c.name);
-        return names;
-    }
-
     public List<Contact> getContacts() {
         if(contacts == null || contacts.size() == 0) refreshContacts(context);
 

@@ -8,12 +8,9 @@ import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
-import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.appcompat.app.AppCompatActivity;
 import android.text.TextUtils;
@@ -28,6 +25,7 @@ import android.widget.Toast;
 
 import java.util.HashSet;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Queue;
 import java.util.Set;
 
@@ -212,6 +210,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
     }
 
     private void finishOnCreate() {
+        current = this;
 
         Thread.currentThread().setUncaughtExceptionHandler(new CustomExceptionHandler());
 
@@ -356,6 +355,8 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
         in.in(Tuils.EMPTYSTRING);
         ui.focusTerminal();
 
+        List<String> imported = ThemeEngine.takeImported();
+        if(!imported.isEmpty()) out.onOutput(getString(R.string.config_imported) + Tuils.SPACE + TextUtils.join(", ", imported));
         for(String error : ThemeEngine.errors()) out.onOutput(ThemeEngine.errorColor(), error);
         themeWatch = ThemeEngine.watch(this, () -> {
             colorSystemBars();
@@ -377,7 +378,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
         window.setStatusBarColor(XMLPrefsManager.getCurrentColor(Theme.statusbar_color));
         window.setNavigationBarColor(XMLPrefsManager.getCurrentColor(Theme.navigationbar_color));
 
-//        a palette knows whether it's dark; with theme.xml's colours it's a setting, for the status bar only
+//        a palette knows whether it's dark; with colours of your own it's a setting, for the status bar only
         boolean lightIcons = ThemeEngine.isActive() ? ThemeEngine.isDark() : XMLPrefsManager.getBoolean(Ui.statusbar_light_icons);
         int flags = 0;
         if(!lightIcons) {
@@ -428,6 +429,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
         }
     }
 
+    private static LauncherActivity current;
     private boolean disposed = false;
     private void dispose() {
         if(disposed) return;
@@ -443,24 +445,30 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
             getApplicationContext().unregisterReceiver(publicIOReceiver);
         } catch (Exception e) {}
 
-        try {
-            stopService(new Intent(this, NotificationMonitorService.class));
-        } catch (NoClassDefFoundError | Exception e) {
-            Tuils.log(e);
-        }
+        // Android can start a new screen before it closes the old one; then these are in use by the new one.
+        boolean last = current == this;
+        if(last) {
+            current = null;
 
-        try {
-            stopService(new Intent(this, KeeperService.class));
-        } catch (NoClassDefFoundError | Exception e) {
-            Tuils.log(e);
-        }
+            try {
+                stopService(new Intent(this, NotificationMonitorService.class));
+            } catch (NoClassDefFoundError | Exception e) {
+                Tuils.log(e);
+            }
 
-        try {
-            Intent notificationIntent = new Intent(this, NotificationService.class);
-            notificationIntent.putExtra(NotificationService.DESTROY, true);
-            startService(notificationIntent);
-        } catch (Throwable e) {
-            Tuils.log(e);
+            try {
+                stopService(new Intent(this, KeeperService.class));
+            } catch (NoClassDefFoundError | Exception e) {
+                Tuils.log(e);
+            }
+
+            try {
+                Intent notificationIntent = new Intent(this, NotificationService.class);
+                notificationIntent.putExtra(NotificationService.DESTROY, true);
+                startService(notificationIntent);
+            } catch (Throwable e) {
+                Tuils.log(e);
+            }
         }
 
         overridePendingTransition(0,0);
@@ -468,9 +476,11 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
         if(main != null) main.destroy();
         if(ui != null) ui.dispose();
 
-        XMLPrefsManager.dispose();
-        if(RegexManager.instance != null) RegexManager.instance.dispose();
-        if(TimeManager.instance != null) TimeManager.instance.dispose();
+        if(last) {
+            XMLPrefsManager.dispose();
+            if(RegexManager.instance != null) RegexManager.instance.dispose();
+            if(TimeManager.instance != null) TimeManager.instance.dispose();
+        }
 
         disposed = true;
     }
@@ -622,9 +632,6 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
                     }
                     break;
                 case LOCATION_REQUEST_PERMISSION:
-//                    Intent i = new Intent(UIManager.ACTION_WEATHER_GOT_PERMISSION);
-//                    i.putExtra(XMLPrefsManager.VALUE_ATTRIBUTE, grantResults[0]);
-//                    LocalBroadcastManager.getInstance(this.getApplicationContext()).sendBroadcast(i);
 
                     Intent i = new Intent(TuiLocationManager.ACTION_GOT_PERMISSION);
                     i.putExtra(XMLPrefsManager.VALUE_ATTRIBUTE, grantResults[0]);

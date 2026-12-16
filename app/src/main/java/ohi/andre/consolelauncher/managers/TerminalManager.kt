@@ -73,7 +73,7 @@ class TerminalManager(
 
     val promptPrefix: String get() = if (state.isRoot) rootPrefix else prefix
 
-    private fun updatePrompt() {
+    fun updatePrompt() {
         state.segments = Tuils.getPromptSegments(mainPack.currentDirectory.absolutePath)
     }
 

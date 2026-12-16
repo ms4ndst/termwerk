@@ -23,18 +23,7 @@ import ohi.andre.consolelauncher.commands.main.MainPack
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager
 import ohi.andre.consolelauncher.managers.xml.options.Apps
 
-class AppsManager(private val context: Context) : ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsElement {
-
-    override fun getValues(): ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsList {
-        val list = ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsList()
-        allApps.forEach { list.add(it.componentName.packageName, it.label) }
-        return list
-    }
-    override fun write(save: ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave, value: String) = Unit
-    override fun delete(): Array<String> = emptyArray()
-    override fun path(): String = PATH
-
-
+class AppsManager(private val context: Context) {
     private val coroutineScope = CoroutineScope(Dispatchers.IO)
     private val packageManager: PackageManager = context.packageManager
     private val prefs: SharedPreferences = context.getSharedPreferences("apps_prefs", Context.MODE_PRIVATE)
@@ -221,7 +210,6 @@ class AppsManager(private val context: Context) : ohi.andre.consolelauncher.mana
     companion object {
         const val SHOWN_APPS = 10
         const val HIDDEN_APPS = 11
-        @JvmField val PATH = "apps.xml"
         @JvmField var instance: AppsManager? = null
     }
 }

@@ -13,13 +13,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
-import android.content.res.Resources;
-import android.graphics.Bitmap;
-import android.graphics.Color;
-import android.graphics.Matrix;
 import android.graphics.Typeface;
-import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.Drawable;
 import android.location.Address;
 import android.location.Geocoder;
 import android.net.Uri;
@@ -44,13 +38,7 @@ import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.EditText;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
-import org.w3c.dom.Node;
 import org.xml.sax.SAXParseException;
 
 import java.io.BufferedReader;
@@ -64,7 +52,6 @@ import java.io.OutputStream;
 import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.io.RandomAccessFile;
-import java.io.Reader;
 import java.io.StringWriter;
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
@@ -75,19 +62,11 @@ import java.nio.channels.Channels;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
-import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
-import java.util.NoSuchElementException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import javax.xml.transform.OutputKeys;
-import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerException;
-import javax.xml.transform.TransformerFactory;
-import javax.xml.transform.dom.DOMSource;
-import javax.xml.transform.stream.StreamResult;
 
 import ohi.andre.consolelauncher.BuildConfig;
 import ohi.andre.consolelauncher.R;
@@ -287,37 +266,22 @@ public class Tuils {
         return false;
     }
 
-    public static String readerToString(Reader initialReader) throws IOException {
-        char[] arr = new char[8 * 1024];
-        StringBuilder buffer = new StringBuilder();
-        int numCharsRead;
-        while ((numCharsRead = initialReader.read(arr, 0, arr.length)) != -1) {
-            buffer.append(arr, 0, numCharsRead);
-        }
-        initialReader.close();
-        return buffer.toString();
-    }
-
-    private static OnBatteryUpdate batteryUpdate;
-    private static BroadcastReceiver batteryReceiver = null;
-
-    public static void registerBatteryReceiver(Context context, OnBatteryUpdate listener) {
+    /** Returns what to unregister from the context later; null if it failed. */
+    public static BroadcastReceiver registerBatteryReceiver(Context context, OnBatteryUpdate listener) {
         try {
-            batteryReceiver = new BroadcastReceiver() {
+            BroadcastReceiver batteryReceiver = new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context context, Intent intent) {
-                    if(batteryUpdate == null) return;
-
                     switch (intent.getAction()) {
                         case Intent.ACTION_BATTERY_CHANGED:
                             int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0);
-                            batteryUpdate.update(level);
+                            listener.update(level);
                             break;
                         case Intent.ACTION_POWER_CONNECTED:
-                            batteryUpdate.onCharging();
+                            listener.onCharging();
                             break;
                         case Intent.ACTION_POWER_DISCONNECTED:
-                            batteryUpdate.onNotCharging();
+                            listener.onNotCharging();
                             break;
                     }
                 }
@@ -329,14 +293,11 @@ public class Tuils {
 
             context.registerReceiver(batteryReceiver, iFilter);
 
-            batteryUpdate = listener;
+            return batteryReceiver;
         } catch (Exception e) {
             Tuils.toFile(e);
+            return null;
         }
-    }
-
-    public static void unregisterBatteryReceiver(Context context) {
-        if(batteryReceiver != null) context.unregisterReceiver(batteryReceiver);
     }
 
     public static boolean containsExtension(String[] array, String value) {
@@ -376,13 +337,6 @@ public class Tuils {
         return songs;
     }
 
-    public static String convertStreamToString(java.io.InputStream is) {
-        if (is == null) return Tuils.EMPTYSTRING;
-
-        java.util.Scanner s = new java.util.Scanner(is).useDelimiter("\\A");
-        return s.hasNext() ? s.next() : Tuils.EMPTYSTRING;
-    }
-
     public static long download(InputStream in, File file) throws Exception {
         OutputStream out = new FileOutputStream(file, false);
 
@@ -414,11 +368,6 @@ public class Tuils {
 
         headerStream.flush();
         headerStream.close();
-    }
-
-    public static float dpToPx(Context context, float valueInDp) {
-        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
-        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, valueInDp, metrics);
     }
 
     public static boolean hasNotificationAccess(Context context) {
@@ -543,28 +492,6 @@ public class Tuils {
         return round(result, 2);
     }
 
-    public static boolean isMyLauncherDefault(PackageManager packageManager) {
-        final IntentFilter filter = new IntentFilter(Intent.ACTION_MAIN);
-        filter.addCategory(Intent.CATEGORY_HOME);
-
-        List<IntentFilter> filters = new ArrayList<>();
-        filters.add(filter);
-
-        final String myPackageName = BuildConfig.APPLICATION_ID;
-        List<ComponentName> activities = new ArrayList<>();
-
-        // You can use name of your package here as third argument
-        packageManager.getPreferredActivities(filters, activities, null);
-
-        for (ComponentName activity : activities) {
-            if (myPackageName.equals(activity.getPackageName())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-
     public static SpannableString span(CharSequence text, int color) {
         return span(null, text, color, Integer.MAX_VALUE);
     }
@@ -614,98 +541,6 @@ public class Tuils {
         java.util.Scanner s = new java.util.Scanner(is).useDelimiter("\\A");
         return s.hasNext() ? s.next() : Tuils.EMPTYSTRING;
     }
-
-//    static final int WEATHER_TIMEOUT = 6000;
-//    public static boolean location(Context context, final ArgsRunnable whenFound, final Runnable notFound, final Handler handler) {
-//        final LocationManager locationManager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
-//        if(locationManager == null) return false;
-//
-//        final LocationListener locationListener = new LocationListener() {
-//            @Override
-//            public void onLocationChanged(Location location) {
-//                whenFound.run(location.getLatitude(), location.getLongitude());
-//            }
-//
-//            @Override
-//            public void onStatusChanged(String provider, int status, Bundle extras) {
-//            }
-//
-//            @Override
-//            public void onProviderEnabled(String provider) {
-//            }
-//
-//            @Override
-//            public void onProviderDisabled(String provider) {
-//            }
-//        };
-//
-//        boolean gpsProvider = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
-//        boolean networkProvider = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
-//        boolean passiveProvider = locationManager.isProviderEnabled(LocationManager.PASSIVE_PROVIDER);
-//
-//        if (!gpsStatus && !networkStatus) return false;
-//
-//        try {
-//            locationManager.requestSingleUpdate(gpsStatus ? LocationManager.GPS_PROVIDER : LocationManager.NETWORK_PROVIDER, locationListener, Looper.getMainLooper());
-//        } catch (SecurityException e) {
-//            Tuils.log(e);
-//            Tuils.toFile(e);
-//            return false;
-//        }
-//
-//        Location location;
-//        try {
-//            Location[] ls = {
-//                    locationManager.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER),
-//                    locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER),
-//                    locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)};
-//
-//            location = ls[0];
-//            for(int c = 1; c < ls.length; c++) {
-//                if(location == null) location = ls[c];
-//                else if(ls[c] != null && location.getTime() < ls[c].getTime()) location = ls[c];
-//            }
-//        } catch (SecurityException e) {
-//            Tuils.toFile(e);
-//            return false;
-//        }
-//
-//        if(handler != null) {
-//            handler.postDelayed(notFound, WEATHER_TIMEOUT);
-//            handler.postDelayed(new Runnable() {
-//                @Override
-//                public void run() {
-//                    if(locationManager != null) locationManager.removeUpdates(locationListener);
-//                }
-//            }, WEATHER_TIMEOUT);
-//        }
-//
-//        return true;
-//    }
-
-//    public static Location getLocation(Context context) {
-//        final LocationManager locationManager = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
-//        if(locationManager == null) return null;
-//
-//        Location location;
-//        try {
-//            Location[] ls = {
-//                    locationManager.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER),
-//                    locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER),
-//                    locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)};
-//
-//            location = ls[0];
-//            for(int c = 1; c < ls.length; c++) {
-//                if(location == null) location = ls[c];
-//                else if(ls[c] != null && location.getTime() < ls[c].getTime()) location = ls[c];
-//            }
-//
-//            return location;
-//        } catch (SecurityException e) {
-//            Tuils.toFile(e);
-//            return null;
-//        }
-//    }
 
     public abstract static class ArgsRunnable implements Runnable {
         private Object[] args;
@@ -760,92 +595,7 @@ public class Tuils {
         return oldFile.renameTo(dest) && new File(oldPath).delete();
     }
 
-    public static File getOld(String name) {
-        File old = new File(Tuils.getFolder(), "old");
-        File file = new File(old, name);
-
-        if(file.exists()) return file;
-        return null;
-    }
-
-    public static void deepView(View v) {
-        Tuils.log(v.toString());
-
-        if(!(v instanceof ViewGroup)) return;
-        ViewGroup g = (ViewGroup) v;
-
-        Tuils.log(g.getChildCount());
-        for(int c = 0; c < g.getChildCount(); c++) deepView(g.getChildAt(c));
-
-        Tuils.log("end of parents of: " + v.toString());
-    }
-
     private static View.OnClickListener deepClickListener = v -> Tuils.log(v.toString());
-
-    public static void deepClickView(View v) {
-        v.setOnClickListener(deepClickListener);
-
-        if(!(v instanceof ViewGroup)) return;
-        ViewGroup g = (ViewGroup) v;
-
-        for(int c = 0; c < g.getChildCount(); c++) deepClickView(g.getChildAt(c));
-    }
-
-    public static void scaleImage(ImageView view, int newX, int newY) throws NoSuchElementException {
-        // Get bitmap from the the ImageView.
-        Bitmap bitmap = null;
-
-        try {
-            Drawable drawing = view.getDrawable();
-            bitmap = ((BitmapDrawable) drawing).getBitmap();
-        } catch (NullPointerException e) {
-            throw new NoSuchElementException("No drawable on given view");
-        }
-
-        // Get current dimensions AND the desired bounding box
-        int width = 0;
-
-        try {
-            width = bitmap.getWidth();
-        } catch (NullPointerException e) {
-            throw new NoSuchElementException("Can't find bitmap on given view/drawable");
-        }
-
-        int height = bitmap.getHeight();
-        int xBounding = dpToPx(view.getContext(), newX);
-        int yBounding = dpToPx(view.getContext(), newY);
-
-        // Determine how much to scale: the dimension requiring less scaling is
-        // closer to the its side. This way the image always stays inside your
-        // bounding box AND either x/y axis touches it.
-        float xScale = ((float) xBounding) / width;
-        float yScale = ((float) yBounding) / height;
-        float scale = (xScale <= yScale) ? xScale : yScale;
-
-        // Create a matrix for the scaling and add the scaling data
-        Matrix matrix = new Matrix();
-        matrix.postScale(scale, scale);
-
-        // Create a new bitmap and convert it to a format understood by the ImageView
-        Bitmap scaledBitmap = Bitmap.createBitmap(bitmap, 0, 0, width, height, matrix, true);
-        width = scaledBitmap.getWidth(); // re-use
-        height = scaledBitmap.getHeight(); // re-use
-        BitmapDrawable result = new BitmapDrawable(scaledBitmap);
-
-        // Apply the scaled bitmap
-        view.setImageDrawable(result);
-
-        // Now change ImageView's dimensions to match the scaled image
-        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) view.getLayoutParams();
-        params.width = width;
-        params.height = height;
-        view.setLayoutParams(params);
-    }
-
-    public static int dpToPx(Context context, int dp) {
-        float density = context.getApplicationContext().getResources().getDisplayMetrics().density;
-        return Math.round((float)dp * density);
-    }
 
     public static void sendOutput(Context context, int res) {
         sendOutput(Integer.MAX_VALUE, context, res);
@@ -1063,13 +813,6 @@ public class Tuils {
         return segments;
     }
 
-    public static int findPrefix(List<String> list, String prefix) {
-        for (int count = 0; count < list.size(); count++)
-            if (list.get(count).startsWith(prefix))
-                return count;
-        return -1;
-    }
-
     public static int mmToPx(DisplayMetrics metrics, int mm) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_MM, mm, metrics);
     }
@@ -1132,27 +875,7 @@ public class Tuils {
         return output;
     }
 
-    public static String nodeToString(Node node) {
-        try {
-            TransformerFactory transfac = TransformerFactory.newInstance();
-            Transformer trans = transfac.newTransformer();
-            trans.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
-            trans.setOutputProperty(OutputKeys.INDENT, "yes");
-            StringWriter sw = new StringWriter();
-            StreamResult result = new StreamResult(sw);
-            DOMSource source = new DOMSource(node);
-            trans.transform(source, result);
-
-            return sw.toString();
-        }
-        catch (TransformerException e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
-
     public static void log(Object o) {
-//        Log.e("andre", Arrays.toString(Thread.currentThread().getStackTrace()));
 
         if(o instanceof Throwable) {
             Log.e("andre", "", (Throwable) o);
@@ -1173,7 +896,6 @@ public class Tuils {
     }
 
     public static void log(Object o, PrintStream to) {
-//        Log.e("andre", Arrays.toString(Thread.currentThread().getStackTrace()));
 
         if(o instanceof Throwable) {
             ((Throwable) o).printStackTrace(to);
@@ -1244,16 +966,6 @@ public class Tuils {
     public static void toFile(Object o) {
         if(o == null) return;
 
-//            RandomAccessFile f = new RandomAccessFile(new File(Tuils.getFolder(), "crash.txt"), "rw");
-//            f.seek(0);
-//            f.write((new Date().toString() + Tuils.NEWLINE + Tuils.NEWLINE).getBytes());
-//            OutputStream is = Channels.newOutputStream(f.getChannel());
-//            e.printStackTrace(new PrintStream(is));
-//            f.write((Tuils.NEWLINE + Tuils.NEWLINE).getBytes());
-//
-//            is.close();
-//            f.close();
-
         try {
             FileOutputStream stream = new FileOutputStream(new File(Tuils.getFolder(), "crash.txt"));
             stream.write((Tuils.NEWLINE + Tuils.NEWLINE).getBytes());
@@ -1277,22 +989,6 @@ public class Tuils {
             return Tuils.toPlanString(strings.toArray(object), separator);
         }
         return Tuils.EMPTYSTRING;
-    }
-
-    public static String filesToPlanString(List<File> files, String separator) {
-        if(files == null || files.size() == 0) {
-            return null;
-        }
-
-        StringBuilder builder = new StringBuilder();
-        int limit = files.size() - 1;
-        for (int count = 0; count < files.size(); count++) {
-            builder.append(files.get(count).getName());
-            if (count < limit) {
-                builder.append(separator);
-            }
-        }
-        return builder.toString();
     }
 
     public static String toPlanString(List<String> strings) {
@@ -1542,11 +1238,6 @@ public class Tuils {
         }
     }
 
-    public static int dpToPx(Resources resources, int dp) {
-        DisplayMetrics displayMetrics = resources.getDisplayMetrics();
-        return Math.round(dp * (displayMetrics.xdpi / DisplayMetrics.DENSITY_DEFAULT));
-    }
-
     private static final int FILEUPDATE_DELAY = 100;
     private static File folder = null;
     private static java.lang.ref.WeakReference<Context> contextRef = null;
@@ -1635,15 +1326,6 @@ public class Tuils {
             // Android 14+ requires READ_PHONE_STATE permission
             return "unknown";
         }
-    }
-
-    public static void setCursorDrawableColor(EditText editText, int color) {
-        Drawable cursor = editText.getTextCursorDrawable();
-        if(cursor == null) return;
-
-        cursor = cursor.mutate();
-        cursor.setTint(color);
-        editText.setTextCursorDrawable(cursor);
     }
 
     public static int nOfBytes(File file) {

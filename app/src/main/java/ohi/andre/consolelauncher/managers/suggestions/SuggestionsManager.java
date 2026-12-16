@@ -1,8 +1,6 @@
 package ohi.andre.consolelauncher.managers.suggestions;
 
 import ohi.andre.consolelauncher.theming.ThemeEngine;
-import android.graphics.Color;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -32,25 +30,17 @@ import ohi.andre.consolelauncher.managers.AppsManager;
 import ohi.andre.consolelauncher.managers.LaunchInfo;
 import ohi.andre.consolelauncher.managers.ContactManager;
 import ohi.andre.consolelauncher.managers.FileManager;
-import ohi.andre.consolelauncher.managers.RssManager;
 import ohi.andre.consolelauncher.managers.TerminalManager;
 import ohi.andre.consolelauncher.managers.music.Song;
-import ohi.andre.consolelauncher.managers.notifications.NotificationManager;
 import ohi.andre.consolelauncher.managers.notifications.reply.BoundApp;
 import ohi.andre.consolelauncher.managers.notifications.reply.ReplyManager;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
+import ohi.andre.consolelauncher.managers.xml.XMLPrefsRoot;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
-import ohi.andre.consolelauncher.managers.xml.options.Apps;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
-import ohi.andre.consolelauncher.managers.xml.options.Notifications;
-import ohi.andre.consolelauncher.managers.xml.options.Reply;
-import ohi.andre.consolelauncher.managers.xml.options.Rss;
 import ohi.andre.consolelauncher.managers.xml.options.Suggestions;
 import ohi.andre.consolelauncher.terminal.TerminalState;
 import ohi.andre.consolelauncher.tuils.Tuils;
-
-import static ohi.andre.consolelauncher.commands.CommandTuils.xmlPrefsEntrys;
-import static ohi.andre.consolelauncher.commands.CommandTuils.xmlPrefsFiles;
 
 /**
  * Created by francescoandreuzzi on 25/12/15.
@@ -451,12 +441,6 @@ public class SuggestionsManager {
                         suggestPermanentSuggestions(suggestionList, (PermanentSuggestionCommand) cmd.cmd);
                     }
 
-//                    if (cmd.cmd.maxArgs() == 1 && beforeLastSpace .contains(Tuils.SPACE)) {
-//                        int index = cmd.cmd.getClass().getSimpleName().length() + 1;
-//
-//                        lastWord = beforeLastSpace .substring(index) + lastWord;
-//                    }
-
                     if(cmd.cmd instanceof ParamCommand && (cmd.mArgs == null || cmd.mArgs.length == 0 || cmd.mArgs[0] instanceof String)) {
                         suggestParams(pack, suggestionList, (ParamCommand) cmd.cmd, beforeLastSpace , lastWord);
                     } else suggestArgs(pack, cmd.nextArg(), suggestionList, lastWord, beforeLastSpace );
@@ -605,9 +589,6 @@ public class SuggestionsManager {
             case CommandAbstraction.CONFIG_FILE:
                 suggestConfigFile(suggestions, afterLastSpace, beforeLastSpace );
                 break;
-            case CommandAbstraction.DEFAULT_APP:
-                suggestDefaultApp(info, suggestions, afterLastSpace, beforeLastSpace );
-                break;
             case CommandAbstraction.ALL_PACKAGES:
                 suggestAllPackages(info, suggestions, afterLastSpace, beforeLastSpace );
                 break;
@@ -689,7 +670,6 @@ public class SuggestionsManager {
 
                 String alsals = originalAfterLastSpace.substring(0, originalIndex + 1);
                 String als = originalAfterLastSpace.substring(originalIndex + 1);
-//                beforeLastSpace  = beforeLastSpace + Tuils.SPACE + hold;
 
                 suggestFilesInDir(suggestions, dirInfo.file, als, beforeLastSpace, alsals);
             }
@@ -708,10 +688,6 @@ public class SuggestionsManager {
         if(files == null) {
             return;
         }
-
-//        Tuils.log("bls", beforeLastSpace);
-//        Tuils.log("als", afterLastSeparator);
-//        Tuils.log("alsals", afterLastSpaceWithoutALS);
 
         String temp = rmQuotes.matcher(afterLastSeparator).replaceAll(Tuils.EMPTYSTRING);
 
@@ -868,13 +844,6 @@ public class SuggestionsManager {
         suggestApp(apps, suggestions, afterLastSpace, beforeLastSpace, true);
     }
 
-    private void suggestDefaultApp(MainPack info, List<Suggestion> suggestions, String afterLastSpace, String beforeLastSpace ) {
-        suggestions.add(new Suggestion(beforeLastSpace , "most_used", false, Suggestion.TYPE_PERMANENT));
-        suggestions.add(new Suggestion(beforeLastSpace , "null", false, Suggestion.TYPE_PERMANENT));
-
-        suggestApp(info.appsManager.shownApps(), suggestions, afterLastSpace, beforeLastSpace, true);
-    }
-
     private void suggestApp(List<LaunchInfo> apps, List<Suggestion> suggestions, String afterLastSpace, String beforeLastSpace, boolean canClickToLaunch) {
         if(apps == null || apps.size() == 0) return;
 
@@ -905,18 +874,7 @@ public class SuggestionsManager {
     }
 
     private void suggestConfigEntry(List<Suggestion> suggestions, String afterLastSpace, String beforeLastSpace ) {
-        if(xmlPrefsEntrys == null) {
-            xmlPrefsEntrys = new ArrayList<>();
-
-            for(XMLPrefsManager.XMLPrefsRoot element : XMLPrefsManager.XMLPrefsRoot.values()) xmlPrefsEntrys.addAll(element.enums);
-
-            Collections.addAll(xmlPrefsEntrys, Apps.values());
-            Collections.addAll(xmlPrefsEntrys, Notifications.values());
-            Collections.addAll(xmlPrefsEntrys, Rss.values());
-            Collections.addAll(xmlPrefsEntrys, Reply.values());
-        }
-
-        List<XMLPrefsSave> list = new ArrayList<>(xmlPrefsEntrys);
+        List<XMLPrefsSave> list = new ArrayList<>(XMLPrefsRoot.getOptions());
 
         if(afterLastSpace == null || afterLastSpace.length() == 0) {
             for(XMLPrefsSave s : list) {
@@ -936,23 +894,13 @@ public class SuggestionsManager {
     }
 
     private void suggestConfigFile(List<Suggestion> suggestions, String afterLastSpace, String beforeLastSpace ) {
-        if(xmlPrefsFiles == null) {
-            xmlPrefsFiles = new ArrayList<>();
-            for(XMLPrefsManager.XMLPrefsRoot element : XMLPrefsManager.XMLPrefsRoot.values())
-                xmlPrefsFiles.add(element.path);
-            xmlPrefsFiles.add(AppsManager.PATH);
-            if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) xmlPrefsFiles.add(ReplyManager.PATH);
-            xmlPrefsFiles.add(NotificationManager.PATH);
-            xmlPrefsFiles.add(RssManager.PATH);
-        }
-
         if(afterLastSpace == null || afterLastSpace.length() == 0) {
-            for(String s : xmlPrefsFiles) {
+            for(String s : XMLPrefsRoot.getFiles()) {
                 Suggestion sg = new Suggestion(beforeLastSpace , s, false, Suggestion.TYPE_CONFIGFILE, afterLastSpace);
                 suggestions.add(sg);
             }
         } else {
-            for(Fuzzy.Ranked<String> r : Fuzzy.top(afterLastSpace, (List<String>) xmlPrefsFiles, suggestionsPerCategory, n -> n)) {
+            for(Fuzzy.Ranked<String> r : Fuzzy.top(afterLastSpace, XMLPrefsRoot.getFiles(), suggestionsPerCategory, n -> n)) {
                 suggestions.add(new Suggestion(beforeLastSpace , r.item, false, Suggestion.TYPE_CONFIGFILE, afterLastSpace).matching(r.match));
             }
         }
@@ -1150,12 +1098,6 @@ public class SuggestionsManager {
 
                 boolean textIsSpecial = (text.equals(File.separator) || text.equals(DOUBLE_QUOTES) || text.equals(SINGLE_QUOTE));
                 boolean appendLastWord = lastWord.endsWith(File.separator) || textIsSpecial;
-
-//                Tuils.log("-------------");
-//                Tuils.log("tspe", textIsSpecial);
-//                Tuils.log("tbe", textBefore.replaceAll(" ", "#"));
-//                Tuils.log("lw", lastWord);
-//                Tuils.log("txt", text);
 
                 return textBefore +
                         Tuils.SPACE +

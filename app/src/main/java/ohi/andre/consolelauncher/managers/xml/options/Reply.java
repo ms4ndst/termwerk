@@ -1,9 +1,7 @@
 package ohi.andre.consolelauncher.managers.xml.options;
 
-import android.os.Build;
 
-import ohi.andre.consolelauncher.managers.notifications.reply.ReplyManager;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsElement;
+import ohi.andre.consolelauncher.managers.xml.XMLPrefsRoot;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 
 /**
@@ -30,19 +28,13 @@ public enum Reply implements XMLPrefsSave {
     };
 
     @Override
-    public XMLPrefsElement parent() {
-        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) return ReplyManager.instance;
-        else return null;
+    public XMLPrefsRoot parent() {
+        return XMLPrefsRoot.REPLY;
     }
 
     @Override
     public String label() {
         return name();
-    }
-
-    @Override
-    public String[] invalidValues() {
-        return null;
     }
 
     @Override

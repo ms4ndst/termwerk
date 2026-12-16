@@ -7,14 +7,10 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
-import org.xml.sax.SAXParseException;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.StringWriter;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 import java.util.regex.Pattern;
 
 import javax.xml.parsers.DocumentBuilder;
@@ -26,19 +22,14 @@ import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
 
 import ohi.andre.consolelauncher.R;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsElement;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsEntry;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsList;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
-import ohi.andre.consolelauncher.managers.xml.options.Behavior;
-import ohi.andre.consolelauncher.managers.xml.options.Cmd;
-import ohi.andre.consolelauncher.managers.xml.options.Suggestions;
-import ohi.andre.consolelauncher.managers.xml.options.Theme;
-import ohi.andre.consolelauncher.managers.xml.options.Toolbar;
-import ohi.andre.consolelauncher.managers.xml.options.Ui;
 import ohi.andre.consolelauncher.theming.ThemeEngine;
 import ohi.andre.consolelauncher.tuils.Tuils;
 
+/**
+ * Reads settings, whose values are in {@link Settings}, and reads and writes the XML files that still hold data: notes,
+ * feeds, rules for notifications and so on.
+ */
 public class XMLPrefsManager {
 
     public static final String XML_DEFAULT = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
@@ -54,89 +45,13 @@ public class XMLPrefsManager {
         } catch (ParserConfigurationException e) {}
     }
 
-    public enum XMLPrefsRoot implements XMLPrefsElement {
-
-        THEME(Theme.values()) {
-            @Override
-            public String[] delete() {
-                return new String[] {};
-            }
-        },
-        CMD(Cmd.values()) {
-            @Override
-            public String[] delete() {
-                return new String[] {};
-            }
-        },
-        TOOLBAR(Toolbar.values()) {
-            @Override
-            public String[] delete() {
-                return new String[] {};
-            }
-        },
-        UI(Ui.values()) {
-            @Override
-            public String[] delete() {
-                return new String[] {};
-            }
-        },
-        BEHAVIOR(Behavior.values()) {
-            @Override
-            public String[] delete() {
-                return new String[] {};
-            }
-        },
-        SUGGESTIONS(Suggestions.values()) {
-            @Override
-            public String[] delete() {
-                return new String[] {"app_suggestions_minrate", "contact_suggestions_minrate", "song_suggestions_minrate", "file_suggestions_minrate"};
-            }
-        };
-
-//        notifications
-//        apps
-//        alias
-
-        public String path;
-        XMLPrefsList values;
-        public List<XMLPrefsSave> enums;
-
-        XMLPrefsRoot(XMLPrefsSave[] en) {
-            this.values = new XMLPrefsList();
-
-            this.enums = new ArrayList<>(Arrays.asList(en));
-            this.path = this.name().toLowerCase() + ".xml";
-        }
-
-        @Override
-        public void write(XMLPrefsSave save, String value) {
-            if(ThemeEngine.write(appContext, save, value)) return;
-
-            set(new File(Tuils.getFolder(), path), save.label(), new String[] {VALUE_ATTRIBUTE}, new String[] {value});
-        }
-
-        public XMLPrefsList getValues() {
-            return values;
-        }
-
-        @Override
-        public String path() {
-            return path;
-        }
-    }
-
     private XMLPrefsManager() {}
 
     public static void dispose() {
         commonsLoaded = false;
-
-        for(XMLPrefsRoot element : XMLPrefsRoot.values()) {
-            element.values.list.clear();
-        }
     }
 
     static boolean commonsLoaded = false;
-    private static Context appContext;
     public static void loadCommons(Context context) {
         if(commonsLoaded) return;
         commonsLoaded = true;
@@ -147,121 +62,7 @@ public class XMLPrefsManager {
             return;
         }
 
-        appContext = context.getApplicationContext();
-//        before the files below are created: no theme.xml yet means this is the first start
-        ThemeEngine.load(appContext, folder, !new File(folder, XMLPrefsRoot.THEME.path).exists());
-
-        for(XMLPrefsRoot element : XMLPrefsRoot.values()) {
-            File file = new File(folder, element.path);
-            if(!file.exists()) {
-                resetFile(file, element.name());
-            }
-
-            Object[] o;
-            try {
-                o = buildDocument(file, element.name());
-                if(o == null) {
-                    Tuils.sendXMLParseError(context, element.path);
-                    return;
-                }
-            } catch (SAXParseException e) {
-                Tuils.sendXMLParseError(context, element.path, e);
-                continue;
-            } catch (Exception e) {
-                Tuils.log(e);
-                return;
-            }
-
-            Document d = (Document) o[0];
-            Element root = (Element) o[1];
-
-//            we are keeping this because maybe there are some new values to write
-            List<XMLPrefsSave> enums = new ArrayList<>(element.enums);
-
-            String[] deleted = element.delete();
-            boolean needToWrite = false;
-
-            if(root == null) {
-                resetFile(file, element.name());
-                try {
-                    d = builder.parse(file);
-                } catch (Exception e) {}
-                root = (Element) d.getElementsByTagName(element.name()).item(0);
-            }
-            NodeList nodes = root.getElementsByTagName("*");
-
-            for(int count = 0; count < nodes.getLength(); count++) {
-                Node node = nodes.item(count);
-                String nn = node.getNodeName();
-
-                String value;
-                try {
-                    value = node.getAttributes().getNamedItem(VALUE_ATTRIBUTE).getNodeValue();
-                } catch (Exception e) {
-                    continue;
-                }
-
-                boolean check = false;
-                for(int en = 0; en < enums.size(); en++) {
-                    XMLPrefsSave opt = enums.get(en);
-
-                    if(opt.label().equals(nn)) {
-                        XMLPrefsSave s = enums.remove(en);
-
-                        String[] iv = s.invalidValues();
-                        if(iv != null) {
-                            for(String temp : iv) {
-                                if(temp.equals(value)) {
-                                    value = opt.defaultValue();
-
-                                    Element em = (Element) node;
-                                    em.setAttribute(VALUE_ATTRIBUTE, value);
-
-                                    needToWrite = true;
-
-                                    break;
-                                }
-                            }
-                        }
-
-                        element.values.add(nn, value);
-
-                        check = true;
-                        break;
-                    }
-                }
-
-                if(!check && deleted != null) {
-                    int index = Tuils.find(nn, deleted);
-                    if(index != -1) {
-                        deleted[index] = null;
-                        Element e = (Element) node;
-                        root.removeChild(e);
-
-                        needToWrite = true;
-                    }
-                }
-
-
-            }
-
-            if(enums.size() == 0) {
-                if(needToWrite) writeTo(d, file);
-                continue;
-            }
-
-            for(XMLPrefsSave s : enums) {
-                String value = s.defaultValue();
-
-                Element em = d.createElement(s.label());
-                em.setAttribute(VALUE_ATTRIBUTE, value);
-                root.appendChild(em);
-
-                element.values.add(s.label(), value);
-            }
-
-            writeTo(d, file);
-        }
+        ThemeEngine.load(context.getApplicationContext(), folder);
     }
 
     public static Object transform(String s, Class<?> c) throws Exception {
@@ -289,10 +90,6 @@ public class XMLPrefsManager {
         return get(float.class, prefsSave);
     }
 
-    public static double getDouble(XMLPrefsSave prefsSave) {
-        return get(double.class, prefsSave);
-    }
-
     public static int getInt(XMLPrefsSave prefsSave) {
         return get(int.class, prefsSave);
     }
@@ -309,67 +106,25 @@ public class XMLPrefsManager {
 
 //    for what's drawn right now, and again when the theme changes
     public static int getCurrentColor(XMLPrefsSave prefsSave) {
-        if(prefsSave.parent() == null) return Integer.MAX_VALUE;
-
-        String themed = ThemeEngine.valueOf(prefsSave);
-        if(themed != null) return Color.parseColor(themed);
-
-        try {
-            return (int) transform(prefsSave.parent().getValues().get(prefsSave).value, Color.class);
-        } catch (Exception e) {
-            String def = prefsSave.defaultValue();
-            if(def == null || def.length() == 0) {
-                return Integer.MAX_VALUE;
-            }
-
+        for(String value : new String[] {Settings.get(prefsSave), prefsSave.defaultValue()}) {
             try {
-                return (int) transform(def, Color.class);
-            } catch (Exception e1) {
-                return Integer.MAX_VALUE;
-            }
+                return Color.parseColor(value);
+            } catch (Exception e) {}
         }
+        return Integer.MAX_VALUE;
     }
 
     public static String getString(XMLPrefsSave prefsSave) {
         return get(prefsSave);
     }
 
-    public static <T> T get(Class<T> c, XMLPrefsRoot root, String s) {
-        try {
-            return (T) transform(root.getValues().get(s).value, c);
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
     public static <T> T get(Class<T> c, XMLPrefsSave prefsSave) {
-        try {
-            String themed = ThemeEngine.valueOf(prefsSave);
-            if(themed != null) return (T) transform(themed, c);
-
-//            if(prefsSave.is(Notifications.show_notifications.label())) {
-//                Tuils.log("----------------");
-//                Tuils.log("label", prefsSave.label());
-//                Tuils.log("parent", prefsSave.parent().toString());
-//                Tuils.log("values tostring", prefsSave.parent().getValues().toString());
-//            }
-                XMLPrefsEntry entry = prefsSave.parent().getValues().get(prefsSave);
-                if (entry == null || entry.value == null) {
-                    // Return default value instead of throwing
-                    return (T) transform(prefsSave.defaultValue(), c);
-                }
-                return (T) transform(entry.value, c);
-        } catch (Exception e) {
-            Tuils.log(e);
-//            this will happen if the option is not found
+        for(String value : new String[] {Settings.get(prefsSave), prefsSave.defaultValue()}) {
             try {
-                return (T) transform(prefsSave.defaultValue(), c);
-            } catch (Exception e1) {
-                Tuils.log(e1);
-//                attempts to get a default value for the given type, as we say in italian, "the last beach"
-                return Tuils.getDefaultValue(c);
-            }
+                return (T) transform(value, c);
+            } catch (Exception e) {}
         }
+        return Tuils.getDefaultValue(c);
     }
 
     public static String get(XMLPrefsSave prefsSave) {
@@ -377,25 +132,13 @@ public class XMLPrefsManager {
         return v == null ? "" : v;
     }
 
-    public static String get(XMLPrefsRoot root, String s) {
-        return get(String.class, root, s);
-    }
-
-    public static boolean wasChanged(XMLPrefsSave save, boolean allowLengthZero) {
-        String value = get(save);
-        return (allowLengthZero || value.length() > 0) && !value.equals(save.defaultValue());
-    }
-
     static final Pattern p1 = Pattern.compile(">");
-//    static final Pattern p2 = Pattern.compile("</");
     static final Pattern p3 = Pattern.compile("\n\n");
     static final String p1s = ">" + Tuils.NEWLINE;
-//    static final String p2s = "\n</";
     static final String p3s = Tuils.NEWLINE;
 
     public static String fixNewlines(String s) {
         s = p1.matcher(s).replaceAll(p1s);
-//        s = p2.matcher(s).replaceAll(p2s);
         s = p3.matcher(s).replaceAll(p3s);
         return s;
     }
@@ -670,72 +413,6 @@ public class XMLPrefsManager {
         return findNode(root, nodeName, null, null);
     }
 
-    public static List<Node> findNodes(Element root, String nodeName, String[] thatHasThose, String[] forValue) {
-        NodeList nodes = root.getElementsByTagName(nodeName != null ? nodeName : "*");
-
-        List<Node> nodeList = new ArrayList<>();
-
-        for(int c = 0; c < nodes.getLength(); c++) {
-            Node n = nodeList.get(c);
-
-            if(!(n instanceof Element)) continue;
-            Element e = (Element) n;
-
-            if(checkAttributes(e, thatHasThose, forValue, false)) {
-                nodeList.add(n);
-            }
-        }
-
-        return nodeList;
-    }
-
-    public static List<Node> findNodes(Element root, String[] thatHasThose, String[] forValue) {
-        return findNodes(root, null, thatHasThose, forValue);
-    }
-
-    public static String attrValue(File file, String nodeName, String attrName) {
-        return attrValue(file, nodeName, null, null, attrName);
-    }
-
-    public static String attrValue(File file, String nodeName, String[] thatHasThose, String[] forValues, String attrName) {
-        String[] vs = attrValues(file, nodeName, thatHasThose, forValues, new String[] {attrName});
-        if(vs != null && vs.length > 0) return vs[0];
-        return null;
-    }
-
-    public static String[] attrValues(File file, String nodeName, String[] attrNames) {
-        return attrValues(file, nodeName, null, null, attrNames);
-    }
-
-    public static String[] attrValues(File file, String nodeName, String[] thatHasThose, String[] forValues, String[] attrNames) {
-        try {
-            Object[] o;
-            try {
-                o = buildDocument(file, null);
-                if(o == null) return null;
-            } catch (Exception e) {
-                return null;
-            }
-
-            Element root = (Element) o[1];
-            NodeList nodes = root.getElementsByTagName(nodeName);
-
-            for(int count = 0; count < nodes.getLength(); count++) {
-                Node node = nodes.item(count);
-                Element e = (Element) node;
-
-                if(!checkAttributes(e, thatHasThose, forValues, false)) continue;
-
-                String[] values = new String[attrNames.length];
-                for(int c = 0; c < attrNames.length; c++) values[count] = e.getAttribute(attrNames[c]);
-
-                return values;
-            }
-        } catch (Exception e) {}
-
-        return null;
-    }
-
     private static boolean checkAttributes(Element e, String[] thatHasThose, String[] forValues, boolean alsoIfAttributeNotFound) {
         if(thatHasThose != null && forValues != null && thatHasThose.length == forValues.length) {
             for(int a = 0; a < thatHasThose.length; a++) {
@@ -797,14 +474,6 @@ public class XMLPrefsManager {
         }
     }
 
-    public static float getFloatAttribute(Element e, String attribute) {
-        try {
-            return Float.parseFloat(getStringAttribute(e, attribute));
-        } catch (Exception ex) {
-            return -1;
-        }
-    }
-
     public static class IdValue {
         public String value;
         public int id;
@@ -814,79 +483,4 @@ public class XMLPrefsManager {
             this.id = id;
         }
     }
-
-//    private static HashMap<XMLPrefsSave, String> getOld(BufferedReader reader) {
-//        HashMap<XMLPrefsSave, String> map = new HashMap<>();
-//
-//        String line;
-//        try {
-//            while((line = reader.readLine()) != null) {
-//                String[] split = line.split("=");
-//                if(split.length != 2) continue;
-//
-//                String name = split[0].trim();
-//                String value = split[1];
-//
-//                XMLPrefsSave s = getCorresponding(name);
-//                if(s == null) continue;
-//
-//                map.put(s, value);
-//            }
-//        } catch (IOException e) {
-//            return null;
-//        }
-//
-//        return map;
-//    }
-
-//    static final SimpleMutableEntry[] OLD = {
-//            new SimpleMutableEntry("deviceColor", Theme.device_color),
-//            new SimpleMutableEntry("inputColor", Theme.input_color),
-//            new SimpleMutableEntry("outputColor", Theme.output_color),
-//            new SimpleMutableEntry("backgroundColor", Theme.bg_color),
-//            new SimpleMutableEntry("useSystemFont", Ui.system_font),
-//            new SimpleMutableEntry("fontSize", Ui.font_size),
-//            new SimpleMutableEntry("ramColor", Theme.ram_color),
-//            new SimpleMutableEntry("inputFieldBottom", Ui.input_bottom),
-//            new SimpleMutableEntry("username", Ui.username),
-//            new SimpleMutableEntry("showSubmit", Ui.show_enter_button),
-//            new SimpleMutableEntry("deviceName", Ui.deviceName),
-//            new SimpleMutableEntry("showRam", Ui.show_ram),
-//            new SimpleMutableEntry("showDevice", Ui.show_device_name),
-//            new SimpleMutableEntry("showToolbar", Toolbar.show_toolbar),
-//
-//            new SimpleMutableEntry("suggestionTextColor", Suggestions.default_text_color),
-//            new SimpleMutableEntry("transparentSuggestions", Suggestions.transparent),
-//            new SimpleMutableEntry("aliasSuggestionBg", Suggestions.alias_bg_color),
-//            new SimpleMutableEntry("appSuggestionBg", Suggestions.apps_bg_color),
-//            new SimpleMutableEntry("commandSuggestionsBg", Suggestions.cmd_bg_color),
-//            new SimpleMutableEntry("songSuggestionBg", Suggestions.song_bg_color),
-//            new SimpleMutableEntry("contactSuggestionBg", Suggestions.contact_bg_color),
-//            new SimpleMutableEntry("fileSuggestionBg", Suggestions.file_bg_color),
-//            new SimpleMutableEntry("defaultSuggestionBg", Suggestions.default_bg_color),
-//
-//            new SimpleMutableEntry("useSystemWallpaper", Ui.system_wallpaper),
-//            new SimpleMutableEntry("fullscreen", Ui.fullscreen),
-//            new SimpleMutableEntry("keepAliveWithNotification", Behavior.tui_notification),
-//            new SimpleMutableEntry("openKeyboardOnStart", Behavior.auto_show_keyboard),
-//
-//            new SimpleMutableEntry("fromMediastore", Behavior.songs_from_mediastore),
-//            new SimpleMutableEntry("playRandom", Behavior.random_play),
-//            new SimpleMutableEntry("songsFolder", Behavior.songs_folder),
-//
-//            new SimpleMutableEntry("closeOnDbTap", Behavior.double_tap_closes),
-//            new SimpleMutableEntry("showSuggestions", Suggestions.show_suggestions),
-//            new SimpleMutableEntry("showDonationMessage", Behavior.donation_message),
-//            new SimpleMutableEntry("showAliasValue", Behavior.show_alias_content),
-//            new SimpleMutableEntry("showAppsHistory", Behavior.show_launch_history),
-//
-//            new SimpleMutableEntry("defaultSearch", Cmd.default_search)
-//    };
-//
-//    private static XMLPrefsSave getCorresponding(String old) {
-//        for(SimpleMutableEntry<String, XMLPrefsSave> s : OLD) {
-//            if(old.equals(s.getKey())) return s.getValue();
-//        }
-//        return null;
-//    }
 }

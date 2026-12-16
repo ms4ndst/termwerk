@@ -9,6 +9,7 @@ import ohi.andre.consolelauncher.commands.CommandAbstraction;
 import ohi.andre.consolelauncher.commands.ExecutePack;
 import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
+import ohi.andre.consolelauncher.managers.xml.Settings;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
@@ -42,8 +43,8 @@ public class tuiweather extends ParamCommand {
             public String exec(ExecutePack pack) {
                 XMLPrefsSave save = Ui.show_weather;
 
-                save.parent().write(save, "true");
-                ((Reloadable) pack.context).addMessage(save.parent().path(), save.label() + " -> " + "true");
+                Settings.set(save, "true");
+                ((Reloadable) pack.context).addMessage(save.parent().getLabel(), save.label() + " -> " + "true");
                 ((Reloadable) pack.context).reload();
 
                 return null;
@@ -54,8 +55,8 @@ public class tuiweather extends ParamCommand {
             public String exec(ExecutePack pack) {
                 XMLPrefsSave save = Ui.show_weather;
 
-                save.parent().write(save, "false");
-                ((Reloadable) pack.context).addMessage(save.parent().path(), save.label() + " -> " + "false");
+                Settings.set(save, "false");
+                ((Reloadable) pack.context).addMessage(save.parent().getLabel(), save.label() + " -> " + "false");
                 ((Reloadable) pack.context).reload();
 
                 return null;
@@ -77,7 +78,7 @@ public class tuiweather extends ParamCommand {
             @Override
             public String exec(ExecutePack pack) {
                 boolean enable = pack.getBoolean();
-                Behavior.weather_auto_update.parent().write(Behavior.weather_auto_update, String.valueOf(enable));
+                Settings.set(Behavior.weather_auto_update, String.valueOf(enable));
                 // Trigger an immediate refresh; periodic scheduling will be handled by UIManager based on the new flag
                 LocalBroadcastManager.getInstance(pack.context.getApplicationContext()).sendBroadcast(new Intent(UIManager.ACTION_WEATHER_MANUAL_UPDATE));
                 return null;
@@ -92,8 +93,8 @@ public class tuiweather extends ParamCommand {
             @Override
             public String exec(ExecutePack pack) {
                 String location = pack.getString();
-                Behavior.weather_location.parent().write(Behavior.weather_location, location);
-                ((Reloadable) pack.context).addMessage(Behavior.weather_location.parent().path(), "weather_location -> " + location);
+                Settings.set(Behavior.weather_location, location);
+                ((Reloadable) pack.context).addMessage(Behavior.weather_location.parent().getLabel(), "weather_location -> " + location);
                 ((Reloadable) pack.context).reload();
                 return null;
             }
@@ -131,12 +132,12 @@ public class tuiweather extends ParamCommand {
 
         @Override
         public String onNotArgEnough(ExecutePack pack, int n) {
-            return pack.context.getString(R.string.help_shortcut);
+            return pack.context.getString(R.string.help_weather);
         }
 
         @Override
         public String onArgNotFound(ExecutePack pack, int index) {
-            return pack.context.getString(R.string.output_appnotfound);
+            return pack.context.getString(R.string.output_invalidarg);
         }
     }
 

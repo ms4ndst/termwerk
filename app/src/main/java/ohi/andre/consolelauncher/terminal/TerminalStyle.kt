@@ -20,7 +20,7 @@ import ohi.andre.consolelauncher.theming.TerminalColors
 import ohi.andre.consolelauncher.theming.ThemeEngine
 import ohi.andre.consolelauncher.tuils.Tuils
 
-/** The settings the terminal screen draws with, read once. A new theme gets a new one; other settings need a restart. */
+/** The settings the terminal screen draws with, read once. Changing the theme or one of [options] makes a new one. */
 class TerminalStyle(context: Context, private val groups: List<AppsManager.Group>) {
     private fun color(option: XMLPrefsSave) = XMLPrefsManager.getCurrentColor(option)
     private val palette: TerminalColors? = ThemeEngine.colors
@@ -87,8 +87,15 @@ class TerminalStyle(context: Context, private val groups: List<AppsManager.Group
         return Color(front) to Color(back).takeUnless { plainSuggestions || back == palette?.surface }
     }
 
-    private companion object {
-        const val UNSET = Int.MAX_VALUE
-        fun Color.toArgbInt() = android.graphics.Color.argb(alpha, red, green, blue)
+    companion object {
+        /** The settings read here, which show as soon as they're changed. */
+        val options: Set<XMLPrefsSave> = setOf(
+            Ui.input_output_size, Ui.input_bottom, Ui.show_enter_button, Ui.notes_max_lines, Ui.system_font,
+            Toolbar.show_toolbar, Toolbar.hide_toolbar_no_input, Suggestions.suggestions_size, Suggestions.transparent_suggestions,
+            Behavior.auto_show_keyboard, Behavior.auto_scroll, Behavior.long_click_duration,
+        )
+
+        private const val UNSET = Int.MAX_VALUE
+        private fun Color.toArgbInt() = android.graphics.Color.argb(alpha, red, green, blue)
     }
 }

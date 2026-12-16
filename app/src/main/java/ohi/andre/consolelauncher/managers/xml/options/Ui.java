@@ -1,9 +1,9 @@
 package ohi.andre.consolelauncher.managers.xml.options;
 
+
 import android.os.Build;
 
-import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
-import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsElement;
+import ohi.andre.consolelauncher.managers.xml.XMLPrefsRoot;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 
 /**
@@ -556,38 +556,6 @@ public enum Ui implements XMLPrefsSave {
             return "If true, statusbar_color and navigationbar_color will be ignored";
         }
     },
-    show_app_installed {
-        @Override
-        public String defaultValue() {
-            return "true";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.BOOLEAN;
-        }
-
-        @Override
-        public String info() {
-            return "If true, you will receive a message when you install an app";
-        }
-    },
-    show_app_uninstalled {
-        @Override
-        public String defaultValue() {
-            return "true";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.BOOLEAN;
-        }
-
-        @Override
-        public String info() {
-            return "If true, you will receive a message when you uninstall an app";
-        }
-    },
     show_session_info {
         @Override
         public String defaultValue() {
@@ -798,18 +766,13 @@ public enum Ui implements XMLPrefsSave {
     };
 
     @Override
-    public XMLPrefsElement parent() {
-        return XMLPrefsManager.XMLPrefsRoot.UI;
+    public XMLPrefsRoot parent() {
+        return XMLPrefsRoot.UI;
     }
 
     @Override
     public String label() {
         return name();
-    }
-
-    @Override
-    public String[] invalidValues() {
-        return null;
     }
 
     @Override

@@ -6,7 +6,6 @@ import android.graphics.Color;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 import ohi.andre.consolelauncher.commands.main.MainPack;
@@ -18,14 +17,9 @@ import ohi.andre.consolelauncher.managers.ContactManager;
 import ohi.andre.consolelauncher.managers.FileManager;
 import ohi.andre.consolelauncher.managers.FileManager.DirInfo;
 import ohi.andre.consolelauncher.managers.HTMLExtractManager;
-import ohi.andre.consolelauncher.managers.RssManager;
 import ohi.andre.consolelauncher.managers.music.MusicManager2;
-import ohi.andre.consolelauncher.managers.notifications.NotificationManager;
-import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
+import ohi.andre.consolelauncher.managers.xml.XMLPrefsRoot;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
-import ohi.andre.consolelauncher.managers.xml.options.Apps;
-import ohi.andre.consolelauncher.managers.xml.options.Notifications;
-import ohi.andre.consolelauncher.managers.xml.options.Rss;
 import ohi.andre.consolelauncher.tuils.SimpleMutableEntry;
 import ohi.andre.consolelauncher.tuils.Tuils;
 
@@ -34,9 +28,6 @@ public class CommandTuils {
 
     private static FileManager.SpecificExtensionFileFilter extensionFileFilter = new FileManager.SpecificExtensionFileFilter();
     private static FileManager.SpecificNameFileFilter nameFileFilter = new FileManager.SpecificNameFileFilter();
-
-    public static List<XMLPrefsSave> xmlPrefsEntrys;
-    public static List<String> xmlPrefsFiles;
 
     //	parse a command
     public static Command parse(String input, ExecutePack info) throws Exception {
@@ -164,8 +155,6 @@ public class CommandTuils {
             return configFile(input);
         } else if(type == CommandAbstraction.INT) {
             return integer(input);
-        } else if(type == CommandAbstraction.DEFAULT_APP) {
-            return defaultApp(input, ((MainPack) info).appsManager);
         } else if(type == CommandAbstraction.ALL_PACKAGES) {
             return allPackages(input, ((MainPack) info).appsManager);
         } else if(type == CommandAbstraction.NO_SPACE_STRING || type == CommandAbstraction.APP_GROUP || type == CommandAbstraction.BOUND_REPLY_APP) {
@@ -190,8 +179,8 @@ public class CommandTuils {
             try {
                 HTMLExtractManager.StoreableValue.Type.valueOf(s);
                 return a;
-            } catch (Exception e) {
-                return null;
+            } catch (IllegalArgumentException e) {
+//                there's no such type
             }
         }
 
@@ -326,74 +315,8 @@ public class CommandTuils {
         return new ArgInfo(null, input, false, 0);
     }
 
-//    @SuppressWarnings("unchecked")
-//    private static ArgInfo fileList(String input, File cd) {
-//        List<File> files = new ArrayList<>();
-//        List<String> strings = (List<String>) CommandTuils.textList(input).arg;
-//
-//        String toVerify = Tuils.EMPTYSTRING;
-//        for (int count = 0; count < strings.size(); count++) {
-//            String s = strings.get(count);
-//
-//            toVerify = toVerify.concat(s);
-//
-//            DirInfo dir = CommandTuils.getFile(toVerify, cd);
-//            if (dir.notFound == null) {
-//                files.add(dir.file);
-//
-//                toVerify = Tuils.EMPTYSTRING;
-//                continue;
-//            }
-//
-//            List<File> tempFiles = CommandTuils.attemptWildcard(dir);
-//            if (tempFiles != null) {
-//                files.addAll(tempFiles);
-//
-//                toVerify = Tuils.EMPTYSTRING;
-//                continue;
-//            }
-//
-//            toVerify = toVerify.concat(Tuils.SPACE);
-//        }
-//
-//        if (toVerify.length() > 0) return new ArgInfo(null, null, false, 0);
-//        return new ArgInfo(files, null, files.size() > 0, files.size());
-//    }
-
     private static DirInfo getFile(String path, File cd) {
         return FileManager.cd(cd, path);
-    }
-
-    private static List<File> attemptWildcard(DirInfo dir) {
-        List<File> files;
-
-        FileManager.WildcardInfo info = FileManager.wildcard(dir.notFound);
-        if(info == null) {
-            return null;
-        }
-
-        File cd = dir.file;
-        if (!cd.isDirectory()) {
-            return null;
-        }
-
-        if (info.allExtensions && info.allNames) {
-            files = Arrays.asList(cd.listFiles());
-        } else if(info.allNames) {
-            extensionFileFilter.setExtension(info.extension);
-            files = Arrays.asList(cd.listFiles(extensionFileFilter));
-        } else if(info.allExtensions) {
-            nameFileFilter.setName(info.name);
-            files = Arrays.asList(cd.listFiles(nameFileFilter));
-        } else {
-            return null;
-        }
-
-        if (files.size() > 0) {
-            return files;
-        } else {
-            return null;
-        }
     }
 
     private static ArgInfo param(MainPack pack, ParamCommand cmd, String input) {
@@ -433,15 +356,6 @@ public class CommandTuils {
         return new ArgInfo(info, null, info != null, info != null ? 1 : 0);
     }
 
-    private static ArgInfo defaultApp(String input, AppsManager apps) {
-        LaunchInfo info = apps.findLaunchInfoWithLabel(input, AppsManager.SHOWN_APPS);
-        if(info == null) {
-            return new ArgInfo(input, null, true, 1);
-        } else {
-            return new ArgInfo(info, null, true, 1);
-        }
-    }
-
     private static ArgInfo contactNumber(String input, ContactManager contacts) {
         String number;
 
@@ -460,19 +374,8 @@ public class CommandTuils {
     private static ArgInfo configEntry(String input) {
         int index = input.indexOf(Tuils.SPACE);
 
-        if(xmlPrefsEntrys == null) {
-            xmlPrefsEntrys = new ArrayList<>();
-
-            for(XMLPrefsManager.XMLPrefsRoot element : XMLPrefsManager.XMLPrefsRoot.values()) {
-                xmlPrefsEntrys.addAll(element.enums);
-            }
-            Collections.addAll(xmlPrefsEntrys, Apps.values());
-            Collections.addAll(xmlPrefsEntrys, Notifications.values());
-            Collections.addAll(xmlPrefsEntrys, Rss.values());
-        }
-
         String candidate = index == -1 ? input : input.substring(0,index);
-        for(XMLPrefsSave xs : xmlPrefsEntrys) {
+        for(XMLPrefsSave xs : XMLPrefsRoot.getOptions()) {
             if(xs.label().equals(candidate)) {
                 return new ArgInfo(xs, index == -1 ? null : input.substring(index + 1,input.length()), true, 1);
             }
@@ -481,16 +384,7 @@ public class CommandTuils {
     }
 
     private static ArgInfo configFile(String input) {
-        if(xmlPrefsFiles == null) {
-            xmlPrefsFiles = new ArrayList<>();
-            for(XMLPrefsManager.XMLPrefsRoot element : XMLPrefsManager.XMLPrefsRoot.values())
-                xmlPrefsFiles.add(element.path);
-            xmlPrefsFiles.add(AppsManager.PATH);
-            xmlPrefsFiles.add(NotificationManager.PATH);
-            xmlPrefsFiles.add(RssManager.PATH);
-        }
-
-        for(String xs : xmlPrefsFiles) {
+        for(String xs : XMLPrefsRoot.getFiles()) {
             if(xs.equalsIgnoreCase(input)) return new ArgInfo(xs, null, true, 1);
         }
         return new ArgInfo(null, input, false, 0);
@@ -511,14 +405,6 @@ public class CommandTuils {
         }
 
         return new ArgInfo(n, index == -1 ? null : input.substring(index + 1), true, 1);
-    }
-
-    public static boolean isSuRequest(String input) {
-        return input.equals("su");
-    }
-
-    public static boolean isSuCommand(String input) {
-        return input.startsWith("su ");
     }
 
     public static class ArgInfo {

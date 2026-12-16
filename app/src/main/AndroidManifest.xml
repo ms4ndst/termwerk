@@ -38,6 +38,10 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK"  />
+    <!-- for tui_notification, which is off by default -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- features -->
     <uses-feature
@@ -129,7 +133,12 @@
         <service
             android:name=".managers.notifications.KeeperService"
             android:enabled="true"
-            android:exported="false" />
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps a notification to run the launcher's commands from any app, if the user turns on tui_notification" />
+        </service>
         <service
             android:name=".managers.music.MusicService"
             android:enabled="true"

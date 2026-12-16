@@ -2,6 +2,7 @@ package ohi.andre.consolelauncher;
 
 import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.Manifest;
+import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -11,6 +12,7 @@ import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import androidx.core.content.ContextCompat;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import androidx.appcompat.app.AppCompatActivity;
 import android.text.TextUtils;
@@ -65,6 +67,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
     public static final int STARTING_PERMISSION = 11;
     public static final int COMMAND_SUGGESTION_REQUEST_PERMISSION = 12;
     public static final int LOCATION_REQUEST_PERMISSION = 13;
+    public static final int NOTIFICATION_REQUEST_PERMISSION = 14;
 
     public static final int TUIXT_REQUEST = 10;
 
@@ -83,7 +86,9 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
 
         Intent startMain = new Intent(Intent.ACTION_MAIN);
         startMain.addCategory(Intent.CATEGORY_HOME);
-        startMain.setClass(this, LauncherActivity.class); // this one, also when another app is the home screen
+//        Another app is the home screen: ask for this one. Not when this is it, as Android would then
+//        open it like any app, and a second one at the next press on home.
+        if(!getSystemService(RoleManager.class).isRoleHeld(RoleManager.ROLE_HOME)) startMain.setClass(this, LauncherActivity.class);
         startMain.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
         CharSequence reloadMessage = Tuils.EMPTYSTRING;
@@ -235,21 +240,8 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
         filter1.addAction(PublicIOReceiver.ACTION_OUTPUT);
 
         publicIOReceiver = new PublicIOReceiver();
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                // Restrict to app-only broadcasts to satisfy Android 14+ requirements
-                getApplicationContext().registerReceiver(publicIOReceiver, filter1, android.content.Context.RECEIVER_NOT_EXPORTED);
-            } else {
-                getApplicationContext().registerReceiver(publicIOReceiver, filter1);
-            }
-        } catch (SecurityException se) {
-            // Fallback to not exported in case the platform enforces flags
-            try {
-                getApplicationContext().registerReceiver(publicIOReceiver, filter1, android.content.Context.RECEIVER_NOT_EXPORTED);
-            } catch (Throwable t) {
-                Tuils.log(t);
-            }
-        }
+//        it runs commands, so no other app may reach it
+        ContextCompat.registerReceiver(getApplicationContext(), publicIOReceiver, filter1, ContextCompat.RECEIVER_NOT_EXPORTED);
 
         int requestedOrientation = XMLPrefsManager.getInt(Behavior.orientation);
         if(requestedOrientation >= 0 && requestedOrientation != 2) {
@@ -267,6 +259,10 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
         if (showNotification) {
             keeperIntent.putExtra(KeeperService.PATH_KEY, XMLPrefsManager.get(Behavior.home_path));
             startService(keeperIntent);
+
+            if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_REQUEST_PERMISSION);
+            }
         } else {
             try {
                 stopService(keeperIntent);
@@ -631,6 +627,12 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
                 case COMMAND_SUGGESTION_REQUEST_PERMISSION:
                     if (grantResults.length == 0 && grantResults[0] != PackageManager.PERMISSION_GRANTED) {
                         ui.setOutput(getString(R.string.output_nopermissions), TerminalManager.CATEGORY_OUTPUT);
+                    }
+                    break;
+                case NOTIFICATION_REQUEST_PERMISSION:
+//                    Android dropped the first one, show it now
+                    if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                        startService(new Intent(this, KeeperService.class).putExtra(KeeperService.PATH_KEY, XMLPrefsManager.get(Behavior.home_path)));
                     }
                     break;
                 case LOCATION_REQUEST_PERMISSION:

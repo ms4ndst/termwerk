@@ -202,11 +202,8 @@ public class MainManager {
                     boolean needWriteInput = intent.getBooleanExtra(NEED_WRITE_INPUT, false);
                     Parcelable p = intent.getParcelableExtra(PARCELABLE);
 
-                    if(needWriteInput) {
-                        Intent i = new Intent(PrivateIOReceiver.ACTION_INPUT);
-                        i.putExtra(PrivateIOReceiver.TEXT, cmd);
-                        LocalBroadcastManager.getInstance(context.getApplicationContext()).sendBroadcast(i);
-                    }
+//                    it wasn't typed at the prompt: print it as if it was
+                    if(needWriteInput) Tuils.sendOutput(context, cmd, TerminalManager.CATEGORY_INPUT);
 
                     if(p != null && p instanceof LaunchInfo) {
                         onCommand(cmd, (LaunchInfo) p, intent.getBooleanExtra(MainManager.MUSIC_SERVICE, false));

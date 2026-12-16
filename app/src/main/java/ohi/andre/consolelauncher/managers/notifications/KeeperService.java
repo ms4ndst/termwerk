@@ -7,7 +7,6 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import android.os.Environment;
 import android.os.IBinder;
 import androidx.core.app.NotificationCompat;
@@ -17,6 +16,7 @@ import android.text.SpannableString;
 import android.text.TextUtils;
 
 import ohi.andre.consolelauncher.BuildConfig;
+import ohi.andre.consolelauncher.LauncherActivity;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.managers.TimeManager;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
@@ -48,7 +48,7 @@ public class KeeperService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if(startId == 1 || startId == 0) {
+        if(title == null) {
 
             title = XMLPrefsManager.get(Behavior.tui_notification_title);
             subtitle = XMLPrefsManager.get(Behavior.tui_notification_subtitle);
@@ -67,8 +67,15 @@ public class KeeperService extends Service {
 
             String path = intent != null ? intent.getStringExtra(PATH_KEY) : Environment.getExternalStorageDirectory().getAbsolutePath();
 
-            startForeground(ONGOING_NOTIFICATION_ID, buildNotification(getApplicationContext(), title, subtitle, Tuils.getHint(path),
-                    clickCmd, showHome, lastCommands, upDown, priority));
+            try {
+                startForeground(ONGOING_NOTIFICATION_ID, buildNotification(getApplicationContext(), title, subtitle, Tuils.getHint(path),
+                        clickCmd, showHome, lastCommands, upDown, priority));
+            } catch (RuntimeException e) {
+//                Android can refuse. The launcher is worth more than its notification
+                Tuils.log(e);
+                stopSelf();
+                return START_NOT_STICKY;
+            }
 
             int lastCmdSize = XMLPrefsManager.getInt(Behavior.tui_notification_lastcmds_size);
             if(lastCmdSize > 0) {
@@ -79,7 +86,8 @@ public class KeeperService extends Service {
 //            new cmd
 //            update the list
 
-            if(lastCommands != null) updateCmds(intent.getStringExtra(CMD_KEY));
+            String cmd = intent != null ? intent.getStringExtra(CMD_KEY) : null;
+            if(lastCommands != null && cmd != null) updateCmds(cmd);
 
             String path = intent != null ? intent.getStringExtra(PATH_KEY) : Environment.getExternalStorageDirectory().getAbsolutePath();
 
@@ -88,7 +96,8 @@ public class KeeperService extends Service {
                             clickCmd, showHome, lastCommands, upDown, priority));
         }
 
-        return super.onStartCommand(intent, flags, startId);
+//        the launcher starts it again; alone it wouldn't know the settings
+        return START_NOT_STICKY;
     }
 
     //    0 = most recent
@@ -138,127 +147,67 @@ public class KeeperService extends Service {
     public static Notification buildNotification(Context c, String title, String subtitle, String cmdLabel, String clickCmd, boolean showHome, CharSequence[] lastCommands, boolean upDown, int priority) {
         if(priority < -2 || priority > 2) priority = NotificationCompat.PRIORITY_DEFAULT;
 
-        PendingIntent pendingIntent;
+        PendingIntent pendingIntent = null;
         if(showHome) {
             Intent startMain = new Intent(Intent.ACTION_MAIN);
             startMain.addCategory(Intent.CATEGORY_HOME);
+            startMain.setClass(c, LauncherActivity.class); // also when another app is the home screen
             startMain.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if(clickCmd != null && clickCmd.length() > 0) startMain.putExtra(PrivateIOReceiver.TEXT, clickCmd);
 
-            if(clickCmd != null && clickCmd.length() > 0) {
-                startMain.putExtra(PrivateIOReceiver.TEXT, clickCmd);
-            }
-
-            pendingIntent = PendingIntent.getActivity(
-                    c,
-                    0,
-                    startMain,
-                    PendingIntent.FLAG_CANCEL_CURRENT
-            );
+            pendingIntent = PendingIntent.getActivity(c, 0, startMain, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         } else if(clickCmd != null && clickCmd.length() > 0) {
-            Intent cmdIntent = new Intent(PublicIOReceiver.ACTION_CMD);
+            Intent cmdIntent = new Intent(PublicIOReceiver.ACTION_CMD).setPackage(c.getPackageName());
             cmdIntent.putExtra(PrivateIOReceiver.TEXT, clickCmd);
 
-            pendingIntent = PendingIntent.getBroadcast(
-                    c,
-                    0,
-                    cmdIntent,
-                    0
-            );
-        } else {
-            pendingIntent = null;
+            pendingIntent = PendingIntent.getBroadcast(c, 0, cmdIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         }
 
-        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                int oPriority = Tuils.scale(new int[] {0, 4}, new int[] {2,4}, priority + 2);
-                if(oPriority < 2 || oPriority > 4) oPriority = NotificationManager.IMPORTANCE_UNSPECIFIED;
+        int oPriority = Tuils.scale(new int[] {0, 4}, new int[] {2,4}, priority + 2);
+        if(oPriority < 2 || oPriority > 4) oPriority = NotificationManager.IMPORTANCE_DEFAULT;
 
-                NotificationChannel notificationChannel = new NotificationChannel(BuildConfig.APPLICATION_ID, c.getString(R.string.app_name), oPriority);
-                ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(notificationChannel);
-            }
+        NotificationChannel notificationChannel = new NotificationChannel(BuildConfig.APPLICATION_ID, c.getString(R.string.app_name), oPriority);
+        c.getSystemService(NotificationManager.class).createNotificationChannel(notificationChannel);
 
-            NotificationCompat.Builder builder = new NotificationCompat.Builder(c, BuildConfig.APPLICATION_ID)
-                    .setSmallIcon(R.drawable.ic_notification)
-                    .setTicker(c.getString(R.string.start_notification))
-                    .setWhen(System.currentTimeMillis())
-                    .setPriority(priority)
-                    .setContentTitle(title)
-                    .setContentIntent(pendingIntent);
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(c, BuildConfig.APPLICATION_ID)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setTicker(c.getString(R.string.start_notification))
+                .setWhen(System.currentTimeMillis())
+                .setPriority(priority)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true) // it's renewed after every command
+                .setContentTitle(title)
+                .setContentText(subtitle)
+                .setContentIntent(pendingIntent);
 
-            NotificationCompat.Style style = null;
-            if(lastCommands != null && lastCommands[0] != null) {
-                NotificationCompat.InboxStyle inboxStyle = new NotificationCompat.InboxStyle();
+        if(lastCommands != null && lastCommands[0] != null) {
+            NotificationCompat.InboxStyle inboxStyle = new NotificationCompat.InboxStyle();
 
-                if(upDown) {
-                    for (CharSequence lastCommand : lastCommands) {
-                        if (lastCommand == null) break;
-                        inboxStyle.addLine(lastCommand);
-                    }
-                } else {
-                    for(int j = lastCommands.length - 1; j >= 0; j--) {
-                        if(lastCommands[j] == null) continue;
-                        inboxStyle.addLine(lastCommands[j]);
-                    }
+            if(upDown) {
+                for (CharSequence lastCommand : lastCommands) {
+                    if (lastCommand == null) break;
+                    inboxStyle.addLine(lastCommand);
                 }
-
-                style = inboxStyle;
-            }
-
-            if(style != null) builder.setStyle(style);
-            else {
-                builder.setContentTitle(title);
-                builder.setContentText(subtitle);
-            }
-
-            RemoteInput remoteInput = new RemoteInput.Builder(PrivateIOReceiver.TEXT)
-                    .setLabel(cmdLabel)
-                    .build();
-
-            Intent i = new Intent(PublicIOReceiver.ACTION_CMD);
-
-            NotificationCompat.Action.Builder actionBuilder = new NotificationCompat.Action.Builder(
-                    R.drawable.ic_notification,
-                    cmdLabel,
-                    PendingIntent.getBroadcast(c.getApplicationContext(), 40, i, PendingIntent.FLAG_UPDATE_CURRENT))
-                        .addRemoteInput(remoteInput);
-
-            builder.addAction(actionBuilder.build());
-
-            return builder.build();
-        } else {
-            NotificationCompat.Builder builder = new NotificationCompat.Builder(c)
-                    .setSmallIcon(R.drawable.ic_notification)
-                    .setTicker(c.getString(R.string.start_notification))
-                    .setWhen(System.currentTimeMillis())
-                    .setPriority(priority)
-                    .setContentTitle(title)
-                    .setContentIntent(pendingIntent);
-
-            NotificationCompat.Style style = null;
-            if (lastCommands != null && lastCommands[0] != null) {
-                NotificationCompat.InboxStyle inboxStyle = new NotificationCompat.InboxStyle();
-
-                if (upDown) {
-                    for (CharSequence lastCommand : lastCommands) {
-                        if (lastCommand == null) break;
-                        inboxStyle.addLine(lastCommand);
-                    }
-                } else {
-                    for (int j = lastCommands.length - 1; j >= 0; j--) {
-                        if (lastCommands[j] == null) continue;
-                        inboxStyle.addLine(lastCommands[j]);
-                    }
+            } else {
+                for(int j = lastCommands.length - 1; j >= 0; j--) {
+                    if(lastCommands[j] == null) continue;
+                    inboxStyle.addLine(lastCommands[j]);
                 }
-
-                style = inboxStyle;
             }
 
-            if (style != null) builder.setStyle(style);
-            else {
-                builder.setContentTitle(title);
-                builder.setContentText(subtitle);
-            }
-            return builder.build();
+            builder.setStyle(inboxStyle);
         }
+
+        RemoteInput remoteInput = new RemoteInput.Builder(PrivateIOReceiver.TEXT)
+                .setLabel(cmdLabel)
+                .build();
+
+        // Mutable, because Android puts what's typed in it. That needs a receiver that can't be someone else's.
+        Intent i = new Intent(PublicIOReceiver.ACTION_CMD).setPackage(c.getPackageName());
+        PendingIntent typed = PendingIntent.getBroadcast(c.getApplicationContext(), 40, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+
+        return builder
+                .addAction(new NotificationCompat.Action.Builder(R.drawable.ic_notification, cmdLabel, typed).addRemoteInput(remoteInput).build())
+                .build();
     }
 }

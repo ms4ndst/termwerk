@@ -25,22 +25,32 @@ public class PublicIOReceiver extends BroadcastReceiver {
         if(intent.getAction().equals(ACTION_CMD)) {
             Bundle remoteInput = RemoteInput.getResultsFromIntent(intent);
             if (remoteInput != null) {
-                String cmd = remoteInput.getString(PrivateIOReceiver.TEXT);
+                String cmd = withoutAutoCapital(remoteInput.getString(PrivateIOReceiver.TEXT));
                 boolean wasMusic = remoteInput.getBoolean(MainManager.MUSIC_SERVICE) || intent.getBooleanExtra(MainManager.MUSIC_SERVICE, false);
 
                 intent.putExtra(MainManager.MUSIC_SERVICE, wasMusic);
                 intent.putExtra(MainManager.CMD, cmd);
             } else {
-                return;
+//                a tap on the notification, with tui_notification_click_cmd
+                String cmd = intent.getStringExtra(PrivateIOReceiver.TEXT);
+                if(cmd == null) return;
+                intent.putExtra(MainManager.CMD, cmd);
             }
 
             action = MainManager.ACTION_EXEC;
 
             intent.putExtra(MainManager.CMD_COUNT, MainManager.commandCount);
+            intent.putExtra(MainManager.NEED_WRITE_INPUT, true);
         } else if(intent.getAction().equals(ACTION_OUTPUT)) {
             action = PrivateIOReceiver.ACTION_OUTPUT;
         } else return;
 
         LocalBroadcastManager.getInstance(context).sendBroadcast(intent.setAction(action));
+    }
+
+//    The keyboard starts a reply with a capital, and "Flash" is no command
+    static String withoutAutoCapital(String cmd) {
+        if(cmd == null || cmd.length() < 2 || !Character.isUpperCase(cmd.charAt(0)) || Character.isUpperCase(cmd.charAt(1))) return cmd;
+        return Character.toLowerCase(cmd.charAt(0)) + cmd.substring(1);
     }
 }

@@ -50,7 +50,7 @@ class theme : ParamCommand() {
                 return listOfNotNull(
                     "theme: ${ThemeEngine.currentPalette}",
                     "mode: ${t.mode.name.lowercase()}",
-                    "font: ${ThemeEngine.currentFont ?: "t-ui's own"}",
+                    "font: ${ThemeEngine.currentFont ?: "termwerk's own"}",
                     "wallpaper: ${onOff(t.matchingWallpaper)}",
                     "lock screen: ${onOff(t.matchingLockScreen)}",
                     (if (ThemeEngine.isActive) t.colors else t.custom).takeIf { it.isNotEmpty() }?.entries?.joinToString("\n", "changed colours:\n") { "  ${it.key} ${it.value}" },

@@ -22,7 +22,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If true, t-ui will lock the screen on double tap";
+            return "If true, termwerk will lock the screen on double tap";
         }
 
         @Override
@@ -86,7 +86,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If true, t-ui will get tracks from the system mediastore";
+            return "If true, termwerk will get tracks from the system mediastore";
         }
 
         @Override
@@ -102,7 +102,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If true, there will always be a notification in your status bar, telling you that t-ui is running";
+            return "If true, there will always be a notification in your status bar, telling you that termwerk is running";
         }
 
         @Override
@@ -118,7 +118,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If true, your keyboard will be shown everytime you go back to t-ui";
+            return "If true, your keyboard will be shown everytime you go back to termwerk";
         }
 
         @Override
@@ -150,7 +150,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If true, t-ui will tell you some useful hints sometime";
+            return "If true, termwerk will tell you some useful hints sometime";
         }
 
         @Override
@@ -182,7 +182,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If false, t-ui won't show the apps that you launch";
+            return "If false, termwerk won't show the apps that you launch";
         }
 
         @Override
@@ -486,7 +486,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If true, if you pass a lower number of parameters to an alias, t-ui will use the first one to replace the others";
+            return "If true, if you pass a lower number of parameters to an alias, termwerk will use the first one to replace the others";
         }
 
         @Override
@@ -572,7 +572,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If true, you will be able to use t-ui as a music player. Otherwise, the music command will try to communicate with the music player that your using";
+            return "If true, you will be able to use termwerk as a music player. Otherwise, the music command will try to communicate with the music player that your using";
         }
 
         @Override
@@ -588,7 +588,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "A value which is used to tell how deep t-ui can go in a nested optional value";
+            return "A value which is used to tell how deep termwerk can go in a nested optional value";
         }
 
         @Override
@@ -615,12 +615,12 @@ public enum Behavior implements XMLPrefsSave {
     tui_notification_title {
         @Override
         public String defaultValue() {
-            return "T-UI";
+            return "termwerk";
         }
 
         @Override
         public String info() {
-            return "The title of the T-UI notification";
+            return "The title of the termwerk notification";
         }
 
         @Override
@@ -631,12 +631,12 @@ public enum Behavior implements XMLPrefsSave {
     tui_notification_subtitle {
         @Override
         public String defaultValue() {
-            return "T-UI is running";
+            return "termwerk is running";
         }
 
         @Override
         public String info() {
-            return "The subtitle of the T-UI notification";
+            return "The subtitle of the termwerk notification";
         }
 
         @Override
@@ -652,7 +652,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "The command ran when the T-UI notification is clicked";
+            return "The command ran when the termwerk notification is clicked";
         }
 
         @Override
@@ -668,7 +668,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If false, the click on the T-UI notification won't bring you to your phone home";
+            return "If false, the click on the termwerk notification won't bring you to your phone home";
         }
 
         @Override
@@ -684,7 +684,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "The number of used commands that will appear inside the T-UI notification (<0 will disable the feature)";
+            return "The number of used commands that will appear inside the termwerk notification (<0 will disable the feature)";
         }
 
         @Override
@@ -716,7 +716,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "The priority of the T-UI notification (min: -2, max: 2)";
+            return "The priority of the termwerk notification (min: -2, max: 2)";
         }
 
         @Override
@@ -796,7 +796,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If true, t-ui will automatically append a quote before a file inserted clicking on a suggestion";
+            return "If true, termwerk will automatically append a quote before a file inserted clicking on a suggestion";
         }
 
         @Override
@@ -892,7 +892,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "The time color inside the t-ui notification";
+            return "The time color inside the termwerk notification";
         }
 
         @Override
@@ -908,7 +908,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "The input color inside the t-ui notification";
+            return "The input color inside the termwerk notification";
         }
 
         @Override
@@ -956,7 +956,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If true, t-ui will clear the screen when you lock the phone";
+            return "If true, termwerk will clear the screen when you lock the phone";
         }
 
         @Override
@@ -1132,7 +1132,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If false, t-ui won't show information about the weather in the output field";
+            return "If false, termwerk won't show information about the weather in the output field";
         }
 
         @Override

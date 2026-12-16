@@ -28,10 +28,7 @@ target/
 *.properties
 app/app.iml
 
-# Keep keystore properties for build
-!keystore.properties
-
-# Exclude keystore files
+# The signing key and its passwords (keystore.properties is under *.properties)
 *.keystore
 *.jks
 

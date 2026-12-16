@@ -41,7 +41,7 @@ public enum Ui implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If false, the default t-ui font (\"Lucida Console\") will be used for all texts";
+            return "If false, the default termwerk font (\"Lucida Console\") will be used for all texts";
         }
     },
     ram_size {
@@ -377,7 +377,7 @@ public enum Ui implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If true, t-ui will run in fullscreen mode";
+            return "If true, termwerk will run in fullscreen mode";
         }
     },
     device_index {
@@ -676,7 +676,7 @@ public enum Ui implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If true, t-ui starts with what the command \"fastfetch\" shows: a logo and facts about your phone";
+            return "If true, termwerk starts with what the command \"fastfetch\" shows: a logo and facts about your phone";
         }
 
         @Override

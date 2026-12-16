@@ -26,7 +26,7 @@ data class LauncherConfig(val theme: Theme = Theme(), val settings: Map<String, 
         val matchingLockScreen: Boolean = false,
         /** Single colours that override the palette's, by the names `config ls theme` and `config ls suggestions` show. */
         val colors: Map<String, String> = emptyMap(),
-        /** The colours of the palette "custom"; those that aren't here are t-ui's original ones. */
+        /** The colours of the palette "custom"; those that aren't here are the original ones. */
         val custom: Map<String, String> = emptyMap(),
         /** The palette before this one, for `theme old`. */
         val previous: String? = null,

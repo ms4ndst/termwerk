@@ -75,7 +75,7 @@ object Fastfetch {
         "Kernel" to { System.getProperty("os.version")?.let { "Linux " + it.substringBefore('-') } },
         "Uptime" to { uptime(SystemClock.elapsedRealtime()) },
         "Apps" to { context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).size.toString() },
-        "Shell" to { "T-UI ${BuildConfig.VERSION_NAME}" },
+        "Shell" to { "termwerk ${BuildConfig.VERSION_NAME}" },
         "Theme" to {
             val palette = ThemeEngine.currentPalette
             if (palette.equals(LauncherConfig.CUSTOM, ignoreCase = true)) palette else "$palette (${if (ThemeEngine.isDark) "dark" else "light"})"

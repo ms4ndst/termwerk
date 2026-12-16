@@ -92,7 +92,7 @@ class SettingsTest {
     @Test fun oldXmlFilesAreTakenOverOnce() {
         val ui = """<?xml version="1.0" encoding="UTF-8"?><UI><input_bottom value="false"/><username value="Åsa &amp; co"/><show_ram value="true"/><weather_index value="7"/><gone_long_ago value="1"/></UI>"""
         file("ui.xml").writeText(ui)
-        file("behavior.xml").writeText("""<BEHAVIOR><weather_format value="Weather: %main, Temp: %temp"/><show_hints value="true"/><max_lines value="20"/></BEHAVIOR>""")
+        file("behavior.xml").writeText("""<BEHAVIOR><weather_format value="Weather: %main, Temp: %temp"/><show_hints value="true"/><tui_notification_title value="T-UI"/><max_lines value="20"/></BEHAVIOR>""")
         file("cmd.xml").writeText("""<CMD><default_search value="-dd"/><theme_priority value="5"/></CMD>""")
         file("suggestions.xml").writeText("""<SUGGESTIONS><apps_bg_color value="#123456"/><suggestions_size value="11"/></SUGGESTIONS>""")
         file("theme.xml").writeText("<THEME></THEME>")

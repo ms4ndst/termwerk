@@ -1,10 +1,12 @@
-# Original T-UI Linux CLI Launcher
+# termwerk
 
-<a href="https://play.google.com/store/apps/details?id=ohi.andre.consolelauncher"><img src="https://play.google.com/intl/en_us/badges/images/generic/en_badge_web_generic.png" height="60"></a>    <a href="https://f-droid.org/packages/ohi.andre.consolelauncher">
-    <img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-    alt="Get it on F-Droid"
-    height="60">
-</a>
+An Android launcher that is a terminal: type to open apps, call, search and run commands, with the themes of
+[scrollwerk](https://github.com/ms4ndst/scrollwerk).
+
+It is an unofficial version of **T-UI** by **Francesco Andreuzzi** from Trieste, Italy:
+[original source code](https://github.com/fandreuz/TUI-ConsoleLauncher) ·
+[original on Google Play](https://play.google.com/store/apps/details?id=ohi.andre.consolelauncher&hl=en).
+Please don't send problems with this version there. See [LICENSE](LICENSE) for what you may do with the code.
 
 ## Compatibility
 
@@ -170,34 +172,17 @@ Use `gradlew.bat` instead of `./gradlew`:
 
 ### Release Signing
 
-The project is configured with release signing using a keystore. The configuration is stored in `keystore.properties`:
+Builds are signed with your own key if you have `keystore.properties` and the keystore it points to. Neither is in git.
+Without them, debug builds use Android's debug key and release builds aren't signed.
 
-```properties
-storePassword=android123
-keyPassword=android123
-keyAlias=tui-launcher
-storeFile=../release.keystore
-```
-
-**For Development:**
-The included `release.keystore` uses default credentials for convenience. Release builds are automatically signed when you run:
+Make a key (this asks for a password), then copy `keystore.properties.example` to `keystore.properties` and put the
+password there:
 ```bash
-./gradlew assembleRelease
+keytool -genkeypair -v -keystore release.keystore -alias tui-launcher -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-**For Production:**
-Generate a new keystore with strong credentials:
-```bash
-keytool -genkeypair -v -keystore release.keystore -alias tui-launcher \
-  -keyalg RSA -keysize 2048 -validity 10000
-```
-
-Then update `keystore.properties` with your credentials. **Never commit production keystores or credentials to version control.**
-
-**Security Notes:**
-- The `.gitignore` is configured to exclude `*.keystore` and `*.jks` files
-- Keep production keystores in a secure location outside the repository
-- For CI/CD, use encrypted secrets or secure credential storage
+`tools/change_signing_password.sh` changes the password of a key you have and updates `keystore.properties`. The key stays
+the same, so phones keep accepting updates. Keep a copy of both files somewhere safe: without them you can't update the app.
 
 ## Official links from the original project by  **[fandreuz](mailto:andreuzzi.francesco@gmail.com)**
 
@@ -216,7 +201,7 @@ Then update `keystore.properties` with your credentials. **Never commit producti
 
 ## Contributing
 **Please obeserve** this is an unofficial version of the origial project<p>
-**Pull requests** are welcome. But **before** you decide to make a major change you should contact the original creator (**[e-mail](mailto:andreuzzi.francesco@gmail.com)**) in order to check if they going to include your change in t-ui, so you don't waste your time.
+**Pull requests** are welcome. But **before** you decide to make a major change you should contact the original creator (**[e-mail](mailto:andreuzzi.francesco@gmail.com)**) in order to check if they going to include your change in T-UI, so you don't waste your time.
 
 
 ## Open source libraries

@@ -272,7 +272,7 @@ public enum Suggestions implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "If true, t-ui will simulate a click on the current first suggestion if you double-click the space bar";
+            return "If true, termwerk will simulate a click on the current first suggestion if you double-click the space bar";
         }
     },
     noinput_suggestions_order {

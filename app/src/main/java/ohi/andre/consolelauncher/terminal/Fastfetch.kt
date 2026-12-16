@@ -1,12 +1,9 @@
 package ohi.andre.consolelauncher.terminal
 
-import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Paint
 import android.os.Build
-import android.os.Environment
-import android.os.StatFs
 import android.os.SystemClock
 import android.util.TypedValue
 import ohi.andre.consolelauncher.BuildConfig
@@ -16,7 +13,6 @@ import ohi.andre.consolelauncher.theming.LauncherConfig
 import ohi.andre.consolelauncher.theming.ThemeEngine
 import ohi.andre.consolelauncher.tuils.Tuils
 import java.util.Locale
-import kotlin.math.roundToInt
 
 /** What the phone is, next to a logo, like the program of the same name. Coloured with escape codes, so it follows the theme. */
 object Fastfetch {
@@ -55,9 +51,8 @@ object Fastfetch {
             add(TITLE_STYLE + name + RESET)
             add("-".repeat(name.length))
             for ((key, value) in facts) add("$KEY_STYLE$key$RESET: ${cut(value, room - key.length - 2)}")
-            add("")
-            val swatch = if (room >= 24) 3 else 2
-            for (first in listOf(40, 100)) add((0 until 8).joinToString("") { "\u001B[${first + it}m" + " ".repeat(swatch) } + RESET)
+            val swatch = " ".repeat(if (room >= 24) 3 else 2)
+            add((40..47).joinToString("") { "\u001B[${it}m$swatch" } + RESET)
         }
         if (!withLogo) return info.joinToString("\n")
         return (0 until maxOf(LOGO.size, info.size)).joinToString("\n") { i ->
@@ -73,7 +68,7 @@ object Fastfetch {
         return listOf(XMLPrefsManager.get(Ui.username).orEmpty(), device).filter { it.isNotBlank() }.joinToString("@")
     }
 
-    /** Few enough to fit above an open keyboard. Whatever the phone won't tell is left out. */
+    /** Few enough to fit above an open keyboard, and not what the status line has. Whatever the phone won't tell is left out. */
     private fun facts(context: Context): List<Pair<String, String>> = listOf<Pair<String, () -> String?>>(
         "OS" to { "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})" },
         "Host" to { host(Build.MANUFACTURER, Build.MODEL) },
@@ -87,11 +82,6 @@ object Fastfetch {
         },
         "Font" to { ThemeEngine.currentFont },
         "CPU" to { "${Build.SOC_MODEL.takeUnless { it == Build.UNKNOWN } ?: Build.HARDWARE} (${Runtime.getRuntime().availableProcessors()})" },
-        "Memory" to {
-            val m = ActivityManager.MemoryInfo().also(context.getSystemService(ActivityManager::class.java)::getMemoryInfo)
-            usage(m.totalMem - m.availMem, m.totalMem)
-        },
-        "Disk" to { StatFs(Environment.getDataDirectory().path).let { usage(it.totalBytes - it.availableBytes, it.totalBytes) } },
     ).mapNotNull { (key, value) -> runCatching(value).getOrNull()?.takeIf { it.isNotBlank() }?.let { key to it } }
 
     /** "Fairphone FP5", but not "Google Google Pixel". */
@@ -103,11 +93,6 @@ object Fastfetch {
         val days = minutes / 1440
         val hours = minutes / 60 % 24
         return listOfNotNull(days.takeIf { it > 0 }?.let { "${it}d" }, hours.takeIf { days > 0 || it > 0 }?.let { "${it}h" }, "${minutes % 60}m").joinToString(" ")
-    }
-
-    internal fun usage(used: Long, total: Long): String {
-        fun gib(bytes: Long) = (bytes / (1L shl 30).toDouble()).let { if (it < 100) String.format(Locale.ROOT, "%.1f", it) else it.roundToInt().toString() }
-        return "${gib(used)} / ${gib(total)} GiB"
     }
 
     /** How many characters fit on a line of output. */

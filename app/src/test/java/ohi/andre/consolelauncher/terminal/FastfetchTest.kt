@@ -24,7 +24,6 @@ class FastfetchTest {
         assertEquals("5m", Fastfetch.uptime(5 * 60_000L))
         assertEquals("2h 0m", Fastfetch.uptime(120 * 60_000L))
         assertEquals("3d 0h 1m", Fastfetch.uptime((3 * 1440 + 1) * 60_000L))
-        assertEquals("1.5 / 225 GiB", Fastfetch.usage(3L shl 29, 225L shl 30))
         assertEquals("Fairphone FP5", Fastfetch.host("Fairphone", "FP5"))
         assertEquals("Google Pixel", Fastfetch.host("google", "Google Pixel"))
     }

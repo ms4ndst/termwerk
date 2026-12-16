@@ -36,3 +36,12 @@ app/app.iml
 *.jks
 
 *.md
+
+# Needed to build from a fresh clone
+!gradle.properties
+!gradle/wrapper/gradle-wrapper.properties
+!gradle/wrapper/gradle-wrapper.jar
+
+.build/
+.kotlin/
+*.bak

@@ -1,77 +1,48 @@
 package ohi.andre.consolelauncher.commands;
 
-import android.content.Context;
 import android.os.Build;
 
-import java.io.IOException;
-import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Iterator;
 import java.util.List;
 
 import ohi.andre.consolelauncher.commands.main.specific.APICommand;
-import ohi.andre.consolelauncher.tuils.Tuils;
 
+/** The commands available in one place (the launcher or the text editor), from {@link CommandRegistry}. */
 public class CommandGroup {
 
-    private String packageName;
-    private CommandAbstraction[] commands;
-    private String[] commandNames;
+    private final CommandAbstraction[] commands;
+    private final String[] commandNames;
 
-    public CommandGroup(Context c, String packageName) {
-        this.packageName = packageName;
+    public CommandGroup(List<CommandAbstraction> all) {
+        this(all, Build.VERSION.SDK_INT);
+    }
 
-        List<String> cmds;
-        try {
-            cmds = Tuils.getClassesInPackage(packageName, c);
-        } catch (IOException e) {
-            return;
+    CommandGroup(List<CommandAbstraction> all, int api) {
+        List<CommandAbstraction> usable = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        for (CommandAbstraction c : all) {
+            if (c instanceof APICommand && !((APICommand) c).willWorkOn(api)) continue;
+            usable.add(c);
+            names.add(nameOf(c));
         }
 
-        List<CommandAbstraction> cmdAbs = new ArrayList<>();
-        Iterator<String> iterator = cmds.iterator();
-        while (iterator.hasNext()) {
-            String s = iterator.next();
-            CommandAbstraction ca = buildCommand(s);
-            if(ca != null && ( !(ca instanceof APICommand) || ((APICommand) ca).willWorkOn(Build.VERSION.SDK_INT))) {
-                cmdAbs.add(ca);
-            } else {
-                iterator.remove();
-            }
-        }
+        Collections.sort(names);
+        commandNames = names.toArray(new String[0]);
 
-        Collections.sort(cmds);
-        commandNames = new String[cmds.size()];
-        cmds.toArray(commandNames);
+        Collections.sort(usable, (o1, o2) -> o2.priority() - o1.priority());
+        commands = usable.toArray(new CommandAbstraction[0]);
+    }
 
-        Collections.sort(cmdAbs, (o1, o2) -> o2.priority() - o1.priority());
-        commands = new CommandAbstraction[cmdAbs.size()];
-        cmdAbs.toArray(commands);
+    private static String nameOf(CommandAbstraction c) {
+        return c.getClass().getSimpleName();
     }
 
     public CommandAbstraction getCommandByName(String name) {
-        for(CommandAbstraction c : commands) {
-            if(c.getClass().getSimpleName().equals(name)) {
-                return c;
-            }
+        for (CommandAbstraction c : commands) {
+            if (nameOf(c).equals(name)) return c;
         }
-
         return null;
-    }
-
-    private CommandAbstraction buildCommand(String name) {
-        String fullCmdName = packageName + Tuils.DOT + name;
-        try {
-            Class<CommandAbstraction> clazz = (Class<CommandAbstraction>) Class.forName(fullCmdName);
-            if(CommandAbstraction.class.isAssignableFrom(clazz)) {
-                Constructor<CommandAbstraction> constructor = clazz.getConstructor();
-                return constructor.newInstance();
-            }
-            return null;
-        } catch (Exception e) {
-            return null;
-        }
     }
 
     public CommandAbstraction[] getCommands() {
@@ -81,5 +52,4 @@ public class CommandGroup {
     public String[] getCommandNames() {
         return commandNames;
     }
-
 }

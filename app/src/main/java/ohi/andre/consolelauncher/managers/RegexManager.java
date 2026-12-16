@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.managers;
 
+import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.content.Context;
 import android.graphics.Color;
 import android.text.SpannableString;
@@ -48,7 +49,7 @@ public class RegexManager {
                 try {
                     File root = Tuils.getFolder();
                     if(root == null) {
-                        Tuils.sendOutput(Color.RED, context, R.string.tuinotfound_rss);
+                        Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.tuinotfound_rss);
                         return;
                     }
 

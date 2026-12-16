@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
 
 import ohi.andre.consolelauncher.commands.Command;
 import ohi.andre.consolelauncher.commands.CommandGroup;
+import ohi.andre.consolelauncher.commands.CommandRegistry;
 import ohi.andre.consolelauncher.commands.CommandTuils;
 import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.raw.location;
@@ -101,7 +102,6 @@ public class MainManager {
         this.redirectionListener = redirectionListener;
     }
 
-    private final String COMMANDS_PKG = "ohi.andre.consolelauncher.commands.main.raw";
 
     private CmdTrigger[] triggers = new CmdTrigger[] {
             new GroupTrigger(),
@@ -149,7 +149,7 @@ public class MainManager {
 
         multipleCmdSeparator = XMLPrefsManager.get(Behavior.multiple_cmd_separator);
 
-        CommandGroup group = new CommandGroup(mContext, COMMANDS_PKG);
+        CommandGroup group = new CommandGroup(CommandRegistry.main());
 
         try {
             contactManager = new ContactManager(mContext);

@@ -1,11 +1,11 @@
 [versions]
 # Plugin versions
-agp = "8.7.0"
-kotlin = "2.0.21"
+agp = "9.5.1"
+kotlin = "2.4.21"
 
 # SDK versions
-compileSdk = "35"
-minSdk = "21"
+compileSdk = "37"
+minSdk = "31"
 targetSdk = "35"
 
 # AndroidX versions (latest stable as of Nov 2025)
@@ -21,6 +21,9 @@ jsoup = "1.18.1"
 
 # Utilities
 comparestring = "1.0.9"
+
+serialization = "1.12.0"
+junit = "4.13.2"
 
 [libraries]
 # AndroidX
@@ -44,7 +47,9 @@ jsonsmart = { group = "net.minidev", name = "json-smart", version.ref = "jsonsma
 # String comparison utilities
 comparestring = { group = "it.andreuzzi", name = "CompareString2", version.ref = "comparestring" }
 
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
-kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

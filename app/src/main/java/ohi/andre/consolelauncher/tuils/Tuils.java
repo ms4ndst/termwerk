@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.tuils;
 
+import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.annotation.TargetApi;
 import android.app.ActivityManager;
 import android.app.ActivityManager.MemoryInfo;
@@ -16,7 +17,6 @@ import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Matrix;
-import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
@@ -67,7 +67,6 @@ import java.io.RandomAccessFile;
 import java.io.Reader;
 import java.io.StringWriter;
 import java.lang.reflect.Array;
-import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.HttpURLConnection;
@@ -90,7 +89,6 @@ import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
 
-import dalvik.system.DexFile;
 import ohi.andre.consolelauncher.BuildConfig;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.commands.main.MainPack;
@@ -159,6 +157,9 @@ public class Tuils {
             } catch (Exception e) {
                 return null;
             }
+
+            globalTypeface = ThemeEngine.typeface(context);
+            if(globalTypeface != null) return globalTypeface;
 
             boolean systemFont = XMLPrefsManager.getBoolean(Ui.system_font);
             if(systemFont) globalTypeface = Typeface.DEFAULT;
@@ -970,20 +971,6 @@ public class Tuils {
         }
     }
 
-    public static List<String> getClassesInPackage(String packageName, Context c) throws IOException {
-        List<String> classes = new ArrayList<>();
-        String packageCodePath = c.getPackageCodePath();
-        DexFile df = new DexFile(packageCodePath);
-        for (Enumeration<String> iter = df.entries(); iter.hasMoreElements(); ) {
-            String className = iter.nextElement();
-            if (className.contains(packageName) && !className.contains("$")) {
-                classes.add(className.substring(className.lastIndexOf(".") + 1, className.length()));
-            }
-        }
-
-        return classes;
-    }
-
     public static int scale(int[] from, int[] to, int n) {
         return (to[1] - to[0])*(n - from[0])/(from[1] - from[0]) + to[0];
     }
@@ -1639,23 +1626,12 @@ public class Tuils {
     }
 
     public static void setCursorDrawableColor(EditText editText, int color) {
-        try {
-            Field fCursorDrawableRes = TextView.class.getDeclaredField("mCursorDrawableRes");
-            fCursorDrawableRes.setAccessible(true);
-            int mCursorDrawableRes = fCursorDrawableRes.getInt(editText);
-            Field fEditor = TextView.class.getDeclaredField("mEditor");
-            fEditor.setAccessible(true);
-            Object editor = fEditor.get(editText);
-            Class<?> clazz = editor.getClass();
-            Field fCursorDrawable = clazz.getDeclaredField("mCursorDrawable");
-            fCursorDrawable.setAccessible(true);
-            Drawable[] drawables = new Drawable[2];
-            drawables[0] = editText.getContext().getResources().getDrawable(mCursorDrawableRes);
-            drawables[1] = editText.getContext().getResources().getDrawable(mCursorDrawableRes);
-            drawables[0].setColorFilter(color, PorterDuff.Mode.SRC_IN);
-            drawables[1].setColorFilter(color, PorterDuff.Mode.SRC_IN);
-            fCursorDrawable.set(editor, drawables);
-        } catch (Throwable ignored) {}
+        Drawable cursor = editText.getTextCursorDrawable();
+        if(cursor == null) return;
+
+        cursor = cursor.mutate();
+        cursor.setTint(color);
+        editText.setTextCursorDrawable(cursor);
     }
 
     public static int nOfBytes(File file) {
@@ -1717,7 +1693,7 @@ public class Tuils {
 
     public static void sendXMLParseError(Context context, String PATH, SAXParseException e) {
         Tuils.sendOutput(
-                Color.RED,
+                ThemeEngine.errorColor(),
                 context, context.getString(R.string.output_xmlproblem1) + Tuils.SPACE + PATH + context.getString(R.string.output_xmlproblem2) + Tuils.NEWLINE + context.getString(R.string.output_errorlabel) +
                 "File: " + e.getSystemId() + Tuils.NEWLINE +
                 "Message" + e.getMessage() + Tuils.NEWLINE +
@@ -1726,6 +1702,6 @@ public class Tuils {
     }
 
     public static void sendXMLParseError(Context context, String PATH) {
-        Tuils.sendOutput(Color.RED, context, context.getString(R.string.output_xmlproblem1) + Tuils.SPACE + PATH + context.getString(R.string.output_xmlproblem2));
+        Tuils.sendOutput(ThemeEngine.errorColor(), context, context.getString(R.string.output_xmlproblem1) + Tuils.SPACE + PATH + context.getString(R.string.output_xmlproblem2));
     }
 }

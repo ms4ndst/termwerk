@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.managers.suggestions;
 
+import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
@@ -162,7 +163,7 @@ public class SuggestionsManager {
             int type = Integer.parseInt(m.group(1));
 
             if(type >= indexes.length) {
-                Tuils.sendOutput(Color.RED, pack.context, "Invalid suggestion type: " + type);
+                Tuils.sendOutput(ThemeEngine.errorColor(), pack.context, "Invalid suggestion type: " + type);
 
                 indexes = null;
                 counts = null;
@@ -190,7 +191,7 @@ public class SuggestionsManager {
             int type = Integer.parseInt(m.group(1));
 
             if(type >= noInputIndexes.length) {
-                Tuils.sendOutput(Color.RED, pack.context, "Invalid suggestion type: " + type);
+                Tuils.sendOutput(ThemeEngine.errorColor(), pack.context, "Invalid suggestion type: " + type);
 
                 noInputIndexes = null;
                 noInputCounts = null;

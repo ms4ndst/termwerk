@@ -30,6 +30,7 @@ import java.io.FileReader;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.commands.Command;
 import ohi.andre.consolelauncher.commands.CommandGroup;
+import ohi.andre.consolelauncher.commands.CommandRegistry;
 import ohi.andre.consolelauncher.commands.CommandTuils;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Theme;
@@ -76,7 +77,7 @@ public class TuixtActivity extends Activity {
 
         final File file = new File(path);
 
-        CommandGroup group = new CommandGroup(this, "ohi.andre.consolelauncher.commands.tuixt.raw");
+        CommandGroup group = new CommandGroup(CommandRegistry.tuixt());
 
         try {
             XMLPrefsManager.loadCommons(this);

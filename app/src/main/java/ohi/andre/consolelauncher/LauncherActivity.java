@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher;
 
+import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.Manifest;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -323,7 +324,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable {
                     intent.putExtra(PrivateIOReceiver.TEXT, getString(R.string.output_notification_error) + Tuils.SPACE + er.toString());
                 }
             } else {
-                Tuils.sendOutput(Color.RED, this, R.string.notification_low_api);
+                Tuils.sendOutput(ThemeEngine.errorColor(), this, R.string.notification_low_api);
             }
         }
 
@@ -356,8 +357,14 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable {
 //            mainView.setSystemUiVisibility(0);
 //        }
 
-        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !XMLPrefsManager.getBoolean(Ui.ignore_bar_color) && !XMLPrefsManager.getBoolean(Ui.statusbar_light_icons)) {
-            mainView.setSystemUiVisibility(mainView.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        if(!XMLPrefsManager.getBoolean(Ui.ignore_bar_color)) {
+//            a palette knows whether it's dark; with theme.xml's colours it's a setting
+            boolean lightIcons = ThemeEngine.isActive() ? ThemeEngine.isDark() : XMLPrefsManager.getBoolean(Ui.statusbar_light_icons);
+            if(!lightIcons) {
+                int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                if(ThemeEngine.isActive()) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                mainView.setSystemUiVisibility(mainView.getSystemUiVisibility() | flags);
+            }
         }
 
         ui = new UIManager(this, mainView, main.getMainPack(), canApplyTheme, main.executer());
@@ -370,12 +377,38 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable {
 
         if(fullscreen) Assist.assistActivity(this);
 
+        for(String error : ThemeEngine.errors()) out.onOutput(ThemeEngine.errorColor(), error);
+        themeWatch = ThemeEngine.watch(this, () -> {
+            if(started) reload();
+            else themeChanged = true;
+        }, error -> {
+            out.onOutput(ThemeEngine.errorColor(), error);
+            return kotlin.Unit.INSTANCE;
+        });
+
         System.gc();
+    }
+
+//    edits to config.json, palettes/ and fonts/ show up right away, or on return if another app is in front
+    private AutoCloseable themeWatch;
+    private boolean started, themeChanged;
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        started = false;
     }
 
     @Override
     protected void onStart() {
         super.onStart();
+
+        started = true;
+        if(themeChanged) {
+            themeChanged = false;
+            reload();
+            return;
+        }
 
         if (ui != null) ui.onStart(openKeyboardOnStart);
     }
@@ -400,6 +433,12 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable {
     private boolean disposed = false;
     private void dispose() {
         if(disposed) return;
+
+        try {
+            if(themeWatch != null) themeWatch.close();
+        } catch (Exception e) {
+            Tuils.log(e);
+        }
 
         try {
             LocalBroadcastManager.getInstance(this.getApplicationContext()).unregisterReceiver(privateIOReceiver);

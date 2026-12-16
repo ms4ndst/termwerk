@@ -6,7 +6,6 @@ import android.net.ConnectivityManager;
 import android.net.wifi.WifiManager;
 
 import java.io.File;
-import java.lang.reflect.Method;
 
 import ohi.andre.consolelauncher.commands.CommandGroup;
 import ohi.andre.consolelauncher.commands.CommandsPreferences;
@@ -39,10 +38,7 @@ public class MainPack extends ExecutePack {
     //	internet
     public WifiManager wifi;
 
-    //	3g/data
-    public Method setMobileDataEnabledMethod;
     public ConnectivityManager connectivityMgr;
-    public Object connectMgr;
 
     //	contacts
     public ContactManager contacts;
@@ -67,6 +63,13 @@ public class MainPack extends ExecutePack {
     public OkHttpClient client;
 
     public int commandColor = TerminalManager.NO_COLOR;
+
+    /** Just the parser's view of the world, for tests. */
+    public MainPack(File currentDirectory, CommandGroup commandGroup) {
+        super(commandGroup);
+        this.currentDirectory = currentDirectory;
+        this.cmdPrefs = new CommandsPreferences();
+    }
 
     public MainPack(Context context, CommandGroup commandGroup, AliasManager alMgr, AppsManager appmgr, MusicManager2 p,
                     ContactManager c, Redirectator redirectator, RssManager rssManager, OkHttpClient client) {

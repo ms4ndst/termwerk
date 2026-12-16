@@ -8,11 +8,36 @@
 
 ## Compatibility
 
-✅ **Android 14+ (API 35) Compatible**
-- Updated to Gradle 8.10.2, AGP 8.7.0, Kotlin 2.0.21
+✅ **Needs Android 12 (API 31) or newer**
+- Built with Gradle 9.9, AGP 9.5, Kotlin 2.4
 - Full AndroidX migration
 - Scoped storage support
 - Modern security and permission handling
+
+## Themes
+
+Twenty-one themes with their own monospace fonts, most with a dark and a light version, shared with
+[scrollwerk](https://github.com/ms4ndst/scrollwerk). Type:
+
+| Command | What it does |
+|---|---|
+| `theme list`, `theme set gruvbox` | list the themes, use one by name or number |
+| `theme mode dark\|light\|system` | the theme's dark or light version |
+| `theme set wallpaper` | colours from your wallpaper (Material You) |
+| `theme set custom` | the colours in `theme.xml`, as before there were themes |
+| `theme wallpaper now\|on\|off` | a matching wallpaper; `theme lockscreen` does the same for the lock screen |
+| `theme old`, `theme info` | go back one theme; what's in use and any mistakes in your files |
+| `font list`, `font set fira code` | use another font; `font set theme` goes back to the theme's own |
+
+`config set input_color #ff00ff` changes one colour on top of the theme; `config reset input_color` undoes it.
+
+Everything is saved in `config.json`, in `Android/data/ohi.andre.consolelauncher/files/t-ui/`. Edits to it show up right
+away. If it has a mistake, the last good theme stays and the mistake is shown in the terminal.
+
+**Your own themes** go in `palettes/` next to it: Noctalia colour schemes (the files scrollwerk uses), base16 / base24
+(`.yaml` or `.json`) or Windows Terminal schemes. **Your own fonts** (`.ttf`, `.otf`) go in `fonts/`.
+
+The bundled fonts are built by `tools/gen_fonts.py`; their licenses are in `app/src/main/assets/licenses/fonts`.
 
 ## Recent Updates (January 2026)
 
@@ -67,15 +92,14 @@
   - Update control via `weather_auto_update` boolean setting
 
 ### Build System
-- Custom build directory (`.build`) to avoid OneDrive sync conflicts
 - Updated ProGuard rules for R8 compatibility with explicit constructor patterns
 
 ## Build Instructions
 
 ### Prerequisites
 - **JDK 17** or higher
-- **Android SDK** with Android 15 (API 35)
-- **Gradle 8.10.2** (included via wrapper)
+- **Android SDK** with API 37
+- **Gradle 9.9** (included via wrapper)
 
 ### Building from Source
 

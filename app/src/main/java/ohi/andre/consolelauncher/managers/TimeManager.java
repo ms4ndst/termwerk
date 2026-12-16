@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.managers;
 
+import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.content.Context;
 import android.graphics.Color;
 import android.text.SpannableString;
@@ -61,7 +62,7 @@ public class TimeManager {
 
                 dateFormatList[c] = new SimpleMutableEntry<>(color, new SimpleDateFormat(formats[c]));
             } catch (Exception e) {
-                Tuils.sendOutput(Color.RED, context,"Invalid time format: " + formats[c]);
+                Tuils.sendOutput(ThemeEngine.errorColor(), context,"Invalid time format: " + formats[c]);
                 dateFormatList[c] = dateFormatList[0];
             }
         }

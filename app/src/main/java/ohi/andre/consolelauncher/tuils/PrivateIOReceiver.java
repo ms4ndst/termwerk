@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.tuils;
 
+import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -105,17 +106,17 @@ public class PrivateIOReceiver extends BroadcastReceiver {
                 int id = intent.getIntExtra(ID, 0);
 
                 if(b == null) {
-                    Tuils.sendOutput(Color.RED, context, "The bundle is null");
+                    Tuils.sendOutput(ThemeEngine.errorColor(), context, "The bundle is null");
                     return;
                 }
 
                 if(ps == null || ps.length == 0) {
-                    Tuils.sendOutput(Color.RED, context, "No remote inputs");
+                    Tuils.sendOutput(ThemeEngine.errorColor(), context, "No remote inputs");
                     return;
                 }
 
                 if(pi == null) {
-                    Tuils.sendOutput(Color.RED, context, "The pending intent couldn\'t be found");
+                    Tuils.sendOutput(ThemeEngine.errorColor(), context, "The pending intent couldn\'t be found");
                     return;
                 }
 
@@ -135,7 +136,7 @@ public class PrivateIOReceiver extends BroadcastReceiver {
                 try {
                     pi.send(context.getApplicationContext(), id, localIntent);
                 } catch (PendingIntent.CanceledException e) {
-                    Tuils.sendOutput(Color.RED, context, e.toString());
+                    Tuils.sendOutput(ThemeEngine.errorColor(), context, e.toString());
                     Tuils.log(e);
                 }
             }

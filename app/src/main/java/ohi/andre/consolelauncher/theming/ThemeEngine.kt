@@ -1,0 +1,243 @@
+package ohi.andre.consolelauncher.theming
+
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Typeface
+import android.os.FileObserver
+import android.os.Handler
+import android.os.Looper
+import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave
+import java.io.File
+
+/**
+ * The current theme: which palette, its colours, and its font. Colour options read through XMLPrefsManager get their
+ * value from here, so every part of the app follows the palette. With the palette "custom" this steps aside and
+ * theme.xml decides, as it did before there were palettes.
+ */
+object ThemeEngine {
+    private const val CONFIG_FILE = "config.json"
+    private const val PALETTES_DIR = "palettes"
+    private const val FONTS_DIR = "fonts"
+    private const val RED = 0xFFFF0000.toInt()
+
+    /** One loaded theme. [colors] and [palette] are null for "custom". */
+    private class State(
+        val config: LauncherConfig,
+        val palettes: List<NamedPalette>,
+        val fonts: List<FontOption>,
+        val palette: String?,
+        val colors: TerminalColors?,
+        val font: FontOption?,
+        val systemFont: Boolean,
+        val errors: List<String>,
+    ) {
+        /** What's on screen; if two states agree on this, there's nothing to redraw. */
+        val look get() = listOf(palette, colors, font, systemFont, config.theme.colors)
+    }
+
+    @Volatile private var state: State? = null
+    private var folder: File? = null
+
+    /**
+     * Reads config.json, palettes/ and fonts/ in [folder]. [firstRun]: there are no settings yet, so start with a
+     * palette; otherwise someone is updating, and keeps the colours they have until they pick one.
+     */
+    @JvmStatic
+    @Synchronized
+    fun load(context: Context, folder: File, firstRun: Boolean) {
+        this.folder = folder
+        val defaults = LauncherConfig(LauncherConfig.Theme(palette = if (firstRun) LauncherConfig.DEFAULT_PALETTE else LauncherConfig.CUSTOM))
+        val loaded = ConfigStore(File(folder, CONFIG_FILE)).load(state?.config, defaults)
+        state = resolve(context, folder, loaded.config, listOfNotNull(loaded.error))
+    }
+
+    private fun resolve(context: Context, folder: File, config: LauncherConfig, configErrors: List<String>): State {
+        val errors = configErrors.toMutableList()
+        val (userPalettes, paletteErrors) = PaletteImport.loadFolder(File(folder, PALETTES_DIR).apply { mkdirs() })
+        errors += paletteErrors
+        // Fonts used to go straight into the folder; still look there.
+        val userFonts = TerminalFonts.loadFolder(File(folder, FONTS_DIR).apply { mkdirs() }) + TerminalFonts.loadFolder(folder)
+
+        val palettes = merge(BuiltInPalettes.all, userPalettes) { it.name }
+        val fonts = merge(TerminalFonts.bundled, userFonts) { it.label }
+        val theme = config.theme
+        fun font(name: String?) = fonts.firstOrNull { it.label.equals(name?.trim(), ignoreCase = true) }
+
+        val dark = when (theme.mode) {
+            LauncherConfig.Mode.Dark -> true
+            LauncherConfig.Mode.Light -> false
+            LauncherConfig.Mode.System ->
+                context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        }
+        val custom = theme.palette.equals(LauncherConfig.CUSTOM, ignoreCase = true)
+        val wallpaper = theme.palette.equals(LauncherConfig.WALLPAPER, ignoreCase = true)
+        val palette = if (custom || wallpaper) null else find(palettes, theme.palette) ?: run {
+            errors += "$CONFIG_FILE: there's no theme called \"${theme.palette}\""
+            find(palettes, LauncherConfig.DEFAULT_PALETTE)!!
+        }
+        theme.colors.forEach { (name, value) -> if (Argb.parse(value) == null) errors += "$CONFIG_FILE: $name: \"$value\" isn't a colour" }
+
+        val systemFont = theme.font.equals(LauncherConfig.FONT_SYSTEM, ignoreCase = true)
+        val themeFont = if (custom) null else font(palette?.font) ?: font(TerminalFonts.DEFAULT)
+        val font = when {
+            systemFont -> null
+            theme.font.equals(LauncherConfig.FONT_THEME, ignoreCase = true) -> themeFont
+            else -> font(theme.font) ?: themeFont.also { errors += "$CONFIG_FILE: there's no font called \"${theme.font}\"" }
+        }
+        return State(
+            config, palettes, fonts,
+            palette = if (wallpaper) LauncherConfig.WALLPAPER else palette?.name,
+            colors = if (wallpaper) fromWallpaper(context, dark) else palette?.colors(dark),
+            font, systemFont, errors,
+        )
+    }
+
+    private fun <T> merge(bundled: List<T>, user: List<T>, name: (T) -> String): List<T> =
+        (bundled.filter { b -> user.none { name(it).equals(name(b), ignoreCase = true) } } + user).sortedBy { name(it).lowercase() }
+
+    private fun find(palettes: List<NamedPalette>, name: String): NamedPalette? {
+        val wanted = simplify(name)
+        return palettes.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) } ?: palettes.firstOrNull { simplify(it.name) == wanted }
+    }
+
+    /** So "rose pine", "tokyo night" and "synthwave 84" work without the accent, dash and apostrophe. */
+    internal fun simplify(name: String): String = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD)
+        .filter { it.isLetterOrDigit() }.lowercase()
+
+    /** Android's Material You colours. */
+    private fun fromWallpaper(context: Context, dark: Boolean): TerminalColors {
+        fun c(id: Int) = context.getColor(id)
+        return if (dark) TerminalColors.of(
+            background = c(android.R.color.system_neutral1_900), foreground = c(android.R.color.system_neutral1_100),
+            surface = c(android.R.color.system_neutral1_800), muted = c(android.R.color.system_neutral2_300),
+            outline = c(android.R.color.system_neutral2_700), primary = c(android.R.color.system_accent1_200),
+            secondary = c(android.R.color.system_accent2_200), tertiary = c(android.R.color.system_accent3_200), error = Argb.opaque("F2B8B5"),
+        ) else TerminalColors.of(
+            background = c(android.R.color.system_neutral1_50), foreground = c(android.R.color.system_neutral1_900),
+            surface = c(android.R.color.system_neutral2_100), muted = c(android.R.color.system_neutral2_600),
+            outline = c(android.R.color.system_neutral2_300), primary = c(android.R.color.system_accent1_600),
+            secondary = c(android.R.color.system_accent2_600), tertiary = c(android.R.color.system_accent3_600), error = Argb.opaque("B3261E"),
+        )
+    }
+
+    // ------------------------------------------------------------ for the rest of the app
+
+    /** False while theme.xml decides the colours. */
+    @JvmStatic val isActive: Boolean @JvmName("isActive") get() = state?.colors != null
+    @JvmStatic val isDark: Boolean @JvmName("isDark") get() = state?.colors?.isDark ?: true
+
+    @JvmStatic fun errorColor(): Int = state?.colors?.let { it.text(it.error) } ?: RED
+
+    /** The theme's value for a colour option, or null if theme.xml or suggestions.xml decides. */
+    @JvmStatic
+    fun valueOf(option: XMLPrefsSave): String? {
+        val s = state ?: return null
+        val colors = s.colors ?: return null
+        if (!OptionColors.covers(option)) return null
+        val color = s.config.theme.colors[option.label()]?.let(Argb::parse) ?: OptionColors.of(option, colors)
+        return color?.let(Argb::hex)
+    }
+
+    /**
+     * `config set input_color …` while a palette is on: keeps the colour in config.json, on top of the palette.
+     * Setting the option's default (or nothing) goes back to the palette's. False if the XML file should have it.
+     */
+    @JvmStatic
+    fun write(context: Context?, option: XMLPrefsSave, value: String): Boolean {
+        if (!isActive || !OptionColors.covers(option)) return false
+        val keep = value != option.defaultValue() && Argb.parse(value) != null
+        return update(context) { if (keep) it.copy(colors = it.colors + (option.label() to value)) else it.copy(colors = it.colors - option.label()) }
+    }
+
+    /** The theme's font, or null for the font settings that came before themes. */
+    @JvmStatic
+    fun typeface(context: Context): Typeface? {
+        val s = state ?: return null
+        return if (s.systemFont) Typeface.MONOSPACE else s.font?.typeface(context)
+    }
+
+    @JvmStatic val errors: List<String> @JvmName("errors") get() = state?.errors.orEmpty()
+
+    // ------------------------------------------------------------ for the theme and font commands
+
+    val theme: LauncherConfig.Theme get() = state?.config?.theme ?: LauncherConfig.Theme()
+    val paletteNames: List<String> get() = state?.palettes.orEmpty().map { it.name } + LauncherConfig.WALLPAPER
+    val fontNames: List<String> get() = state?.fonts.orEmpty().map { it.label }
+    val currentFont: String? get() = state?.let { if (it.systemFont) LauncherConfig.FONT_SYSTEM else it.font?.label }
+    val currentPalette: String get() = state?.palette ?: LauncherConfig.CUSTOM
+    val colors: TerminalColors? get() = state?.colors
+
+    /** A theme by name or by its number in `theme list`; null if there's none. */
+    fun paletteNamed(text: String): String? = pick(text, paletteNames) ?: text.trim().lowercase().takeIf { it == LauncherConfig.CUSTOM }
+    fun fontNamed(text: String): String? =
+        text.trim().lowercase().takeIf { it == LauncherConfig.FONT_THEME || it == LauncherConfig.FONT_SYSTEM } ?: pick(text, fontNames)
+
+    internal fun pick(text: String, names: List<String>): String? {
+        text.trim().toIntOrNull()?.let { return names.getOrNull(it - 1) }
+        return names.firstOrNull { it.equals(text.trim(), ignoreCase = true) }
+            ?: simplify(text).takeIf { it.isNotEmpty() }?.let { wanted -> names.firstOrNull { simplify(it) == wanted } }
+    }
+
+    /** Switches palette, remembering the one before. Single-colour overrides were for the old palette, so they go. */
+    @JvmStatic
+    fun setPalette(context: Context, name: String): Boolean = update(context) {
+        if (it.palette.equals(name, ignoreCase = true)) it else it.copy(palette = name, previous = it.palette, colors = emptyMap())
+    }
+
+    /** Saves a change to config.json and applies it here; screens pick it up when they reload. */
+    @Synchronized
+    fun update(context: Context?, change: (LauncherConfig.Theme) -> LauncherConfig.Theme): Boolean {
+        val dir = folder ?: return false
+        val old = state ?: return false
+        val config = old.config.copy(theme = change(old.config.theme))
+        if (!ConfigStore(File(dir, CONFIG_FILE)).save(config, keepBroken = true)) return false
+        if (context != null) state = resolve(context, dir, config, emptyList())
+        return true
+    }
+
+    /** Sets wallpapers in the current palette's colours. Blocks; null if it worked, else why not. */
+    fun applyWallpaper(context: Context, home: Boolean, lock: Boolean): String? {
+        val s = state ?: return "no theme"
+        val colors = s.colors ?: return "pick a theme first"
+        if (s.palette == LauncherConfig.WALLPAPER) return "this theme takes its colours from the wallpaper"
+        return Wallpapers.apply(context, s.palette ?: "", colors, home, lock).exceptionOrNull()?.let { it.message ?: it.toString() }
+    }
+
+    // ------------------------------------------------------------ live reload
+
+    /**
+     * Calls [onChange] on the main thread when an edit to config.json, palettes/ or fonts/ changes how things look,
+     * and [onError] when a file can't be used. Close the result to stop.
+     */
+    @JvmStatic
+    fun watch(context: Context, onChange: Runnable, onError: (String) -> Unit): AutoCloseable {
+        val dir = folder ?: return AutoCloseable { }
+        val main = Handler(Looper.getMainLooper())
+        val check = Runnable {
+            val before = state
+            load(context, dir, firstRun = false)
+            val after = state
+            if (before?.look != after?.look) onChange.run()
+            else after?.errors.orEmpty().filter { it !in before?.errors.orEmpty() }.forEach(onError)
+        }
+        // Editors and adb write in bursts; settle first.
+        val changed = { main.removeCallbacks(check); main.postDelayed(check, 200L); Unit }
+        val observers = listOf(
+            observer(dir) { if (it == CONFIG_FILE) changed() },
+            observer(File(dir, PALETTES_DIR)) { if (PaletteImport.accepts(it)) changed() },
+            observer(File(dir, FONTS_DIR)) { if (TerminalFonts.accepts(it)) changed() },
+        )
+        observers.forEach { it.startWatching() }
+        return AutoCloseable {
+            observers.forEach { it.stopWatching() }
+            main.removeCallbacks(check)
+        }
+    }
+
+    private fun observer(dir: File, onFile: (String) -> Unit): FileObserver {
+        val mask = FileObserver.CLOSE_WRITE or FileObserver.MOVED_TO or FileObserver.MOVED_FROM or FileObserver.DELETE
+        return object : FileObserver(dir, mask) {
+            override fun onEvent(event: Int, path: String?) { path?.let(onFile) }
+        }
+    }
+}

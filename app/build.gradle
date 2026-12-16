@@ -1,11 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.parcelize)
+    alias(libs.plugins.kotlin.serialization)
 }
-
-// Move module build output outside OneDrive to avoid file lock issues
-buildDir = "${rootProject.projectDir}/.build/app"
 
 def keystorePropertiesFile = rootProject.file("keystore.properties")
 def keystoreProperties = new Properties()
@@ -13,13 +9,16 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+// The keystore itself isn't in git; without it, debug builds use Android's own debug key.
+def hasReleaseKey = keystoreProperties['storeFile'] && file(keystoreProperties['storeFile']).exists()
+
 android {
     namespace 'ohi.andre.consolelauncher'
     compileSdk = libs.versions.compileSdk.get().toInteger()
     
     signingConfigs {
         release {
-            if (keystorePropertiesFile.exists()) {
+            if (hasReleaseKey) {
                 storeFile file(keystoreProperties['storeFile'])
                 storePassword keystoreProperties['storePassword']
                 keyAlias keystoreProperties['keyAlias']
@@ -37,15 +36,15 @@ android {
     }
     buildTypes {
         debug {
-            signingConfig signingConfigs.release
+            if (hasReleaseKey) signingConfig signingConfigs.release
             minifyEnabled false
             debuggable true
         }
         release {
-            signingConfig signingConfigs.release
+            if (hasReleaseKey) signingConfig signingConfigs.release
             minifyEnabled true
             shrinkResources true
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
     buildFeatures {
@@ -55,8 +54,8 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = '17'
+    testOptions {
+        unitTests.returnDefaultValues = true
     }
     lint {
         checkReleaseBuilds false
@@ -73,4 +72,7 @@ dependencies {
     implementation libs.jsonsmart
     implementation libs.jsoup
     implementation libs.comparestring
+    implementation libs.kotlinx.serialization.json
+
+    testImplementation libs.junit
 }

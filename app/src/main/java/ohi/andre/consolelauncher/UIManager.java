@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher;
 
+import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.KeyguardManager;
@@ -854,7 +855,7 @@ public class UIManager implements OnTouchListener {
 
                         Tuils.sendOutput(context, "Logged to " + file.getAbsolutePath());
                     } catch (Exception e) {
-                        Tuils.sendOutput(Color.RED, context, e.toString());
+                        Tuils.sendOutput(ThemeEngine.errorColor(), context, e.toString());
                     }
                 } else if(action.equals(ACTION_CLEAR)) {
                     mTerminalAdapter.clear();
@@ -1251,7 +1252,7 @@ public class UIManager implements OnTouchListener {
                         @Override
                         public void onGlobalLayout() {
                             if(notesView.getLineCount() > notesMaxLines && linesBefore <= notesMaxLines) {
-                                Tuils.sendOutput(Color.RED, context, R.string.note_max_reached);
+                                Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.note_max_reached);
                             }
 
                             linesBefore = notesView.getLineCount();

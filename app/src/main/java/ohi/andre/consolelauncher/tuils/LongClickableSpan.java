@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.tuils;
 
+import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -117,7 +118,7 @@ public class LongClickableSpan extends ClickableSpan {
             try {
                 v.getContext().startActivity(i);
             } catch (Exception e) {
-                Tuils.sendOutput(Color.RED, v.getContext(), e.toString());
+                Tuils.sendOutput(ThemeEngine.errorColor(), v.getContext(), e.toString());
             }
         } else if(o instanceof NotificationService.Notification) {
             final NotificationService.Notification n = (NotificationService.Notification) o;

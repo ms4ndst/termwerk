@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.managers;
 
+import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.BroadcastReceiver;
@@ -335,7 +336,7 @@ public class NotesManager {
                 try {
                     color = Color.parseColor(idColor);
                 } catch (Exception e) {
-                    color = Color.RED;
+                    color = ThemeEngine.errorColor();
                 }
             } else {
 //                    id
@@ -344,7 +345,7 @@ public class NotesManager {
                     Class c = findClass(id);
                     color = c.color;
                 } catch (Exception e) {
-                    color = Color.RED;
+                    color = ThemeEngine.errorColor();
                 }
             }
 
@@ -435,7 +436,7 @@ public class NotesManager {
         if(!file.exists()) resetFile(file, NAME);
 
         String output = XMLPrefsManager.removeNode(file, new String[] {LOCK}, new String[] {String.valueOf(false)}, true, true);
-        if(output != null && output.length() > 0) Tuils.sendOutput(Color.RED, context, output);
+        if(output != null && output.length() > 0) Tuils.sendOutput(ThemeEngine.errorColor(), context, output);
 
         invalidateNotes();
     }
@@ -509,7 +510,7 @@ public class NotesManager {
                     try {
                         color = Color.parseColor(idColor);
                     } catch (Exception e) {
-                        color = Color.RED;
+                        color = ThemeEngine.errorColor();
                     }
                 } else {
 //                    id
@@ -518,7 +519,7 @@ public class NotesManager {
                         Class cl = findClass(id);
                         color = cl.color;
                     } catch (Exception e) {
-                        color = Color.RED;
+                        color = ThemeEngine.errorColor();
                     }
                 }
 

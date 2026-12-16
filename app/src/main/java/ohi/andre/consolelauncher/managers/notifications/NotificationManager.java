@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.managers.notifications;
 
+import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.annotation.TargetApi;
 import android.content.Context;
 import android.graphics.Color;
@@ -93,7 +94,7 @@ public class NotificationManager implements XMLPrefsElement {
         try {
             File r = Tuils.getFolder();
             if(r == null) {
-                Tuils.sendOutput(Color.RED, context, R.string.tuinotfound_notifications);
+                Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.tuinotfound_notifications);
                 return;
             }
 

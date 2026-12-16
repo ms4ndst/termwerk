@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.managers;
 
+import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -199,10 +200,10 @@ public class AliasManager {
                 value = value.trim();
 
                 if(name.equalsIgnoreCase(value)) {
-                    Tuils.sendOutput(Color.RED, context,
+                    Tuils.sendOutput(ThemeEngine.errorColor(), context,
                             context.getString(R.string.output_notaddingalias1) + Tuils.SPACE + name + Tuils.SPACE + context.getString(R.string.output_notaddingalias2));
                 } else if(value.startsWith(name + Tuils.SPACE)) {
-                    Tuils.sendOutput(Color.RED, context,
+                    Tuils.sendOutput(ThemeEngine.errorColor(), context,
                             context.getString(R.string.output_notaddingalias1) + Tuils.SPACE + name + Tuils.SPACE + context.getString(R.string.output_notaddingalias3));
                 } else {
                     aliases.add(new Alias(name, value, parameterPattern));

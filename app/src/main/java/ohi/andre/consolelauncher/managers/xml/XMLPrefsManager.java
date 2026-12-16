@@ -36,6 +36,7 @@ import ohi.andre.consolelauncher.managers.xml.options.Suggestions;
 import ohi.andre.consolelauncher.managers.xml.options.Theme;
 import ohi.andre.consolelauncher.managers.xml.options.Toolbar;
 import ohi.andre.consolelauncher.managers.xml.options.Ui;
+import ohi.andre.consolelauncher.theming.ThemeEngine;
 import ohi.andre.consolelauncher.tuils.Tuils;
 
 public class XMLPrefsManager {
@@ -109,6 +110,8 @@ public class XMLPrefsManager {
 
         @Override
         public void write(XMLPrefsSave save, String value) {
+            if(ThemeEngine.write(appContext, save, value)) return;
+
             set(new File(Tuils.getFolder(), path), save.label(), new String[] {VALUE_ATTRIBUTE}, new String[] {value});
         }
 
@@ -133,15 +136,20 @@ public class XMLPrefsManager {
     }
 
     static boolean commonsLoaded = false;
+    private static Context appContext;
     public static void loadCommons(Context context) {
         if(commonsLoaded) return;
         commonsLoaded = true;
 
         File folder = Tuils.getFolder();
         if(folder == null) {
-            Tuils.sendOutput(Color.RED, context, R.string.tuinotfound_xmlprefs);
+            Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.tuinotfound_xmlprefs);
             return;
         }
+
+        appContext = context.getApplicationContext();
+//        before the files below are created: no theme.xml yet means this is the first start
+        ThemeEngine.load(appContext, folder, !new File(folder, XMLPrefsRoot.THEME.path).exists());
 
         for(XMLPrefsRoot element : XMLPrefsRoot.values()) {
             File file = new File(folder, element.path);
@@ -296,6 +304,9 @@ public class XMLPrefsManager {
     public static int getColor(XMLPrefsSave prefsSave) {
         if(prefsSave.parent() == null) return Integer.MAX_VALUE;
 
+        String themed = ThemeEngine.valueOf(prefsSave);
+        if(themed != null) return Color.parseColor(themed);
+
         try {
             return (int) transform(prefsSave.parent().getValues().get(prefsSave).value, Color.class);
         } catch (Exception e) {
@@ -326,6 +337,9 @@ public class XMLPrefsManager {
 
     public static <T> T get(Class<T> c, XMLPrefsSave prefsSave) {
         try {
+            String themed = ThemeEngine.valueOf(prefsSave);
+            if(themed != null) return (T) transform(themed, c);
+
 //            if(prefsSave.is(Notifications.show_notifications.label())) {
 //                Tuils.log("----------------");
 //                Tuils.log("label", prefsSave.label());

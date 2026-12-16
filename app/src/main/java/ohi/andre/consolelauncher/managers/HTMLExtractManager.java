@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.managers;
 
+import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -922,8 +923,8 @@ public class HTMLExtractManager {
 
             String output = XMLPrefsManager.add(file, tag, new String[] {ID, XMLPrefsManager.VALUE_ATTRIBUTE}, new String[] {String.valueOf(id), path});
             if(output != null) {
-                if(output.length() > 0) Tuils.sendOutput(Color.RED, context, output);
-                else Tuils.sendOutput(Color.RED, context, R.string.output_error);
+                if(output.length() > 0) Tuils.sendOutput(ThemeEngine.errorColor(), context, output);
+                else Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.output_error);
                 return null;
             }
 
@@ -938,9 +939,9 @@ public class HTMLExtractManager {
 
             String output = XMLPrefsManager.removeNode(file, type.name(), new String[] {ID}, new String[] {String.valueOf(id)});
             if(output != null) {
-                if(output.length() > 0) Tuils.sendOutput(Color.RED, context, output);
+                if(output.length() > 0) Tuils.sendOutput(ThemeEngine.errorColor(), context, output);
                 else {
-                    Tuils.sendOutput(Color.RED, context, R.string.id_notfound);
+                    Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.id_notfound);
                 }
             }
         }
@@ -953,9 +954,9 @@ public class HTMLExtractManager {
 
             String output = XMLPrefsManager.set(file, type.name(), new String[] {ID}, new String[] {String.valueOf(id)}, new String[] {XMLPrefsManager.VALUE_ATTRIBUTE}, new String[] {newExpression}, false);
             if(output != null) {
-                if(output.length() > 0) Tuils.sendOutput(Color.RED, context, output);
+                if(output.length() > 0) Tuils.sendOutput(ThemeEngine.errorColor(), context, output);
                 else {
-                    Tuils.sendOutput(Color.RED, context, R.string.id_notfound);
+                    Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.id_notfound);
                 }
             } else {
                 this.value = newExpression;

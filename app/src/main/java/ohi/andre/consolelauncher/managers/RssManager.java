@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.managers;
 
+import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -342,7 +343,7 @@ public class RssManager implements XMLPrefsElement {
                         try {
                             rg.regex = Pattern.compile(rg.literalPattern);
                         } catch (Exception e) {
-                            Tuils.sendOutput(Color.RED, context, context.getString(R.string.invalid_regex) + Tuils.SPACE + rg.literalPattern);
+                            Tuils.sendOutput(ThemeEngine.errorColor(), context, context.getString(R.string.invalid_regex) + Tuils.SPACE + rg.literalPattern);
                             rg.regex = null;
                         }
                     }
@@ -638,7 +639,7 @@ public class RssManager implements XMLPrefsElement {
                 super.run();
 
                 if(!Tuils.hasInternetAccess()) {
-                    if(force) Tuils.sendOutput(Color.RED, context, R.string.no_internet);
+                    if(force) Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.no_internet);
                     return;
                 }
 
@@ -684,7 +685,7 @@ public class RssManager implements XMLPrefsElement {
                         }
 
                         if(bytes == 0) {
-                            Tuils.sendOutput(Color.RED, context, context.getString(R.string.rss_invalid_empty) + Tuils.SPACE + feed.id);
+                            Tuils.sendOutput(ThemeEngine.errorColor(), context, context.getString(R.string.rss_invalid_empty) + Tuils.SPACE + feed.id);
                             return;
                         }
 
@@ -737,7 +738,7 @@ public class RssManager implements XMLPrefsElement {
 
         NodeList list = doc.getElementsByTagName(entryTag);
         if(list.getLength() == 0) {
-            Tuils.sendOutput(Color.RED, context, context.getString(R.string.rss_invalid_entry_tag) + Tuils.SPACE + (entryTag));
+            Tuils.sendOutput(ThemeEngine.errorColor(), context, context.getString(R.string.rss_invalid_entry_tag) + Tuils.SPACE + (entryTag));
             return false;
         }
 
@@ -760,7 +761,7 @@ public class RssManager implements XMLPrefsElement {
                 try {
                     d = feed.timeFormat != null ? feed.timeFormat.parse(date) : defaultRSSDateFormat.parse(date);
                 } catch (Exception e) {
-                    Tuils.sendOutput(Color.RED, context, rssFile.getName() + ": " + context.getString(R.string.rss_invalid_timeformat));
+                    Tuils.sendOutput(ThemeEngine.errorColor(), context, rssFile.getName() + ": " + context.getString(R.string.rss_invalid_timeformat));
                     return false;
                 }
 
@@ -779,7 +780,7 @@ public class RssManager implements XMLPrefsElement {
         }
 
         if(time && !foundOneDateAtLeast) {
-            Tuils.sendOutput(Color.RED, context, context.getString(R.string.rss_invalid_date) + Tuils.SPACE + (dateTag));
+            Tuils.sendOutput(ThemeEngine.errorColor(), context, context.getString(R.string.rss_invalid_date) + Tuils.SPACE + (dateTag));
         } else if(greatestTime != -1) {
             feed.lastShownItem = greatestTime;
             feed.updateLastShownItem(rssIndexFile);

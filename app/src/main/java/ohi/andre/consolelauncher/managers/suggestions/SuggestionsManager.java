@@ -1,25 +1,16 @@
 package ohi.andre.consolelauncher.managers.suggestions;
 
 import ohi.andre.consolelauncher.theming.ThemeEngine;
-import android.app.Activity;
-import android.content.Context;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.HorizontalScrollView;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.Iterator;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -29,8 +20,6 @@ import it.andreuzzi.comparestring2.CompareObjects;
 import it.andreuzzi.comparestring2.CompareStrings;
 import it.andreuzzi.comparestring2.StringableObject;
 import it.andreuzzi.comparestring2.algs.interfaces.Algorithm;
-import ohi.andre.consolelauncher.R;
-import ohi.andre.consolelauncher.UIManager;
 import ohi.andre.consolelauncher.commands.Command;
 import ohi.andre.consolelauncher.commands.CommandAbstraction;
 import ohi.andre.consolelauncher.commands.CommandTuils;
@@ -57,7 +46,7 @@ import ohi.andre.consolelauncher.managers.xml.options.Notifications;
 import ohi.andre.consolelauncher.managers.xml.options.Reply;
 import ohi.andre.consolelauncher.managers.xml.options.Rss;
 import ohi.andre.consolelauncher.managers.xml.options.Suggestions;
-import ohi.andre.consolelauncher.tuils.StoppableThread;
+import ohi.andre.consolelauncher.terminal.TerminalState;
 import ohi.andre.consolelauncher.tuils.Tuils;
 
 import static ohi.andre.consolelauncher.commands.CommandTuils.xmlPrefsEntrys;
@@ -68,88 +57,55 @@ import static ohi.andre.consolelauncher.commands.CommandTuils.xmlPrefsFiles;
  */
 public class SuggestionsManager {
 
-    private HideSuggestionViewValues hideViewValue;
-
     public static final String SINGLE_QUOTE = "'", DOUBLE_QUOTES = "\"";
-    private final int FIRST_INTERVAL = 6;
 
     private final String[] SPLITTERS = {Tuils.SPACE};
     private final String[] FILE_SPLITTERS = {Tuils.SPACE, "-", "_"};
     private final String[] XML_PREFS_SPLITTERS = {"_"};
 
-    private boolean showAliasDefault, clickToLaunch, showAppsGpDefault, enabled;
-    private int minCmdPriority;
+    private final boolean showAliasDefault, clickToLaunch, showAppsGpDefault, doubleSpaceFirstSuggestion;
+    private final int minCmdPriority, suggestionsPerCategory;
+    private final float suggestionsDeadline;
+    private final String multipleCmdSeparator;
 
-    private String multipleCmdSeparator;
+    private boolean enabled = true;
 
-    private boolean doubleSpaceFirstSuggestion;
-    private LinearLayout suggestionsView;
-    private SuggestionRunnable suggestionRunnable;
-    private LinearLayout.LayoutParams suggestionViewParams;
-    private SuggestionsManager.Suggestion lastFirst;
+    private final TerminalState state;
+    private final TerminalManager mTerminalAdapter;
+    private final MainPack pack;
 
-    private TerminalManager mTerminalAdapter;
-
-    private View.OnClickListener clickListener = v -> {
-        Suggestion suggestion = (Suggestion) v.getTag(R.id.suggestion_id);
-        clickSuggestion(suggestion);
-    };
-
-    private MainPack pack;
-    private StoppableThread lastSuggestionThread;
-    private Handler handler = new Handler();
-
-    private RemoverRunnable removeAllSuggestions;
-
-    private int[] spaces;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private Thread lastThread;
+    private Suggestion lastFirst;
 
     int[] counts, noInputCounts;
 
-    private Pattern rmQuotes = Pattern.compile("['\"]");
+    private final Pattern rmQuotes = Pattern.compile("['\"]");
 
-    int suggestionsPerCategory;
-    float suggestionsDeadline;
-
-    private CustomComparator comparator;
+    private final CustomComparator comparator;
 
     private Algorithm algInstance;
     private AlgMap.Alg alg;
 
-    private int quickCompare;
-
-    public SuggestionsManager(LinearLayout suggestionsView, MainPack mainPack, TerminalManager mTerminalAdapter) {
-        this.suggestionsView = suggestionsView;
+    public SuggestionsManager(TerminalState state, MainPack mainPack, TerminalManager mTerminalAdapter) {
+        this.state = state;
         this.pack = mainPack;
         this.mTerminalAdapter = mTerminalAdapter;
 
         setAlgorithm(XMLPrefsManager.getInt(Suggestions.suggestions_algorithm));
 
-        quickCompare = XMLPrefsManager.getInt(Suggestions.suggestions_quickcompare_n);
-
         this.suggestionsPerCategory = XMLPrefsManager.getInt(Suggestions.suggestions_per_category);
         this.suggestionsDeadline = Float.parseFloat(XMLPrefsManager.get(Suggestions.suggestions_deadline));
-
-        this.removeAllSuggestions = new RemoverRunnable(suggestionsView);
 
         doubleSpaceFirstSuggestion = XMLPrefsManager.getBoolean(Suggestions.double_space_click_first_suggestion);
         SuggestionsManager.Suggestion.appendQuotesBeforeFile = XMLPrefsManager.getBoolean(Behavior.append_quote_before_file);
         multipleCmdSeparator = XMLPrefsManager.get(Behavior.multiple_cmd_separator);
-
-        enabled = true;
 
         showAliasDefault = XMLPrefsManager.getBoolean(Suggestions.suggest_alias_default);
         showAppsGpDefault = XMLPrefsManager.getBoolean(Suggestions.suggest_appgp_default);
         clickToLaunch = XMLPrefsManager.getBoolean(Suggestions.click_to_launch);
 
         minCmdPriority = XMLPrefsManager.getInt(Suggestions.noinput_min_command_priority);
-
-        spaces = UIManager.getListOfIntValues(XMLPrefsManager.get(Suggestions.suggestions_spaces), 4, 0);
-
-        try {
-            hideViewValue = HideSuggestionViewValues.valueOf(XMLPrefsManager.get(Suggestions.hide_suggestions_when_empty).toUpperCase());
-        } catch (Exception e) {
-            hideViewValue = HideSuggestionViewValues.valueOf(Suggestions.hide_suggestions_when_empty.defaultValue().toUpperCase());
-        }
 
         String s = XMLPrefsManager.get(Suggestions.suggestions_order);
         Pattern orderPattern = Pattern.compile("(\\d+)\\((\\d+)\\)");
@@ -208,14 +164,6 @@ public class SuggestionsManager {
         }
 
         comparator = new CustomComparator(noInputIndexes, indexes);
-
-        TextView uselessView = getSuggestionView(pack.context);
-        uselessView.setVisibility(View.INVISIBLE);
-
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMargins(spaces[0], spaces[1], spaces[2], spaces[3]);
-
-        ((LinearLayout) suggestionsView.getParent()).addView(uselessView, params);
     }
 
     private void setAlgorithm(int id) {
@@ -282,84 +230,36 @@ public class SuggestionsManager {
         algInstance = alg.buildAlg(id);
     }
 
-    public TextView getSuggestionView(Context context) {
-        TextView textView = new TextView(context);
-        textView.setOnClickListener(clickListener);
-
-        textView.setFocusable(false);
-        textView.setLongClickable(false);
-        textView.setClickable(true);
-
-        textView.setTypeface(Tuils.getTypeface(context));
-        textView.setTextSize(XMLPrefsManager.getInt(Suggestions.suggestions_size));
-
-        textView.setPadding(spaces[2], spaces[3], spaces[2], spaces[3]);
-
-        textView.setLines(1);
-        textView.setMaxLines(1);
-
-        return textView;
-    }
-
     private void stop() {
         handler.removeCallbacksAndMessages(null);
-        if(lastSuggestionThread != null) lastSuggestionThread.interrupt();
+        if(lastThread != null) lastThread.interrupt();
     }
 
     public void dispose() {
         stop();
     }
 
-    public void clear() {
-        stop();
-        suggestionsView.removeAllViews();
-    }
-
-    Runnable hideRunnable = new Runnable() {
-        @Override
-        public void run() {
-            suggestionsView.setVisibility(View.GONE);
-
-            stop();
-        }
-    };
-    public void hide() {
-        if(Looper.getMainLooper() == Looper.myLooper()) {
-            hideRunnable.run();
-        } else {
-            ((Activity) mTerminalAdapter.mContext).runOnUiThread(hideRunnable);
-        }
-    }
-
-    Runnable showRunnable = new Runnable() {
-        @Override
-        public void run() {
-            suggestionsView.setVisibility(View.VISIBLE);
-        }
-    };
-    public void show() {
-        if(Looper.getMainLooper() == Looper.myLooper()) {
-            showRunnable.run();
-        } else {
-            ((Activity) mTerminalAdapter.mContext).runOnUiThread(showRunnable);
-        }
-    }
-
     public void enable() {
         enabled = true;
-
-        show();
+        requestSuggestion(mTerminalAdapter.getInput());
     }
 
     public void disable() {
         enabled = false;
-
-        hide();
+        stop();
+        state.setSuggestions(Collections.emptyList());
     }
 
-    public void clickSuggestion(SuggestionsManager.Suggestion suggestion) {
-        boolean execOnClick = suggestion.exec;
+    /** Puts the first suggestion in the input without running it, like Tab in a shell. */
+    public void completeFirst() {
+        if(state.getSuggestions().size() > 0) useSuggestion(state.getSuggestions().get(0), false);
+    }
 
+    public void clickSuggestion(Suggestion suggestion) {
+        useSuggestion(suggestion, suggestion.exec);
+    }
+
+    private void useSuggestion(Suggestion suggestion, boolean execOnClick) {
         String text = suggestion.getText();
         String input = mTerminalAdapter.getInput();
 
@@ -391,93 +291,31 @@ public class SuggestionsManager {
             }
         }
 
-        if (execOnClick) {
-            mTerminalAdapter.simulateEnter();
-        } else {
-            mTerminalAdapter.focusInputEnd();
-        }
+        if (execOnClick) mTerminalAdapter.simulateEnter();
     }
 
+    /** Finds suggestions for the input on another thread; the newest request wins. */
     public void requestSuggestion(final String input) {
-
         if(!enabled) return;
 
-        if (suggestionViewParams == null) {
-            suggestionViewParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            suggestionViewParams.setMargins(15, 0, 15, 0);
-            suggestionViewParams.gravity = Gravity.CENTER_VERTICAL;
-        }
+        stop();
 
-        if(suggestionRunnable == null) {
-            suggestionRunnable = new SuggestionRunnable(pack, suggestionsView, suggestionViewParams, (HorizontalScrollView) suggestionsView.getParent().getParent(), spaces);
-        }
+        if(doubleSpaceFirstSuggestion && usedFirstByDoubleSpace(input)) return;
 
-        if (lastSuggestionThread != null) {
-            lastSuggestionThread.interrupt();
-            suggestionRunnable.interrupt();
-            if(handler != null) {
-                handler.removeCallbacks(suggestionRunnable);
-            }
-        }
-
-        try {
-            int l = input.length();
-            if (doubleSpaceFirstSuggestion && l > 0 && input.charAt(l - 1) == ' ') {
-                if (input.charAt(l - 2) == ' ') {
-//                    double space
-                    if(lastFirst == null && suggestionsView.getChildCount() > 0) {
-                        SuggestionsManager.Suggestion s = (SuggestionsManager.Suggestion) suggestionsView.getChildAt(0).getTag(R.id.suggestion_id);
-                        if(!input.trim().endsWith(s.getText())) lastFirst = s;
-                    }
-
-                    if(lastFirst != null) {
-                        SuggestionsManager.Suggestion s = lastFirst;
-                        mTerminalAdapter.setInput(0 == l - 2 ? Tuils.EMPTYSTRING : input.substring(0, l - 2));
-                        clickSuggestion(s);
-                        return;
-                    }
-                } else if (suggestionsView.getChildCount() > 0) {
-//                    single space
-                    lastFirst = (SuggestionsManager.Suggestion) suggestionsView.getChildAt(0).getTag(R.id.suggestion_id);
-                    if(lastFirst.getText().equals(input.trim())) {
-                        lastFirst = null;
-                    }
-                }
-            } else {
-                lastFirst = null;
-            }
-        } catch (Exception e) {
-//            this will trigger an error when there's a single space in the input field, but it's not a problem
-            Tuils.log(e);
-            Tuils.toFile(e);
-        }
-
-        lastSuggestionThread = new StoppableThread() {
+        lastThread = new Thread() {
             @Override
             public void run() {
-
-                super.run();
-
-                String before, lastWord;
-                String lastInput;
+                String lastInput = input;
                 if(multipleCmdSeparator.length() > 0) {
                     String[] split = input.split(multipleCmdSeparator);
-                    if(split.length == 0) lastInput = input;
-                    else lastInput = split[split.length - 1];
-                } else {
-                    lastInput = input;
+                    if(split.length > 0) lastInput = split[split.length - 1];
                 }
 
                 int lastSpace = lastInput.lastIndexOf(Tuils.SPACE);
-                if(lastSpace == -1) {
-                    before = Tuils.EMPTYSTRING;
-                    lastWord = lastInput;
-                } else {
-                    before = lastInput.substring(0,lastSpace);
-                    lastWord = lastInput.substring(lastSpace + 1,lastInput.length());
-                }
+                String before = lastSpace == -1 ? Tuils.EMPTYSTRING : lastInput.substring(0, lastSpace);
+                String lastWord = lastInput.substring(lastSpace + 1);
 
-                final List<SuggestionsManager.Suggestion> suggestions;
+                final List<Suggestion> suggestions;
                 try {
                     suggestions = getSuggestions(before, lastWord);
                 } catch (Exception e) {
@@ -486,76 +324,37 @@ public class SuggestionsManager {
                     return;
                 }
 
-                if(suggestions.size() == 0) {
-                    ((Activity) pack.context).runOnUiThread(removeAllSuggestions);
-                    removeAllSuggestions.isGoingToRun = true;
-
-                    if(hideViewValue == HideSuggestionViewValues.ALWAYS || (hideViewValue == HideSuggestionViewValues.TRUE && input.length() == 0)) {
-                        hide();
-                    }
-
-                    return;
-                } else {
-                    if(removeAllSuggestions.isGoingToRun) {
-                        removeAllSuggestions.stop = true;
-                    }
-
-                    show();
-                }
-
-                if (Thread.interrupted()) {
-                    suggestionRunnable.interrupt();
-                    return;
-                }
-
-                final TextView[] existingViews = new TextView[suggestionsView.getChildCount()];
-                for (int count = 0; count < existingViews.length; count++) {
-                    existingViews[count] = (TextView) suggestionsView.getChildAt(count);
-                }
-
-                if (Thread.interrupted()) {
-                    suggestionRunnable.interrupt();
-                    return;
-                }
-
-                int n = suggestions.size() - existingViews.length;
-                TextView[] toAdd = null;
-                TextView[] toRecycle = null;
-                if (n == 0) {
-                    toRecycle = existingViews;
-                    toAdd = null;
-                } else if (n > 0) {
-                    toRecycle = existingViews;
-                    toAdd = new TextView[n];
-                    for (int count = 0; count < toAdd.length; count++) {
-                        toAdd[count] = getSuggestionView(pack.context);
-                    }
-                } else if (n < 0) {
-                    toAdd = null;
-                    toRecycle = new TextView[suggestions.size()];
-                    System.arraycopy(existingViews, 0, toRecycle, 0, toRecycle.length);
-                }
-
-                if (Thread.interrupted()) {
-                    suggestionRunnable.interrupt();
-                    return;
-                }
-
-                suggestionRunnable.setN(n);
-                suggestionRunnable.setSuggestions(suggestions);
-                suggestionRunnable.setToAdd(toAdd);
-                suggestionRunnable.setToRecycle(toRecycle);
-                suggestionRunnable.reset();
-                ((Activity) pack.context).runOnUiThread(suggestionRunnable);
+                final Thread me = this;
+                handler.post(() -> {
+                    if(enabled && lastThread == me) state.setSuggestions(suggestions);
+                });
             }
         };
+        lastThread.start();
+    }
 
-        try {
-            lastSuggestionThread.start();
-        } catch (InternalError e) {
-            Tuils.log(e);
-            Tuils.toFile(e);
+    /** Two spaces take the first suggestion. It's remembered at the first space, which already changes the list. */
+    private boolean usedFirstByDoubleSpace(String input) {
+        int l = input.length();
+        if(l < 2 || input.charAt(l - 1) != ' ') {
+            lastFirst = null;
+            return false;
         }
+
+        List<Suggestion> shown = state.getSuggestions();
+        if(input.charAt(l - 2) != ' ') {
+            lastFirst = shown.size() > 0 && !shown.get(0).getText().equals(input.trim()) ? shown.get(0) : null;
+            return false;
+        }
+
+        if(lastFirst == null && shown.size() > 0 && !input.trim().endsWith(shown.get(0).getText())) lastFirst = shown.get(0);
+        if(lastFirst == null) return false;
+
+        Suggestion first = lastFirst;
+        lastFirst = null;
+        mTerminalAdapter.setInput(input.substring(0, l - 2));
+        clickSuggestion(first);
+        return true;
     }
 
 //    there's always a space between beforelastspace and lastword
@@ -564,6 +363,8 @@ public class SuggestionsManager {
 
         beforeLastSpace  = beforeLastSpace .trim();
         lastWord = lastWord.trim();
+
+        if(suggestNames(suggestionList, beforeLastSpace, lastWord)) return suggestionList;
 
 //        lastword = 0
         if (lastWord.length() == 0) {
@@ -690,6 +491,32 @@ public class SuggestionsManager {
         return suggestionList;
     }
 
+    /** For options with a fixed set of names, like the themes after "theme set". False if this isn't one. */
+    private boolean suggestNames(List<Suggestion> suggestions, String beforeLastSpace, String lastWord) {
+        String[] words = beforeLastSpace.split("\\s+", 3);
+        if(words.length < 2) return false;
+
+        CommandAbstraction cmd = pack.commandGroup.getCommandByName(words[0]);
+        if(!(cmd instanceof ParamCommand)) return false;
+
+        String option = words[1].startsWith("-") ? words[1] : "-" + words[1];
+        Param param = ((ParamCommand) cmd).getParam(pack, option).getValue();
+        List<String> names = param == null ? null : param.completions();
+        if(names == null) return false;
+
+        comparator.noInput = false;
+        String command = words[0] + Tuils.SPACE + words[1];
+        String typed = ((words.length > 2 ? words[2] + Tuils.SPACE : Tuils.EMPTYSTRING) + lastWord).trim();
+        if(typed.length() == 0) {
+            for(String name : names) suggestions.add(new Suggestion(command, name, clickToLaunch, Suggestion.TYPE_BOOLEAN));
+        } else {
+            for(Fuzzy.Ranked<String> r : Fuzzy.top(typed, names, names.size(), n -> n)) {
+                suggestions.add(new Suggestion(command, r.item, clickToLaunch, Suggestion.TYPE_BOOLEAN).matching(r.match));
+            }
+        }
+        return true;
+    }
+
     private boolean needsFileSuggestion(String cmd) {
         return cmd.equalsIgnoreCase("ls") || cmd.equalsIgnoreCase("cd") || cmd.equalsIgnoreCase("mv") || cmd.equalsIgnoreCase("cp") || cmd.equalsIgnoreCase("rm") || cmd.equalsIgnoreCase("cat");
     }
@@ -704,13 +531,16 @@ public class SuggestionsManager {
     private void suggestAlias(AliasManager aliasManager, List<Suggestion> suggestions, String lastWord) {
         int canInsert = lastWord == null || lastWord.length() == 0 ? noInputCounts[Suggestion.TYPE_ALIAS] : counts[Suggestion.TYPE_ALIAS];
 
-        for(AliasManager.Alias a : aliasManager.getAliases(true)) {
-            if (lastWord.length() == 0 || a.name.startsWith(lastWord)) {
-                if (canInsert == 0) return;
-                canInsert--;
-
+        if(lastWord == null || lastWord.length() == 0) {
+            for(AliasManager.Alias a : aliasManager.getAliases(true)) {
+                if (canInsert-- == 0) return;
                 suggestions.add(new Suggestion(Tuils.EMPTYSTRING, a.name, clickToLaunch && !a.isParametrized, Suggestion.TYPE_ALIAS));
             }
+            return;
+        }
+
+        for(Fuzzy.Ranked<AliasManager.Alias> r : Fuzzy.top(lastWord, aliasManager.getAliases(true), canInsert, a -> a.name)) {
+            suggestions.add(new Suggestion(Tuils.EMPTYSTRING, r.item.name, clickToLaunch && !r.item.isParametrized, Suggestion.TYPE_ALIAS).matching(r.match));
         }
     }
 
@@ -725,18 +555,22 @@ public class SuggestionsManager {
                 Param p = cmd.getParam(pack, s).getValue();
                 if(p == null) continue;
 
-                suggestions.add(new Suggestion(beforeLastSpace , s, p.args().length == 0 && clickToLaunch, 0));
+                suggestions.add(new Suggestion(beforeLastSpace , withoutDash(s), p.args().length == 0 && clickToLaunch, 0));
             }
         } else {
-            for (String s : cmd.params()) {
-                Param p = cmd.getParam(pack, s).getValue();
+            boolean dash = lastWord.startsWith("-");
+            for (Fuzzy.Ranked<String> r : Fuzzy.top(lastWord, Arrays.asList(params), params.length, s -> dash ? s : withoutDash(s))) {
+                Param p = cmd.getParam(pack, r.item).getValue();
                 if(p == null) continue;
 
-                if (s.startsWith(lastWord) || s.replace("-", Tuils.EMPTYSTRING).startsWith(lastWord)) {
-                    suggestions.add(new Suggestion(beforeLastSpace , s, p.args().length == 0 && clickToLaunch, 0));
-                }
+                suggestions.add(new Suggestion(beforeLastSpace , dash ? r.item : withoutDash(r.item), p.args().length == 0 && clickToLaunch, 0).matching(r.match));
             }
         }
+    }
+
+    /** Options work with and without it, and it's one more key to find on a phone. */
+    private static String withoutDash(String option) {
+        return option.startsWith("-") ? option.substring(1) : option;
     }
 
     private void suggestArgs(MainPack info, int type, List<Suggestion> suggestions, String afterLastSpace, String beforeLastSpace ) {
@@ -881,57 +715,35 @@ public class SuggestionsManager {
 
         String temp = rmQuotes.matcher(afterLastSeparator).replaceAll(Tuils.EMPTYSTRING);
 
-        int counter = quickCompare(temp, files, suggestions, beforeLastSpace, suggestionsPerCategory, false, Suggestion.TYPE_FILE, false);
-        if(suggestionsPerCategory - counter <= 0) return;
+        int counter = addMatches(temp, files, suggestions, beforeLastSpace, suggestionsPerCategory, false, Suggestion.TYPE_FILE, afterLastSpaceWithoutALS);
+        if(counter > 0) return;
 
-        String[] fs = CompareStrings.topMatchesWithDeadline(temp, files, suggestionsPerCategory - counter, suggestionsDeadline, FILE_SPLITTERS, algInstance, alg);
+        String[] fs = CompareStrings.topMatchesWithDeadline(temp, files, suggestionsPerCategory, suggestionsDeadline, FILE_SPLITTERS, algInstance, alg);
         for(String f : fs) {
-            suggestions.add(new Suggestion(beforeLastSpace, f, false, Suggestion.TYPE_FILE, afterLastSpaceWithoutALS));
+            suggestions.add(new Suggestion(beforeLastSpace, f, false, Suggestion.TYPE_FILE, afterLastSpaceWithoutALS).similar());
         }
     }
 
-    private int quickCompare(String s1, String[] ss, List<Suggestion> suggestions, String beforeLastSpace, int max, boolean exec, int type, Object tag) {
-        if(s1.length() > quickCompare) return 0;
-
-        int counter = 0;
-
-        for(int c = 0; c < ss.length; c++) {
-            if(counter >= max) break;
-
-            if(s1.length() <= quickCompare && ss[c].toLowerCase().startsWith(s1)) {
-                suggestions.add(new Suggestion(beforeLastSpace, ss[c], exec, type, tag instanceof Boolean ? ((boolean) tag ? ss[c] : null) : tag));
-
-                ss[c] = Tuils.EMPTYSTRING;
-
-                counter++;
-            }
+    /**
+     * Adds the best fuzzy matches and returns how many there were. The callers only look for similar names (typos) if
+     * that's none. tag: true to attach the item itself, false for nothing, else what to attach.
+     */
+    private int addMatches(String typed, String[] names, List<Suggestion> suggestions, String beforeLastSpace, int max, boolean exec, int type, Object tag) {
+        List<Fuzzy.Ranked<String>> found = Fuzzy.top(typed, Arrays.asList(names), max, n -> n);
+        for(Fuzzy.Ranked<String> r : found) {
+            Object attached = tag instanceof Boolean ? ((boolean) tag ? r.item : null) : tag;
+            suggestions.add(new Suggestion(beforeLastSpace, r.item, exec, type, attached).matching(r.match));
         }
-
-        return counter;
+        return found.size();
     }
 
-    private int quickCompare(String s1, List<? extends StringableObject> ss, List<Suggestion> suggestions, String beforeLastSpace, int max, boolean exec, int type, Object tag) {
-        if(s1.length() > quickCompare) return 0;
-
-        int counter = 0;
-
-        Iterator<? extends StringableObject> it = ss.iterator();
-
-        while(it.hasNext()) {
-            if(counter >= max) break;
-
-            StringableObject o = it.next();
-
-            if(s1.length() <= quickCompare && o.getLowercaseString().startsWith(s1)) {
-                suggestions.add(new Suggestion(beforeLastSpace, o.getString(), exec, type, tag instanceof Boolean ? ((boolean) tag ? o : null) : tag));
-
-                it.remove();
-
-                counter++;
-            }
+    private int addMatches(String typed, List<? extends StringableObject> items, List<Suggestion> suggestions, String beforeLastSpace, int max, boolean exec, int type, Object tag) {
+        List<? extends Fuzzy.Ranked<? extends StringableObject>> found = Fuzzy.top(typed, items, max, StringableObject::getString);
+        for(Fuzzy.Ranked<? extends StringableObject> r : found) {
+            Object attached = tag instanceof Boolean ? ((boolean) tag ? r.item : null) : tag;
+            suggestions.add(new Suggestion(beforeLastSpace, r.item.getString(), exec, type, attached).matching(r.match));
         }
-
-        return counter;
+        return found.size();
     }
 
     private void suggestFilesInDir(String afterLastSpaceHolder, List<Suggestion> suggestions, File dir, String beforeLastSpace) {
@@ -960,13 +772,13 @@ public class SuggestionsManager {
         if (afterLastSpace == null || afterLastSpace.length() == 0) {
             for (ContactManager.Contact contact : contacts) suggestions.add(new Suggestion(beforeLastSpace , contact.name, true, Suggestion.TYPE_CONTACT, contact));
         } else {
-            int counter = quickCompare(afterLastSpace, contacts, suggestions, beforeLastSpace, suggestionsPerCategory, true, Suggestion.TYPE_CONTACT, true);
-            if(suggestionsPerCategory - counter <= 0) return;
+            int counter = addMatches(afterLastSpace, contacts, suggestions, beforeLastSpace, suggestionsPerCategory, true, Suggestion.TYPE_CONTACT, true);
+            if(counter > 0) return;
 
-            ContactManager.Contact[] cts = CompareObjects.topMatchesWithDeadline(ContactManager.Contact.class, afterLastSpace, contacts.size(), contacts, suggestionsPerCategory - counter, suggestionsDeadline, SPLITTERS, algInstance, alg);
+            ContactManager.Contact[] cts = CompareObjects.topMatchesWithDeadline(ContactManager.Contact.class, afterLastSpace, contacts.size(), contacts, suggestionsPerCategory, suggestionsDeadline, SPLITTERS, algInstance, alg);
             for(ContactManager.Contact c : cts) {
                 if(c == null) break;
-                suggestions.add(new Suggestion(beforeLastSpace , c.name, clickToLaunch, Suggestion.TYPE_CONTACT, c));
+                suggestions.add(new Suggestion(beforeLastSpace , c.name, clickToLaunch, Suggestion.TYPE_CONTACT, c).similar());
             }
         }
     }
@@ -989,13 +801,13 @@ public class SuggestionsManager {
             }
         }
         else {
-            int counter = quickCompare(afterLastSpace, songs, suggestions, beforeLastSpace, suggestionsPerCategory, clickToLaunch, Suggestion.TYPE_SONG, false);
-            if(suggestionsPerCategory - counter <= 0) return;
+            int counter = addMatches(afterLastSpace, songs, suggestions, beforeLastSpace, suggestionsPerCategory, clickToLaunch, Suggestion.TYPE_SONG, false);
+            if(counter > 0) return;
 
-            Song[] ss = CompareObjects.topMatchesWithDeadline(Song.class, afterLastSpace, songs.size(), songs, suggestionsPerCategory - counter, suggestionsDeadline, SPLITTERS, algInstance, alg);
+            Song[] ss = CompareObjects.topMatchesWithDeadline(Song.class, afterLastSpace, songs.size(), songs, suggestionsPerCategory, suggestionsDeadline, SPLITTERS, algInstance, alg);
             for(Song s : ss) {
                 if(s == null) break;
-                suggestions.add(new Suggestion(beforeLastSpace , s.getTitle(), clickToLaunch, Suggestion.TYPE_SONG));
+                suggestions.add(new Suggestion(beforeLastSpace , s.getTitle(), clickToLaunch, Suggestion.TYPE_SONG).similar());
             }
         }
     }
@@ -1006,24 +818,13 @@ public class SuggestionsManager {
             return;
         }
 
-        if(afterLastSpace.length() <= FIRST_INTERVAL) {
-            afterLastSpace = afterLastSpace.toLowerCase().trim();
+        String[] names = info.commandGroup.getCommandNames();
+        if(names == null) return;
 
-            String[] cmds = info.commandGroup.getCommandNames();
-            if(cmds == null) return;
-
-            int canInsert = counts[Suggestion.TYPE_COMMAND];
-            for (String s : cmds) {
-                if(canInsert == 0 || Thread.currentThread().isInterrupted()) return;
-
-                if(s.startsWith(afterLastSpace)) {
-                    CommandAbstraction cmd = info.commandGroup.getCommandByName(s);
-                    int[] args = cmd.argType();
-                    boolean exec = args == null || args.length == 0;
-                    suggestions.add(new Suggestion(beforeLastSpace , s, exec && clickToLaunch, Suggestion.TYPE_COMMAND));
-                    canInsert--;
-                }
-            }
+        for(Fuzzy.Ranked<String> r : Fuzzy.top(afterLastSpace, Arrays.asList(names), counts[Suggestion.TYPE_COMMAND], n -> n)) {
+            int[] args = info.commandGroup.getCommandByName(r.item).argType();
+            boolean exec = args == null || args.length == 0;
+            suggestions.add(new Suggestion(beforeLastSpace , r.item, exec && clickToLaunch, Suggestion.TYPE_COMMAND).matching(r.match));
         }
     }
 
@@ -1088,17 +889,17 @@ public class SuggestionsManager {
                 suggestions.add(new Suggestion(beforeLastSpace , l.publicLabel, canClickToLaunch && clickToLaunch, Suggestion.TYPE_APP, l));
             }
         } else {
-            int counter = quickCompare(afterLastSpace, apps, suggestions, beforeLastSpace, canInsert, canClickToLaunch && clickToLaunch, Suggestion.TYPE_APP, canClickToLaunch && clickToLaunch);
-            if(canInsert - counter <= 0) return;
+            int counter = addMatches(afterLastSpace, apps, suggestions, beforeLastSpace, canInsert, canClickToLaunch && clickToLaunch, Suggestion.TYPE_APP, canClickToLaunch && clickToLaunch);
+            if(counter > 0) return;
 
-            LaunchInfo[] infos = CompareObjects.topMatchesWithDeadline(LaunchInfo.class, afterLastSpace, apps.size(), apps, canInsert - counter, suggestionsDeadline, SPLITTERS, algInstance, alg);
+            LaunchInfo[] infos = CompareObjects.topMatchesWithDeadline(LaunchInfo.class, afterLastSpace, apps.size(), apps, canInsert, suggestionsDeadline, SPLITTERS, algInstance, alg);
             for(LaunchInfo i : infos) {
                 if(i == null) break;
 
                 if(canInsert == 0) return;
                 canInsert--;
 
-                suggestions.add(new Suggestion(beforeLastSpace , i.publicLabel, canClickToLaunch && clickToLaunch, Suggestion.TYPE_APP, canClickToLaunch && clickToLaunch ? i : null));
+                suggestions.add(new Suggestion(beforeLastSpace , i.publicLabel, canClickToLaunch && clickToLaunch, Suggestion.TYPE_APP, canClickToLaunch && clickToLaunch ? i : null).similar());
             }
         }
     }
@@ -1124,12 +925,12 @@ public class SuggestionsManager {
             }
         }
         else {
-            int counter = quickCompare(afterLastSpace, list, suggestions, beforeLastSpace, suggestionsPerCategory, false, Suggestion.TYPE_COMMAND, false);
-            if(suggestionsPerCategory - counter <= 0) return;
+            int counter = addMatches(afterLastSpace, list, suggestions, beforeLastSpace, suggestionsPerCategory, false, Suggestion.TYPE_COMMAND, false);
+            if(counter > 0) return;
 
-            XMLPrefsSave[] saves = CompareObjects.topMatchesWithDeadline(XMLPrefsSave.class, afterLastSpace, list.size(), list, suggestionsPerCategory - counter, suggestionsDeadline, XML_PREFS_SPLITTERS, algInstance, alg);
+            XMLPrefsSave[] saves = CompareObjects.topMatchesWithDeadline(XMLPrefsSave.class, afterLastSpace, list.size(), list, suggestionsPerCategory, suggestionsDeadline, XML_PREFS_SPLITTERS, algInstance, alg);
             for (XMLPrefsSave s : saves) {
-                suggestions.add(new Suggestion(beforeLastSpace , s.label(), false, Suggestion.TYPE_COMMAND));
+                suggestions.add(new Suggestion(beforeLastSpace , s.label(), false, Suggestion.TYPE_COMMAND).similar());
             }
         }
     }
@@ -1150,14 +951,9 @@ public class SuggestionsManager {
                 Suggestion sg = new Suggestion(beforeLastSpace , s, false, Suggestion.TYPE_CONFIGFILE, afterLastSpace);
                 suggestions.add(sg);
             }
-        } else if(afterLastSpace.length() <= FIRST_INTERVAL) {
-            afterLastSpace = afterLastSpace.trim().toLowerCase();
-            for (String s : xmlPrefsFiles) {
-                if(Thread.currentThread().isInterrupted()) return;
-
-                if(s.startsWith(afterLastSpace)) {
-                    suggestions.add(new Suggestion(beforeLastSpace , s, false, Suggestion.TYPE_CONFIGFILE, afterLastSpace));
-                }
+        } else {
+            for(Fuzzy.Ranked<String> r : Fuzzy.top(afterLastSpace, (List<String>) xmlPrefsFiles, suggestionsPerCategory, n -> n)) {
+                suggestions.add(new Suggestion(beforeLastSpace , r.item, false, Suggestion.TYPE_CONFIGFILE, afterLastSpace).matching(r.match));
             }
         }
     }
@@ -1180,13 +976,13 @@ public class SuggestionsManager {
         else {
             canInsert = counts[Suggestion.TYPE_APPGP];
 
-            int counter = quickCompare(afterLastSpace, groups, suggestions, beforeLastSpace, canInsert, false, Suggestion.TYPE_APPGP, true);
-            if(canInsert - counter <= 0) return;
+            int counter = addMatches(afterLastSpace, groups, suggestions, beforeLastSpace, canInsert, false, Suggestion.TYPE_APPGP, true);
+            if(counter > 0) return;
 
             AppsManager.Group[] gps = CompareObjects.topMatchesWithDeadline(AppsManager.Group.class, afterLastSpace, groups.size(), groups, canInsert, suggestionsDeadline, SPLITTERS, algInstance, alg);
             for(AppsManager.Group g : gps) {
                 if(g == null) break;
-                suggestions.add(new Suggestion(beforeLastSpace , g.name(), false, Suggestion.TYPE_APPGP, g));
+                suggestions.add(new Suggestion(beforeLastSpace , g.name(), false, Suggestion.TYPE_APPGP, g).similar());
             }
         }
     }
@@ -1236,13 +1032,13 @@ public class SuggestionsManager {
                 }
             }
             else {
-                int counter = quickCompare(app, apps, suggestions, beforeLastSpace, Integer.MAX_VALUE, clickToLaunch, Suggestion.TYPE_APP, true);
-                if(counter == apps.size()) return true;
+                int counter = addMatches(app, apps, suggestions, beforeLastSpace, Integer.MAX_VALUE, clickToLaunch, Suggestion.TYPE_APP, true);
+                if(counter > 0) return true;
 
                 AppsManager.Group.GroupLaunchInfo[] infos = CompareObjects.topMatchesWithDeadline(AppsManager.Group.GroupLaunchInfo.class, app, apps.size(), apps, apps.size(), suggestionsDeadline, SPLITTERS, algInstance, alg);
                 for(AppsManager.Group.GroupLaunchInfo gli : infos) {
                     if(gli == null) break;
-                    suggestions.add(new Suggestion(beforeLastSpace, gli.publicLabel, clickToLaunch, Suggestion.TYPE_APP, gli));
+                    suggestions.add(new Suggestion(beforeLastSpace, gli.publicLabel, clickToLaunch, Suggestion.TYPE_APP, gli).similar());
                 }
             }
         }
@@ -1260,13 +1056,13 @@ public class SuggestionsManager {
             }
         }
         else {
-            int counter = quickCompare(afterLastSpace, apps, suggestions, beforeLastSpace, suggestionsPerCategory, false, Suggestion.TYPE_APP, false);
-            if(suggestionsPerCategory - counter <= 0) return true;
+            int counter = addMatches(afterLastSpace, apps, suggestions, beforeLastSpace, suggestionsPerCategory, false, Suggestion.TYPE_APP, false);
+            if(counter > 0) return true;
 
-            BoundApp[] b = CompareObjects.topMatchesWithDeadline(BoundApp.class, afterLastSpace, apps.size(), apps, suggestionsPerCategory - counter, suggestionsDeadline, SPLITTERS, algInstance, alg);
+            BoundApp[] b = CompareObjects.topMatchesWithDeadline(BoundApp.class, afterLastSpace, apps.size(), apps, suggestionsPerCategory, suggestionsDeadline, SPLITTERS, algInstance, alg);
             for(BoundApp ba : b) {
                 if(ba == null) break;
-                suggestions.add(new Suggestion(beforeLastSpace, ba.label, false, Suggestion.TYPE_APP));
+                suggestions.add(new Suggestion(beforeLastSpace, ba.label, false, Suggestion.TYPE_APP).similar());
             }
         }
 
@@ -1296,6 +1092,24 @@ public class SuggestionsManager {
         public int type;
 
         public Object object;
+
+        private static final int[] NOWHERE = new int[0];
+        /** Where the typed letters are in the text. */
+        public int[] matched = NOWHERE;
+        /** 0 = starts with what was typed (or nothing was), 1 = has the letters in order, 2 = only looks like it. */
+        public int rank = 0;
+
+        Suggestion matching(Fuzzy.Match match) {
+            matched = match.positions;
+            rank = match.prefix ? 0 : 1;
+            return this;
+        }
+
+        /** Found by likeness, after nothing had the typed letters. */
+        Suggestion similar() {
+            rank = 2;
+            return this;
+        }
 
         public static boolean appendQuotesBeforeFile;
 
@@ -1376,6 +1190,7 @@ public class SuggestionsManager {
 
         @Override
         public int compare(Suggestion o1, Suggestion o2) {
+            if(!noInput && o1.rank != o2.rank) return o1.rank - o2.rank;
             if(o1.type == o2.type) return 0;
 
             if(noInput) {

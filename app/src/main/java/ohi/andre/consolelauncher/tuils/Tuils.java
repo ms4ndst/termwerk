@@ -1030,6 +1030,7 @@ public class Tuils {
     static Pattern pd = Pattern.compile("%d", Pattern.CASE_INSENSITIVE | Pattern.LITERAL);
     static Pattern pu = Pattern.compile("%u", Pattern.CASE_INSENSITIVE | Pattern.LITERAL);
     static Pattern pp = Pattern.compile("%p", Pattern.CASE_INSENSITIVE | Pattern.LITERAL);
+    /** "user@phone:~", in session_info_format; null if that's switched off. */
     public static String getHint(String currentPath) {
         if(!XMLPrefsManager.getBoolean(Ui.show_session_info)) return null;
 
@@ -1037,9 +1038,7 @@ public class Tuils {
         if(format.length() == 0) return null;
 
         String deviceName = XMLPrefsManager.get(Ui.deviceName);
-        if(deviceName == null || deviceName.length() == 0) {
-            deviceName = Build.DEVICE;
-        }
+        if(deviceName == null || deviceName.length() == 0) deviceName = Build.DEVICE;
 
         String username = XMLPrefsManager.get(Ui.username);
         if(username == null) username = Tuils.EMPTYSTRING;
@@ -1047,8 +1046,21 @@ public class Tuils {
         format = pd.matcher(format).replaceAll(Matcher.quoteReplacement(deviceName));
         format = pu.matcher(format).replaceAll(Matcher.quoteReplacement(username));
         format = pp.matcher(format).replaceAll(Matcher.quoteReplacement(Tuils.getNicePath(currentPath)));
-
         return format;
+    }
+
+    /** The pieces of the prompt above the input: who and where, or the whole of a session_info_format someone wrote. */
+    public static List<String> getPromptSegments(String currentPath) {
+        List<String> segments = new ArrayList<>();
+        String hint = getHint(currentPath);
+        if(hint == null) return segments;
+
+        if(XMLPrefsManager.get(Behavior.session_info_format).equals(Behavior.session_info_format.defaultValue())) {
+            String username = XMLPrefsManager.get(Ui.username);
+            if(username != null && username.length() > 0) segments.add(username);
+            segments.add(Tuils.getNicePath(currentPath));
+        } else segments.add(hint);
+        return segments;
     }
 
     public static int findPrefix(List<String> list, String prefix) {

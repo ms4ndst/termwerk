@@ -5,8 +5,7 @@ import ohi.andre.consolelauncher.managers.xml.options.Suggestions
 import ohi.andre.consolelauncher.managers.xml.options.Theme
 
 /**
- * Which palette colour each colour option gets. Options that aren't here (borders, boxes and shadows, all transparent
- * by default) keep their value from theme.xml.
+ * Which palette colour each colour option gets.
  */
 object OptionColors {
     fun covers(option: XMLPrefsSave): Boolean = option in table

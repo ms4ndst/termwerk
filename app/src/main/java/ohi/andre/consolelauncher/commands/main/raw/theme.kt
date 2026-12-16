@@ -22,12 +22,14 @@ class theme : ParamCommand() {
             override fun exec(pack: ExecutePack) = numbered(ThemeEngine.paletteNames, ThemeEngine.currentPalette)
         },
         set(CommandAbstraction.PLAIN_TEXT) {
+            override fun completions() = ThemeEngine.paletteNames + LauncherConfig.CUSTOM
             override fun exec(pack: ExecutePack): String? {
                 val name = ThemeEngine.paletteNamed(pack.string) ?: return pack.context.getString(R.string.theme_not_found)
                 return switchTo(pack, name)
             }
         },
         mode(CommandAbstraction.NO_SPACE_STRING) {
+            override fun completions() = LauncherConfig.Mode.entries.map { it.name.lowercase() }
             override fun exec(pack: ExecutePack): String? {
                 val wanted = pack.string
                 val mode = LauncherConfig.Mode.entries.firstOrNull { it.name.equals(wanted, ignoreCase = true) }
@@ -37,9 +39,11 @@ class theme : ParamCommand() {
             }
         },
         wallpaper(CommandAbstraction.NO_SPACE_STRING) {
+            override fun completions() = listOf("now", "on", "off")
             override fun exec(pack: ExecutePack) = wallpaper(pack, home = true)
         },
         lockscreen(CommandAbstraction.NO_SPACE_STRING) {
+            override fun completions() = listOf("now", "on", "off")
             override fun exec(pack: ExecutePack) = wallpaper(pack, home = false)
         },
         info {

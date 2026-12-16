@@ -42,7 +42,6 @@ class ThemeEngineTest {
         ThemeEngine.setPalette(context, "Gruvbox")
         assertEquals(color("3C3836"), ThemeEngine.valueOf(Suggestions.apps_bg_color))
         assertNull(ThemeEngine.valueOf(Suggestions.suggestions_size))
-        assertNull(ThemeEngine.valueOf(Theme.input_bg))
     }
 
     @Test fun switchingRemembersThePreviousAndSurvivesARestart() {

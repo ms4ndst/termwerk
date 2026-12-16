@@ -18,10 +18,8 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
-import android.text.method.LinkMovementMethod;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.UnderlineSpan;
-import android.widget.TextView;
 
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -91,8 +89,7 @@ public class NotesManager {
 
     public static int broadcastCount;
 
-//    noteview can't be changed too much, it may be shared
-    public NotesManager(Context context, TextView noteView) {
+    public NotesManager(Context context) {
         classes = new HashSet<>();
         notes = new ArrayList<>();
 
@@ -115,8 +112,7 @@ public class NotesManager {
         divider = Tuils.patternNewline.matcher(divider).replaceAll(Tuils.NEWLINE);
 
         allowLink = XMLPrefsManager.getBoolean(Behavior.notes_allow_link);
-        if(allowLink && noteView != null) {
-            noteView.setMovementMethod(new LinkMovementMethod());
+        if(allowLink) {
             linkColor = XMLPrefsManager.getColor(Theme.link_color);
         }
 
@@ -354,6 +350,10 @@ public class NotesManager {
         }
 
         hasChanged = true;
+    }
+
+    public boolean isEmpty() {
+        return notes.isEmpty();
     }
 
     public CharSequence getNotes() {

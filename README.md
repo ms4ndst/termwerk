@@ -14,6 +14,17 @@
 - Scoped storage support
 - Modern security and permission handling
 
+## The terminal
+
+- **Output** scrolls back in blocks, one per command, with the colours programs print (ANSI, 256 colours and true colour).
+  Tap an old command to run it again, long-press it to edit it, long-press output to copy it.
+- **The prompt** shows who and where you are. `session_info_format` changes it, `show_session_info` hides it.
+- **Completion** is fuzzy: `gmp` finds Google Maps. Tab takes the first suggestion, shown greyed out behind the cursor when
+  it continues what you typed. It also knows theme and font names.
+- **The status line** has the device, battery and time, and above them the other labels you have switched on
+  (`show_ram`, `show_weather`, ...). Their default texts are shortened to fit; a format of your own is used as you wrote it.
+- **Hardware keyboard:** Tab or → completes, ↑ ↓ go through the history, Ctrl+L clears the screen, Ctrl+U the input.
+
 ## Themes
 
 Twenty-one themes with their own monospace fonts, most with a dark and a light version, shared with

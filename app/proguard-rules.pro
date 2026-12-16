@@ -5,7 +5,6 @@
 -keep public class ohi.andre.consolelauncher.managers.notifications.KeeperService { void <init>(); }
 -keep public class ohi.andre.consolelauncher.managers.options.** { void <init>(); }
 -keep class ohi.andre.consolelauncher.tuils.libsuperuser.** { void <init>(); }
--keep class ohi.andre.consolelauncher.managers.suggestions.HideSuggestionViewValues { void <init>(); }
 -keep public class it.andreuzzi.comparestring2.** { void <init>(); }
 
 # Keep LaunchInfo and all its subclasses (including inner classes)

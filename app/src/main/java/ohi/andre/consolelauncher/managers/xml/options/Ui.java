@@ -492,22 +492,6 @@ public enum Ui implements XMLPrefsSave {
             return "This is used to order the labels on top of the screen";
         }
     },
-    status_lines_alignment {
-        @Override
-        public String defaultValue() {
-            return "0,-1,-1,-1,-1,-1,-1,-1,-1";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.TEXT;
-        }
-
-        @Override
-        public String info() {
-            return "The alignment of the nth status line (<0 = left, =0 = center, >0 = right)";
-        }
-    },
     input_prefix {
         @Override
         public String defaultValue() {
@@ -700,22 +684,6 @@ public enum Ui implements XMLPrefsSave {
             return XMLPrefsSave.INTEGER;
         }
     },
-    show_scroll_notes_message {
-        @Override
-        public String defaultValue() {
-            return "true";
-        }
-
-        @Override
-        public String info() {
-            return "If true, you will get a message when your notes reach the value set in notes_max_lines";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.BOOLEAN;
-        }
-    },
     show_weather {
         @Override
         public String defaultValue() {
@@ -826,150 +794,6 @@ public enum Ui implements XMLPrefsSave {
         @Override
         public String info() {
             return "If true, your status bar icons will be white. Dark otherwise";
-        }
-    },
-    bgrect_params {
-        @Override
-        public String defaultValue() {
-            return "2,0";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.TEXT;
-        }
-
-        @Override
-        public String info() {
-            return "[Stroke width],[Rect corner radius]";
-        }
-    },
-    shadow_params {
-        @Override
-        public String defaultValue() {
-            return "2,2,0.2";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.TEXT;
-        }
-
-        @Override
-        public String info() {
-            return "[Shadow X offset],[Shadow Y offset],[Shadow radius]";
-        }
-    },
-    text_redraw_times {
-        @Override
-        public String defaultValue() {
-            return "1";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.INTEGER;
-        }
-
-        @Override
-        public String info() {
-            return "A greater value will produce a bigger outline";
-        }
-    },
-    status_lines_margins {
-        @Override
-        public String defaultValue() {
-            return "3,3,0,0";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.TEXT;
-        }
-
-        @Override
-        public String info() {
-            return "[horizontal_margin],[vertical_margin],[horizontal_padding],[vertical_padding]";
-        }
-    },
-    output_field_margins {
-        @Override
-        public String defaultValue() {
-            return "3,3,0,0";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.TEXT;
-        }
-
-        @Override
-        public String info() {
-            return "[horizontal_margin],[vertical_margin],[horizontal_padding],[vertical_padding]";
-        }
-    },
-    input_field_margins {
-        @Override
-        public String defaultValue() {
-            return "3,3,0,0";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.TEXT;
-        }
-
-        @Override
-        public String info() {
-            return "The dimension of the input field (where cmds are inserted). [horizontal_margin],[vertical_margin],[horizontal_padding],[vertical_padding]";
-        }
-    },
-    input_area_margins {
-        @Override
-        public String defaultValue() {
-            return "3,3,0,0";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.TEXT;
-        }
-
-        @Override
-        public String info() {
-            return "The dimension of the input area (prefix + input field + toolbar + suggestions). [horizontal_margin],[vertical_margin],[horizontal_padding],[vertical_padding]";
-        }
-    },
-    toolbar_margins {
-        @Override
-        public String defaultValue() {
-            return "3,3,0,0";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.TEXT;
-        }
-
-        @Override
-        public String info() {
-            return "[horizontal_margin],[vertical_margin],[horizontal_padding],[vertical_padding]";
-        }
-    },
-    suggestions_area_margin {
-        @Override
-        public String defaultValue() {
-            return "3,3,0,0";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.TEXT;
-        }
-
-        @Override
-        public String info() {
-            return "[horizontal_margin],[vertical_margin],[horizontal_padding],[vertical_padding]";
         }
     };
 

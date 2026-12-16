@@ -23,6 +23,7 @@ jsoup = "1.18.1"
 comparestring = "1.0.9"
 
 serialization = "1.12.0"
+composeBom = "2026.09.00"
 junit = "4.13.2"
 
 [libraries]
@@ -48,8 +49,12 @@ jsonsmart = { group = "net.minidev", name = "json-smart", version.ref = "jsonsma
 comparestring = { group = "it.andreuzzi", name = "CompareString2", version.ref = "comparestring" }
 
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization" }
+compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+compose-ui = { group = "androidx.compose.ui", name = "ui" }
+compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

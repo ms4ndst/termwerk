@@ -73,7 +73,11 @@ public class LongClickableSpan extends ClickableSpan {
     }
 
     public void onLongClick(View widget) {
-        if(execute(widget, longClickO, longIntentKey) && longPressVibrateDuration > 0) ((Vibrator) widget.getContext().getApplicationContext().getSystemService(Context.VIBRATOR_SERVICE)).vibrate(longPressVibrateDuration);
+        if(execute(widget, longClickO, longIntentKey)) vibrate(widget.getContext());
+    }
+
+    protected static void vibrate(Context context) {
+        if(longPressVibrateDuration > 0) ((Vibrator) context.getApplicationContext().getSystemService(Context.VIBRATOR_SERVICE)).vibrate(longPressVibrateDuration);
     }
 
     private static boolean execute(View v, Object o) {

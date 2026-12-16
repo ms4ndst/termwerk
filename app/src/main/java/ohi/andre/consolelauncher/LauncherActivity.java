@@ -48,7 +48,6 @@ import ohi.andre.consolelauncher.managers.xml.options.Behavior;
 import ohi.andre.consolelauncher.managers.xml.options.Notifications;
 import ohi.andre.consolelauncher.managers.xml.options.Theme;
 import ohi.andre.consolelauncher.managers.xml.options.Ui;
-import ohi.andre.consolelauncher.tuils.Assist;
 import ohi.andre.consolelauncher.tuils.CustomExceptionHandler;
 import ohi.andre.consolelauncher.tuils.LongClickableSpan;
 import ohi.andre.consolelauncher.tuils.PrivateIOReceiver;
@@ -374,8 +373,6 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable {
 
         in.in(Tuils.EMPTYSTRING);
         ui.focusTerminal();
-
-        if(fullscreen) Assist.assistActivity(this);
 
         for(String error : ThemeEngine.errors()) out.onOutput(ThemeEngine.errorColor(), error);
         themeWatch = ThemeEngine.watch(this, () -> {

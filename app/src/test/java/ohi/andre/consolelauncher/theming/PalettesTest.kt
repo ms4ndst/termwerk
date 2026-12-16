@@ -51,7 +51,7 @@ class PalettesTest {
 
     @Test fun everyColourOptionIsThemedExceptBoxesAndShadows() {
         val leftAlone = (Theme.entries + Suggestions.entries).filter { it.type() == XMLPrefsSave.COLOR && !OptionColors.covers(it) }.map { it.name }
-        assertTrue(leftAlone.toString(), leftAlone.all { it.endsWith("_bg") || it.endsWith("_bgrectcolor") || it.endsWith("_shadow_color") })
+        assertTrue(leftAlone.toString(), leftAlone.isEmpty())
     }
 
     @Test fun derivedAnsiColoursHaveTheRightHues() {

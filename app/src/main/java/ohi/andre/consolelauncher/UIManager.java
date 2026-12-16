@@ -13,8 +13,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.location.Location;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -25,30 +23,12 @@ import android.net.wifi.WifiManager;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Handler;
-import androidx.core.app.ActivityCompat;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
-import androidx.core.view.GestureDetectorCompat;
-import android.text.SpannableString;
 import android.text.TextUtils;
-import android.text.method.LinkMovementMethod;
 import android.util.DisplayMetrics;
-import android.view.GestureDetector;
-import android.view.GestureDetector.OnDoubleTapListener;
-import android.view.Gravity;
-import android.view.LayoutInflater;
-import android.view.MotionEvent;
 import android.view.View;
-import android.view.View.OnTouchListener;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.EditText;
-import android.widget.HorizontalScrollView;
-import android.widget.ImageButton;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.RelativeLayout;
-import android.widget.TextView;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -56,7 +36,6 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
-import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -68,26 +47,33 @@ import ohi.andre.consolelauncher.managers.NotesManager;
 import ohi.andre.consolelauncher.managers.TerminalManager;
 import ohi.andre.consolelauncher.managers.TimeManager;
 import ohi.andre.consolelauncher.managers.TuiLocationManager;
-import ohi.andre.consolelauncher.managers.suggestions.SuggestionTextWatcher;
 import ohi.andre.consolelauncher.managers.suggestions.SuggestionsManager;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
 import ohi.andre.consolelauncher.managers.xml.options.Suggestions;
 import ohi.andre.consolelauncher.managers.xml.options.Theme;
-import ohi.andre.consolelauncher.managers.xml.options.Toolbar;
 import ohi.andre.consolelauncher.managers.xml.options.Ui;
-import ohi.andre.consolelauncher.tuils.AllowEqualsSequence;
 import ohi.andre.consolelauncher.tuils.NetworkUtils;
-import ohi.andre.consolelauncher.tuils.OutlineEditText;
-import ohi.andre.consolelauncher.tuils.OutlineTextView;
 import ohi.andre.consolelauncher.tuils.Tuils;
 import ohi.andre.consolelauncher.tuils.interfaces.CommandExecuter;
 import ohi.andre.consolelauncher.tuils.interfaces.OnBatteryUpdate;
 import ohi.andre.consolelauncher.tuils.interfaces.OnRedirectionListener;
-import ohi.andre.consolelauncher.tuils.interfaces.OnTextChanged;
 import ohi.andre.consolelauncher.tuils.stuff.PolicyReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.text.style.ClickableSpan;
+import android.widget.Toast;
+import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
+import ohi.andre.consolelauncher.tuils.LongClickableSpan;
+import ohi.andre.consolelauncher.terminal.Entry;
+import ohi.andre.consolelauncher.terminal.Place;
+import ohi.andre.consolelauncher.terminal.TerminalActions;
+import ohi.andre.consolelauncher.terminal.TerminalState;
+import ohi.andre.consolelauncher.terminal.TerminalStyle;
+import ohi.andre.consolelauncher.terminal.TerminalText;
+import ohi.andre.consolelauncher.terminal.TerminalUi;
 
-public class UIManager implements OnTouchListener {
+public class UIManager {
 
     public static String ACTION_UPDATE_SUGGESTIONS = BuildConfig.APPLICATION_ID + ".ui_update_suggestions";
     public static String ACTION_UPDATE_HINT = BuildConfig.APPLICATION_ID + ".ui_update_hint";
@@ -125,7 +111,6 @@ public class UIManager implements OnTouchListener {
 
     private DevicePolicyManager policy;
     private ComponentName component;
-    private GestureDetectorCompat gestureDetector;
 
     SharedPreferences preferences;
 
@@ -135,21 +120,17 @@ public class UIManager implements OnTouchListener {
     int mediumPercentage, lowPercentage;
     String batteryFormat;
 
-    boolean hideToolbarNoInput;
-    View toolbarView;
+    private final TerminalState state = new TerminalState();
 
-    //    never access this directly, use getLabelView
-    private TextView[] labelViews = new TextView[Label.values().length];
+    private final float[] labelIndexes = new float[Label.values().length];
+    private final int[] labelSizes = new int[Label.values().length];
 
-    private float[] labelIndexes = new float[labelViews.length];
-    private int[] labelSizes = new int[labelViews.length];
-    private CharSequence[] labelTexts = new CharSequence[labelViews.length];
-
-    private TextView getLabelView(Label l) {
-        return labelViews[(int) labelIndexes[l.ordinal()]];
+    /** The format in the settings, or a short one if that's still the default: those were written for a line each. */
+    private static String statusFormat(XMLPrefsSave option, String compact) {
+        String format = XMLPrefsManager.get(option);
+        return format.equals(option.defaultValue()) ? compact : format;
     }
 
-    private int notesMaxLines;
     private NotesManager notesManager;
     private NotesRunnable notesRunnable;
     private class NotesRunnable implements Runnable {
@@ -160,7 +141,10 @@ public class UIManager implements OnTouchListener {
         public void run() {
             if(notesManager != null) {
                 if(notesManager.hasChanged) {
-                    UIManager.this.updateText(Label.notes, Tuils.span(mContext, labelSizes[Label.notes.ordinal()], notesManager.getNotes()));
+                    CharSequence text = notesManager.getNotes();
+//                    no room for "No notes", unless someone wrote their own text for it
+                    if(notesManager.isEmpty() && XMLPrefsManager.get(Ui.notes_header).equals(Ui.notes_header.defaultValue())) text = Tuils.EMPTYSTRING;
+                    UIManager.this.updateText(Label.notes, Tuils.span(mContext, labelSizes[Label.notes.ordinal()], text));
                 }
 
                 handler.postDelayed(this, updateTime);
@@ -186,7 +170,7 @@ public class UIManager implements OnTouchListener {
         @Override
         public void update(float p) {
             if(batteryFormat == null) {
-                batteryFormat = XMLPrefsManager.get(Behavior.battery_format);
+                batteryFormat = statusFormat(Behavior.battery_format, "bat %v%%(+/)");
 
                 Intent intent = mContext.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
                 if(intent == null) charging = false;
@@ -234,9 +218,6 @@ public class UIManager implements OnTouchListener {
             cp = value.matcher(cp).replaceAll(String.valueOf(percentage));
             cp = Tuils.patternNewline.matcher(cp).replaceAll(Tuils.NEWLINE);
             
-            // Prepend "Battery: " label
-            cp = "Battery: " + cp;
-
             UIManager.this.updateText(Label.battery, Tuils.span(mContext, cp, color, labelSizes[Label.battery.ordinal()]));
         }
 
@@ -269,7 +250,7 @@ public class UIManager implements OnTouchListener {
         @Override
         public void run() {
             if(storageFormat == null) {
-                storageFormat = XMLPrefsManager.get(Behavior.storage_format);
+                storageFormat = statusFormat(Behavior.storage_format, "disk %iavgbG free");
                 color = XMLPrefsManager.getColor(Theme.storage_color);
             }
 
@@ -388,7 +369,7 @@ public class UIManager implements OnTouchListener {
         @Override
         public void run() {
             if(ramFormat == null) {
-                ramFormat = XMLPrefsManager.get(Behavior.ram_format);
+                ramFormat = statusFormat(Behavior.ram_format, "ram %avgbG free");
 
                 color = XMLPrefsManager.getColor(Theme.ram_color);
             }
@@ -498,7 +479,7 @@ public class UIManager implements OnTouchListener {
         @Override
         public void run() {
             if (format == null) {
-                format = XMLPrefsManager.get(Behavior.network_info_format);
+                format = statusFormat(Behavior.network_info_format, "%(wifi %wn/%[%dt/offline])");
                 color = XMLPrefsManager.getColor(Theme.network_info_color);
                 maxDepth = XMLPrefsManager.getInt(Behavior.max_optional_depth);
 
@@ -588,7 +569,9 @@ public class UIManager implements OnTouchListener {
             copy = w2.matcher(copy).replaceAll(wifiOn ? ON : OFF);
             copy = w3.matcher(copy).replaceAll(wifiOn ? _true : _false);
             copy = w4.matcher(copy).replaceAll(wifiOn ? TRUE : FALSE);
-            copy = wn.matcher(copy).replaceAll(wifiName != null ? wifiName.replaceAll("\"", Tuils.EMPTYSTRING) : "null");
+            //            Android only tells the name to apps that may know the location
+            boolean nameKnown = wifiName != null && !wifiName.equals(WifiManager.UNKNOWN_SSID);
+            copy = wn.matcher(copy).replaceAll(nameKnown ? Matcher.quoteReplacement(wifiName.replaceAll("\"", Tuils.EMPTYSTRING)) : Tuils.EMPTYSTRING);
             copy = d0.matcher(copy).replaceAll(mobileOn ? one : zero);
             copy = d1.matcher(copy).replaceAll(mobileOn ? on : off);
             copy = d2.matcher(copy).replaceAll(mobileOn ? ON : OFF);
@@ -767,39 +750,22 @@ public class UIManager implements OnTouchListener {
         }
     }
 
-//    you need to use labelIndexes[i]
     private void updateText(Label l, CharSequence s) {
-        labelTexts[l.ordinal()] = s;
-
-        int base = (int) labelIndexes[l.ordinal()];
-
-        List<Float> indexs = new ArrayList<>();
-        for(int count = 0; count < Label.values().length; count++) {
-            if((int) labelIndexes[count] == base && labelTexts[count] != null) indexs.add(labelIndexes[count]);
-        }
-//        now I'm sorting the labels on the same line for decimals (2.1, 2.0, ...)
-        Collections.sort(indexs);
-
-        CharSequence sequence = Tuils.EMPTYSTRING;
-
-        for(int c = 0; c < indexs.size(); c++) {
-            float i = indexs.get(c);
-
-            for(int a = 0; a < Label.values().length; a++) {
-                if(i == labelIndexes[a] && labelTexts[a] != null) sequence = TextUtils.concat(sequence, labelTexts[a]);
-            }
+        Place place;
+        switch (l) {
+            case device: place = Place.Session; break;
+            case battery: case time: place = Place.Main; break;
+            case notes: place = Place.Notes; break;
+            default: place = Place.More;
         }
 
-        if(sequence.length() == 0) labelViews[base].setVisibility(View.GONE);
-        else {
-            labelViews[base].setVisibility(View.VISIBLE);
-            labelViews[base].setText(sequence);
-        }
+//        a status line is one line
+        while(place != Place.Notes && TextUtils.indexOf(s, Tuils.NEWLINE) != -1) s = TextUtils.replace(s, new String[] {Tuils.NEWLINE}, new CharSequence[] {"  "});
+
+        state.setStatus(l.name(), place, labelIndexes[l.ordinal()], s);
     }
 
     private SuggestionsManager suggestionsManager;
-
-    private TextView terminalView;
 
     private String doubleTapCmd;
     private boolean lockOnDbTap;
@@ -831,7 +797,7 @@ public class UIManager implements OnTouchListener {
                 String action = intent.getAction();
 
                 if(action.equals(ACTION_UPDATE_SUGGESTIONS)) {
-                    if(suggestionsManager != null) suggestionsManager.requestSuggestion(Tuils.EMPTYSTRING);
+                    if(suggestionsManager != null) suggestionsManager.requestSuggestion(mTerminalAdapter.getInput());
                 } else if(action.equals(ACTION_UPDATE_HINT)) {
                     mTerminalAdapter.setDefaultHint();
                 } else if(action.equals(ACTION_ROOT)) {
@@ -860,7 +826,7 @@ public class UIManager implements OnTouchListener {
                 } else if(action.equals(ACTION_CLEAR)) {
                     mTerminalAdapter.clear();
                     if (suggestionsManager != null)
-                        suggestionsManager.requestSuggestion(Tuils.EMPTYSTRING);
+                        suggestionsManager.requestSuggestion(mTerminalAdapter.getInput());
                 } else if(action.equals(ACTION_WEATHER)) {
                     Calendar c = Calendar.getInstance();
 
@@ -937,91 +903,10 @@ public class UIManager implements OnTouchListener {
             rootView.setBackgroundColor(XMLPrefsManager.getColor(Theme.overlay_color));
         }
 
-//        scrolllllll
-        if(XMLPrefsManager.getBoolean(Behavior.auto_scroll)) {
-            rootView.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-                int heightDiff = rootView.getRootView().getHeight() - rootView.getHeight();
-                if (heightDiff > Tuils.dpToPx(context, 200)) { // if more than 200 dp, it's probably a keyboard...
-                    if(mTerminalAdapter != null) mTerminalAdapter.scrollToEnd();
-                }
-            });
-        }
-
         clearOnLock = XMLPrefsManager.getBoolean(Behavior.clear_on_lock);
 
         lockOnDbTap = XMLPrefsManager.getBoolean(Behavior.double_tap_lock);
         doubleTapCmd = XMLPrefsManager.get(Behavior.double_tap_cmd);
-        if(!lockOnDbTap && doubleTapCmd == null) {
-            policy = null;
-            component = null;
-            gestureDetector = null;
-        } else {
-            gestureDetector = new GestureDetectorCompat(mContext, new GestureDetector.OnGestureListener() {
-                @Override
-                public boolean onDown(MotionEvent e) {
-                    return false;
-                }
-
-                @Override
-                public void onShowPress(MotionEvent e) {}
-
-                @Override
-                public boolean onSingleTapUp(MotionEvent e) {
-                    return false;
-                }
-
-                @Override
-                public boolean onScroll(MotionEvent e1, MotionEvent e2, float distanceX, float distanceY) {
-                    return false;
-                }
-
-                @Override
-                public void onLongPress(MotionEvent e) {}
-
-                @Override
-                public boolean onFling(MotionEvent e1, MotionEvent e2, float velocityX, float velocityY) {
-                    return false;
-                }
-            });
-
-            gestureDetector.setOnDoubleTapListener(new OnDoubleTapListener() {
-
-                @Override
-                public boolean onSingleTapConfirmed(MotionEvent e) {
-                    return false;
-                }
-
-                @Override
-                public boolean onDoubleTapEvent(MotionEvent e) {
-                    return true;
-                }
-
-                @Override
-                public boolean onDoubleTap(MotionEvent e) {
-
-                    if(doubleTapCmd != null && doubleTapCmd.length() > 0) {
-                        String input = mTerminalAdapter.getInput();
-                        mTerminalAdapter.setInput(doubleTapCmd);
-                        mTerminalAdapter.simulateEnter();
-                        mTerminalAdapter.setInput(input);
-                    }
-
-                    if(lockOnDbTap) {
-                        boolean admin = policy.isAdminActive(component);
-
-                        if (!admin) {
-                            Intent i = Tuils.requestAdmin(component, mContext.getString(R.string.admin_permission));
-                            mContext.startActivity(i);
-                        } else {
-                            policy.lockNow();
-                        }
-                    }
-
-                    return true;
-                }
-            });
-        }
-
         int[] displayMargins = getListOfIntValues(XMLPrefsManager.get(Ui.display_margin_mm), 4, 0);
         DisplayMetrics metrics = mContext.getResources().getDisplayMetrics();
         rootView.setPadding(Tuils.mmToPx(metrics, displayMargins[0]), Tuils.mmToPx(metrics, displayMargins[1]), Tuils.mmToPx(metrics, displayMargins[2]), Tuils.mmToPx(metrics, displayMargins[3]));
@@ -1036,18 +921,6 @@ public class UIManager implements OnTouchListener {
         labelSizes[Label.weather.ordinal()] = XMLPrefsManager.getInt(Ui.weather_size);
         labelSizes[Label.unlock.ordinal()] = XMLPrefsManager.getInt(Ui.unlock_size);
 
-        labelViews = new TextView[] {
-                (TextView) rootView.findViewById(R.id.tv0),
-                (TextView) rootView.findViewById(R.id.tv1),
-                (TextView) rootView.findViewById(R.id.tv2),
-                (TextView) rootView.findViewById(R.id.tv3),
-                (TextView) rootView.findViewById(R.id.tv4),
-                (TextView) rootView.findViewById(R.id.tv5),
-                (TextView) rootView.findViewById(R.id.tv6),
-                (TextView) rootView.findViewById(R.id.tv7),
-                (TextView) rootView.findViewById(R.id.tv8),
-        };
-
         boolean[] show = new boolean[Label.values().length];
         show[Label.notes.ordinal()] = XMLPrefsManager.getBoolean(Ui.show_notes);
         show[Label.ram.ordinal()] = XMLPrefsManager.getBoolean(Ui.show_ram);
@@ -1059,122 +932,15 @@ public class UIManager implements OnTouchListener {
         show[Label.weather.ordinal()] = XMLPrefsManager.getBoolean(Ui.show_weather);
         show[Label.unlock.ordinal()] = XMLPrefsManager.getBoolean(Ui.show_unlock_counter);
 
-        float[] indexes = new float[Label.values().length];
-        indexes[Label.notes.ordinal()] = show[Label.notes.ordinal()] ? XMLPrefsManager.getFloat(Ui.notes_index) : Integer.MAX_VALUE;
-        // Swap time and ram indexes so time appears above ram, and network with ram so wifi appears below time
-        indexes[Label.ram.ordinal()] = show[Label.ram.ordinal()] ? XMLPrefsManager.getFloat(Ui.network_index) : Integer.MAX_VALUE;
-        indexes[Label.device.ordinal()] = show[Label.device.ordinal()] ? XMLPrefsManager.getFloat(Ui.device_index) : Integer.MAX_VALUE;
-        indexes[Label.time.ordinal()] = show[Label.time.ordinal()] ? XMLPrefsManager.getFloat(Ui.ram_index) : Integer.MAX_VALUE;
-        indexes[Label.battery.ordinal()] = show[Label.battery.ordinal()] ? XMLPrefsManager.getFloat(Ui.battery_index) : Integer.MAX_VALUE;
-        indexes[Label.network.ordinal()] = show[Label.network.ordinal()] ? XMLPrefsManager.getFloat(Ui.time_index) : Integer.MAX_VALUE;
-        indexes[Label.storage.ordinal()] = show[Label.storage.ordinal()] ? XMLPrefsManager.getFloat(Ui.storage_index) : Integer.MAX_VALUE;
-        indexes[Label.weather.ordinal()] = show[Label.weather.ordinal()] ? XMLPrefsManager.getFloat(Ui.weather_index) : Integer.MAX_VALUE;
-        indexes[Label.unlock.ordinal()] = show[Label.unlock.ordinal()] ? XMLPrefsManager.getFloat(Ui.unlock_index) : Integer.MAX_VALUE;
-
-        int[] statusLineAlignments = getListOfIntValues(XMLPrefsManager.get(Ui.status_lines_alignment), 9, -1);
-
-        String[] statusLinesBgRectColors = getListOfStringValues(XMLPrefsManager.get(Theme.status_lines_bgrectcolor), 9, "#ff000000");
-        String[] otherBgRectColors = {
-                XMLPrefsManager.get(Theme.input_bgrectcolor),
-                XMLPrefsManager.get(Theme.output_bgrectcolor),
-                XMLPrefsManager.get(Theme.suggestions_bgrectcolor),
-                XMLPrefsManager.get(Theme.toolbar_bgrectcolor)
-        };
-        String[] bgRectColors = new String[statusLinesBgRectColors.length + otherBgRectColors.length];
-        System.arraycopy(statusLinesBgRectColors, 0, bgRectColors, 0, statusLinesBgRectColors.length);
-        System.arraycopy(otherBgRectColors, 0, bgRectColors, statusLinesBgRectColors.length, otherBgRectColors.length);
-
-        String[] statusLineBgColors = getListOfStringValues(XMLPrefsManager.get(Theme.status_lines_bg), 9, "#00000000");
-        String[] otherBgColors = {
-                XMLPrefsManager.get(Theme.input_bg),
-                XMLPrefsManager.get(Theme.output_bg),
-                XMLPrefsManager.get(Theme.suggestions_bg),
-                XMLPrefsManager.get(Theme.toolbar_bg)
-        };
-        String[] bgColors = new String[statusLineBgColors.length + otherBgColors.length];
-        System.arraycopy(statusLineBgColors, 0, bgColors, 0, statusLineBgColors.length);
-        System.arraycopy(otherBgColors, 0, bgColors, statusLineBgColors.length, otherBgColors.length);
-
-        String[] statusLineOutlineColors = getListOfStringValues(XMLPrefsManager.get(Theme.status_lines_shadow_color), 9, "#00000000");
-        String[] otherOutlineColors = {
-                XMLPrefsManager.get(Theme.input_shadow_color),
-                XMLPrefsManager.get(Theme.output_shadow_color),
-        };
-        String[] outlineColors = new String[statusLineOutlineColors.length + otherOutlineColors.length];
-        System.arraycopy(statusLineOutlineColors, 0, outlineColors, 0, statusLineOutlineColors.length);
-        System.arraycopy(otherOutlineColors, 0, outlineColors, 9, otherOutlineColors.length);
-
-        int shadowXOffset, shadowYOffset;
-        float shadowRadius;
-        String[] shadowParams = getListOfStringValues(XMLPrefsManager.get(Ui.shadow_params), 3, "0");
-        shadowXOffset = Integer.parseInt(shadowParams[0]);
-        shadowYOffset = Integer.parseInt(shadowParams[1]);
-        shadowRadius = Float.parseFloat(shadowParams[2]);
-
-        final int INPUT_BGCOLOR_INDEX = 9;
-        final int OUTPUT_BGCOLOR_INDEX = 10;
-        final int SUGGESTIONS_BGCOLOR_INDEX = 11;
-        final int TOOLBAR_BGCOLOR_INDEX = 12;
-
-        int strokeWidth, cornerRadius;
-        String[] rectParams = getListOfStringValues(XMLPrefsManager.get(Ui.bgrect_params), 2, "0");
-        strokeWidth = Integer.parseInt(rectParams[0]);
-        cornerRadius = Integer.parseInt(rectParams[1]);
-
-        final int OUTPUT_MARGINS_INDEX = 1;
-        final int INPUTAREA_MARGINS_INDEX = 2;
-        final int INPUTFIELD_MARGINS_INDEX = 3;
-        final int TOOLBAR_MARGINS_INDEX = 4;
-        final int SUGGESTIONS_MARGINS_INDEX = 5;
-
-        final int[][] margins = new int[6][4];
-        margins[0] = getListOfIntValues(XMLPrefsManager.get(Ui.status_lines_margins), 4, 0);
-        margins[1] = getListOfIntValues(XMLPrefsManager.get(Ui.output_field_margins), 4, 0);
-        margins[2] = getListOfIntValues(XMLPrefsManager.get(Ui.input_area_margins), 4, 0);
-        margins[3] = getListOfIntValues(XMLPrefsManager.get(Ui.input_field_margins), 4, 0);
-        margins[4] = getListOfIntValues(XMLPrefsManager.get(Ui.toolbar_margins), 4, 0);
-        margins[5] = getListOfIntValues(XMLPrefsManager.get(Ui.suggestions_area_margin), 4, 0);
-
-        AllowEqualsSequence sequence = new AllowEqualsSequence(indexes, Label.values());
-
-        LinearLayout lViewsParent = (LinearLayout) labelViews[0].getParent();
-
-        int effectiveCount = 0;
-        for(int count = 0; count < labelViews.length; count++) {
-            labelViews[count].setOnTouchListener(this);
-
-            Object[] os = sequence.get(count);
-
-//            views on the same line
-            for(int j = 0; j < os.length; j++) {
-//                i is the object gave to the constructor
-                int i = ((Label) os[j]).ordinal();
-//                v is the adjusted index (2.0, 2.1, 2.2, ...)
-                float v = (float) count + ((float) j * 0.1f);
-
-                labelIndexes[i] = v;
-            }
-
-            if(count >= sequence.getMinKey() && count <= sequence.getMaxKey() && os.length > 0) {
-                labelViews[count].setTypeface(Tuils.getTypeface(context));
-
-                int ec = effectiveCount++;
-
-//                -1 = left     0 = center     1 = right
-                int p = statusLineAlignments[ec];
-                if(p >= 0) labelViews[count].setGravity(p == 0 ? Gravity.CENTER_HORIZONTAL : Gravity.RIGHT);
-
-                if(count != labelIndexes[Label.notes.ordinal()]) {
-                    labelViews[count].setVerticalScrollBarEnabled(false);
-                }
-
-                applyBgRect(labelViews[count], bgRectColors[count], bgColors[count], margins[0], strokeWidth, cornerRadius);
-                applyShadow(labelViews[count], outlineColors[count], shadowXOffset, shadowYOffset, shadowRadius);
-            } else {
-                lViewsParent.removeView(labelViews[count]);
-                labelViews[count] = null;
-            }
-        }
+        labelIndexes[Label.notes.ordinal()] = XMLPrefsManager.getFloat(Ui.notes_index);
+        labelIndexes[Label.ram.ordinal()] = XMLPrefsManager.getFloat(Ui.ram_index);
+        labelIndexes[Label.device.ordinal()] = XMLPrefsManager.getFloat(Ui.device_index);
+        labelIndexes[Label.time.ordinal()] = XMLPrefsManager.getFloat(Ui.time_index);
+        labelIndexes[Label.battery.ordinal()] = XMLPrefsManager.getFloat(Ui.battery_index);
+        labelIndexes[Label.network.ordinal()] = XMLPrefsManager.getFloat(Ui.network_index);
+        labelIndexes[Label.storage.ordinal()] = XMLPrefsManager.getFloat(Ui.storage_index);
+        labelIndexes[Label.weather.ordinal()] = XMLPrefsManager.getFloat(Ui.weather_index);
+        labelIndexes[Label.unlock.ordinal()] = XMLPrefsManager.getFloat(Ui.unlock_index);
 
         if (show[Label.ram.ordinal()]) {
             ramRunnable = new RamRunnable();
@@ -1193,7 +959,7 @@ public class UIManager implements OnTouchListener {
             Pattern USERNAME = Pattern.compile("%u", Pattern.CASE_INSENSITIVE | Pattern.LITERAL);
             Pattern DV = Pattern.compile("%d", Pattern.CASE_INSENSITIVE | Pattern.LITERAL);
 
-            String deviceFormat = XMLPrefsManager.get(Behavior.device_format);
+            String deviceFormat = statusFormat(Behavior.device_format, "%d");
 
             String username = XMLPrefsManager.get(Ui.username);
             String deviceName = XMLPrefsManager.get(Ui.deviceName);
@@ -1229,37 +995,10 @@ public class UIManager implements OnTouchListener {
             handler.post(networkRunnable);
         }
 
-        final TextView notesView = getLabelView(Label.notes);
-        notesManager = new NotesManager(context, notesView);
+        notesManager = new NotesManager(context);
         if(show[Label.notes.ordinal()]) {
             notesRunnable = new NotesRunnable();
             handler.post(notesRunnable);
-
-            notesView.setMovementMethod(new LinkMovementMethod());
-
-            notesMaxLines = XMLPrefsManager.getInt(Ui.notes_max_lines);
-            if(notesMaxLines > 0) {
-                notesView.setMaxLines(notesMaxLines);
-                notesView.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-//                notesView.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
-//                notesView.setVerticalScrollBarEnabled(true);
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB && XMLPrefsManager.getBoolean(Ui.show_scroll_notes_message)) {
-                    notesView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-
-                        int linesBefore = Integer.MIN_VALUE;
-
-                        @Override
-                        public void onGlobalLayout() {
-                            if(notesView.getLineCount() > notesMaxLines && linesBefore <= notesMaxLines) {
-                                Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.note_max_reached);
-                            }
-
-                            linesBefore = notesView.getLineCount();
-                        }
-                    });
-                }
-            }
         }
 
         if(show[Label.weather.ordinal()]) {
@@ -1277,7 +1016,7 @@ public class UIManager implements OnTouchListener {
             unlockTimes = preferences.getInt(UNLOCK_KEY, 0);
 
             unlockColor = XMLPrefsManager.getColor(Theme.unlock_counter_color);
-            unlockFormat = XMLPrefsManager.get(Behavior.unlock_counter_format);
+            unlockFormat = statusFormat(Behavior.unlock_counter_format, "unlocked %cx");
             notAvailableText = XMLPrefsManager.get(Behavior.not_available_text);
             unlockTimeDivider = XMLPrefsManager.get(Behavior.unlock_time_divider);
             unlockTimeDivider = Tuils.patternNewline.matcher(unlockTimeDivider).replaceAll(Tuils.NEWLINE);
@@ -1298,118 +1037,114 @@ public class UIManager implements OnTouchListener {
             nextUnlockCycleRestart = preferences.getLong(NEXT_UNLOCK_CYCLE_RESTART, 0);
 //            Tuils.log("set", nextUnlockCycleRestart);
 
+//            how many unlock times the format shows, if any
             m = timePattern.matcher(unlockFormat);
-            if(m.find()) {
-                String s = m.group(3);
-                if(s == null || s.length() == 0) s = "1";
+            int times = 1;
+            if(m.find() && m.group(3) != null) times = Math.max(1, Integer.parseInt(m.group(3)));
 
-                lastUnlocks = new long[Integer.parseInt(s)];
+            lastUnlocks = new long[times];
+            Arrays.fill(lastUnlocks, -1);
 
-                for(int c = 0; c < lastUnlocks.length; c++) {
-                    lastUnlocks[c] = -1;
-                }
-
-                registerLockReceiver();
-                handler.post(unlockTimeRunnable);
-            } else {
-                lastUnlocks = null;
-            }
+            registerLockReceiver();
+            handler.post(unlockTimeRunnable);
         }
 
-        final boolean inputBottom = XMLPrefsManager.getBoolean(Ui.input_bottom);
-        int layoutId = inputBottom ? R.layout.input_down_layout : R.layout.input_up_layout;
-
-        LayoutInflater inflater = (LayoutInflater) mContext.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
-        View inputOutputView = inflater.inflate(layoutId, null);
-        rootView.addView(inputOutputView);
-
-        terminalView = (TextView) inputOutputView.findViewById(R.id.terminal_view);
-        terminalView.setOnTouchListener(this);
-        ((View) terminalView.getParent().getParent()).setOnTouchListener(this);
-
-        applyBgRect(terminalView, bgRectColors[OUTPUT_BGCOLOR_INDEX], bgColors[OUTPUT_BGCOLOR_INDEX], margins[OUTPUT_MARGINS_INDEX], strokeWidth, cornerRadius);
-        applyShadow(terminalView, outlineColors[OUTPUT_BGCOLOR_INDEX], shadowXOffset, shadowYOffset, shadowRadius);
-
-        final EditText inputView = (EditText) inputOutputView.findViewById(R.id.input_view);
-        TextView prefixView = (TextView) inputOutputView.findViewById(R.id.prefix_view);
-
-        applyBgRect(inputOutputView.findViewById(R.id.input_group), bgRectColors[INPUT_BGCOLOR_INDEX], bgColors[INPUT_BGCOLOR_INDEX], margins[INPUTAREA_MARGINS_INDEX], strokeWidth, cornerRadius);
-        applyShadow(inputView, outlineColors[INPUT_BGCOLOR_INDEX], shadowXOffset, shadowYOffset, shadowRadius);
-        applyShadow(prefixView, outlineColors[INPUT_BGCOLOR_INDEX], shadowXOffset, shadowYOffset, shadowRadius);
-
-        applyMargins(inputView, margins[INPUTFIELD_MARGINS_INDEX]);
-        applyMargins(prefixView, margins[INPUTFIELD_MARGINS_INDEX]);
-
-        ImageView submitView = (ImageView) inputOutputView.findViewById(R.id.submit_tv);
-        boolean showSubmit = XMLPrefsManager.getBoolean(Ui.show_enter_button);
-        if (!showSubmit) {
-            submitView.setVisibility(View.GONE);
-            submitView = null;
+        mTerminalAdapter = new TerminalManager(context, state, mainPack, executer);
+        if(XMLPrefsManager.getBoolean(Suggestions.show_suggestions)) {
+            suggestionsManager = new SuggestionsManager(state, mainPack, mTerminalAdapter);
         }
 
-//        final ImageButton finalSubmitView = submitView;
-//        inputView.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
-//            @Override
-//            public boolean onPreDraw() {
-//                Tuils.scaleImage(finalSubmitView, 20, 20);
-//
-//                inputView.getViewTreeObserver().removeOnPreDrawListener(this);
-//
-//                return false;
-//            }
-//        });
+//        popup menus need a view to open from; this one is moved to where the finger is
+        anchor = new View(context);
+        rootView.addView(anchor, new ViewGroup.LayoutParams(1, 1));
+        ((Activity) context).registerForContextMenu(anchor);
 
-//        toolbar
-        boolean showToolbar = XMLPrefsManager.getBoolean(Toolbar.show_toolbar);
-        ImageButton backView = null;
-        ImageButton nextView = null;
-        ImageButton deleteView = null;
-        ImageButton pasteView = null;
+        TerminalUi.show(rootView, state, new TerminalStyle(context, mainPack.appsManager.groups), mTerminalAdapter::getPromptPrefix, new Actions());
+    }
 
-        if(!showToolbar) {
-            inputOutputView.findViewById(R.id.tools_view).setVisibility(View.GONE);
-            toolbarView = null;
-        } else {
-            backView = (ImageButton) inputOutputView.findViewById(R.id.back_view);
-            nextView = (ImageButton) inputOutputView.findViewById(R.id.next_view);
-            deleteView = (ImageButton) inputOutputView.findViewById(R.id.delete_view);
-            pasteView = (ImageButton) inputOutputView.findViewById(R.id.paste_view);
+    private final View anchor;
 
-            toolbarView = inputOutputView.findViewById(R.id.tools_view);
-            hideToolbarNoInput = XMLPrefsManager.getBoolean(Toolbar.hide_toolbar_no_input);
+    private View anchorAt(float x, float y) {
+        anchor.setX(x);
+        anchor.setY(y);
+        return anchor;
+    }
 
-            applyBgRect(toolbarView, bgRectColors[TOOLBAR_BGCOLOR_INDEX], bgColors[TOOLBAR_BGCOLOR_INDEX], margins[TOOLBAR_MARGINS_INDEX], strokeWidth, cornerRadius);
+    private class Actions implements TerminalActions {
+        private final boolean doubleTapDoesSomething = lockOnDbTap || (doubleTapCmd != null && doubleTapCmd.length() > 0);
+
+        @Override public void submit() { mTerminalAdapter.simulateEnter(); }
+        @Override public void previousCommand() { mTerminalAdapter.onBackPressed(); }
+        @Override public void nextCommand() { mTerminalAdapter.onNextPressed(); }
+        @Override public void paste() { mTerminalAdapter.paste(); }
+        @Override public void clearInput() { mTerminalAdapter.setInput(Tuils.EMPTYSTRING); }
+        @Override public void clearScreen() { mTerminalAdapter.clear(); }
+
+        @Override
+        public void inputChanged(String text) {
+            if(suggestionsManager != null) suggestionsManager.requestSuggestion(text);
         }
 
-        mTerminalAdapter = new TerminalManager(terminalView, inputView, prefixView, submitView, backView, nextView, deleteView, pasteView, context, mainPack, executer);
-
-        if (XMLPrefsManager.getBoolean(Suggestions.show_suggestions)) {
-            HorizontalScrollView sv = (HorizontalScrollView) rootView.findViewById(R.id.suggestions_container);
-            sv.setFocusable(false);
-            sv.setOnFocusChangeListener((v, hasFocus) -> {
-                if(hasFocus) {
-                    v.clearFocus();
-                }
-            });
-            applyBgRect(sv, bgRectColors[SUGGESTIONS_BGCOLOR_INDEX], bgColors[SUGGESTIONS_BGCOLOR_INDEX], margins[SUGGESTIONS_MARGINS_INDEX], strokeWidth, cornerRadius);
-
-            LinearLayout suggestionsView = (LinearLayout) rootView.findViewById(R.id.suggestions_group);
-
-            suggestionsManager = new SuggestionsManager(suggestionsView, mainPack, mTerminalAdapter);
-
-            inputView.addTextChangedListener(new SuggestionTextWatcher(suggestionsManager, (currentText, before) -> {
-                if(!hideToolbarNoInput) return;
-
-                if(currentText.length() == 0) toolbarView.setVisibility(View.GONE);
-                else if(before == 0) toolbarView.setVisibility(View.VISIBLE);
-            }));
-        } else {
-            rootView.findViewById(R.id.suggestions_group).setVisibility(View.GONE);
+        @Override
+        public void complete() {
+            if(suggestionsManager != null) suggestionsManager.completeFirst();
         }
 
-        int drawTimes = XMLPrefsManager.getInt(Ui.text_redraw_times);
-        if(drawTimes <= 0) drawTimes = 1;
-        OutlineTextView.redrawTimes = drawTimes;
+        @Override
+        public void use(SuggestionsManager.Suggestion suggestion) {
+            suggestionsManager.clickSuggestion(suggestion);
+        }
+
+        @Override
+        public void longPress(SuggestionsManager.Suggestion suggestion, float x, float y) {
+            anchorAt(x, y).setTag(R.id.suggestion_id, suggestion);
+            anchor.showContextMenu();
+        }
+
+        @Override
+        public boolean tap(CharSequence text, int offset) {
+            ClickableSpan span = TerminalText.clickableAt(text, offset);
+            if(span == null) return false;
+            span.onClick(anchor);
+            return true;
+        }
+
+        @Override
+        public boolean longPress(CharSequence text, int offset, float x, float y) {
+            ClickableSpan span = TerminalText.clickableAt(text, offset);
+            if(!(span instanceof LongClickableSpan)) return false;
+            ((LongClickableSpan) span).onLongClick(anchorAt(x, y));
+            return true;
+        }
+
+        @Override
+        public void copyOutput(Entry entry) {
+            String output = entry.isCommand() ? state.outputOf(entry) : entry.getBlock() == 0 ? entry.getText().toString() : state.outputOf(entry);
+            if(output.length() == 0) return;
+            ClipboardManager clipboard = (ClipboardManager) mContext.getSystemService(Context.CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText("output", output));
+//            newer versions say so themselves
+            if(Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(mContext, R.string.copied, Toast.LENGTH_SHORT).show();
+        }
+
+        @Override
+        public Runnable getDoubleTap() {
+            return doubleTapDoesSomething ? UIManager.this::onDoubleTap : null;
+        }
+    }
+
+    private void onDoubleTap() {
+        if(doubleTapCmd != null && doubleTapCmd.length() > 0) {
+            String input = mTerminalAdapter.getInput();
+            mTerminalAdapter.setInput(doubleTapCmd);
+            mTerminalAdapter.simulateEnter();
+            mTerminalAdapter.setInput(input);
+        }
+
+        if(lockOnDbTap) {
+            if(policy.isAdminActive(component)) policy.lockNow();
+            else mContext.startActivity(Tuils.requestAdmin(component, mContext.getString(R.string.admin_permission)));
+        }
     }
 
     public static int[] getListOfIntValues(String values, int length, int defaultValue) {
@@ -1417,26 +1152,14 @@ public class UIManager implements OnTouchListener {
         values = removeSquareBrackets(values);
         String[] split = values.split(",");
         int c = 0;
-        for(; c < split.length; c++) {
+        for(; c < Math.min(split.length, length); c++) {
             try {
                 is[c] = Integer.parseInt(split[c]);
             } catch (Exception e) {
                 is[c] = defaultValue;
             }
         }
-        while(c < split.length) is[c] = defaultValue;
-
-        return is;
-    }
-
-    public static String[] getListOfStringValues(String values, int length, String defaultValue) {
-        String[] is = new String[length];
-        String[] split = values.split(",");
-
-        int len = Math.min(split.length, is.length);
-        System.arraycopy(split, 0, is, 0, len);
-
-        while(len < is.length) is[len++] = defaultValue;
+        while(c < length) is[c++] = defaultValue;
 
         return is;
     }
@@ -1446,51 +1169,6 @@ public class UIManager implements OnTouchListener {
         return sbPattern.matcher(s).replaceAll(Tuils.EMPTYSTRING);
     }
 
-//    0 = ext hor
-//    1 = ext ver
-//    2 = int hor
-//    3 = int ver
-    private static void applyBgRect(View v, String strokeColor, String bgColor, int[] spaces, int strokeWidth, int cornerRadius) {
-        try {
-            GradientDrawable d = new GradientDrawable();
-            d.setShape(GradientDrawable.RECTANGLE);
-            d.setCornerRadius(cornerRadius);
-
-            if(!(strokeColor.startsWith("#00") && strokeColor.length() == 9)) {
-                d.setStroke(strokeWidth, Color.parseColor(strokeColor));
-            }
-
-            applyMargins(v, spaces);
-
-            d.setColor(Color.parseColor(bgColor));
-            v.setBackgroundDrawable(d);
-        } catch (Exception e) {
-            Tuils.toFile(e);
-            Tuils.log(e);
-        }
-    }
-
-    private static void applyMargins(View v, int[] margins) {
-        v.setPadding(margins[2], margins[3], margins[2], margins[3]);
-
-        ViewGroup.LayoutParams params = v.getLayoutParams();
-        if(params instanceof RelativeLayout.LayoutParams) {
-            ((RelativeLayout.LayoutParams) params).setMargins(margins[0], margins[1], margins[0], margins[1]);
-        } else if(params instanceof LinearLayout.LayoutParams) {
-            ((LinearLayout.LayoutParams) params).setMargins(margins[0], margins[1], margins[0], margins[1]);
-        }
-    }
-
-    private static void applyShadow(TextView v, String color, int x, int y, float radius) {
-        if(!(color.startsWith("#00") && color.length() == 9)) {
-            v.setShadowLayer(radius, x, y, Color.parseColor(color));
-            v.setTag(OutlineTextView.SHADOW_TAG);
-
-//            if(radius > v.getPaddingTop()) v.setPadding(v.getPaddingLeft(), (int) Math.floor(radius), v.getPaddingRight(), (int) Math.floor(radius));
-//            if(radius > v.getPaddingLeft()) v.setPadding((int) Math.floor(radius), v.getPaddingTop(), (int) Math.floor(radius), v.getPaddingBottom());
-        }
-    }
-
     public void dispose() {
         if(handler != null) {
             handler.removeCallbacksAndMessages(null);
@@ -1498,6 +1176,7 @@ public class UIManager implements OnTouchListener {
         }
 
         if(suggestionsManager != null) suggestionsManager.dispose();
+        mTerminalAdapter.dispose();
         if(notesManager != null) notesManager.dispose(mContext);
         LocalBroadcastManager.getInstance(mContext.getApplicationContext()).unregisterReceiver(receiver);
         Tuils.unregisterBatteryReceiver(mContext);
@@ -1508,13 +1187,11 @@ public class UIManager implements OnTouchListener {
     }
 
     public void openKeyboard() {
-        mTerminalAdapter.requestInputFocus();
-        imm.showSoftInput(mTerminalAdapter.getInputView(), InputMethodManager.SHOW_IMPLICIT);
-//        mTerminalAdapter.scrollToEnd();
+        state.requestKeyboard();
     }
 
     public void closeKeyboard() {
-        imm.hideSoftInputFromWindow(mTerminalAdapter.getInputWindowToken(), 0);
+        imm.hideSoftInputFromWindow(anchor.getWindowToken(), 0);
     }
 
     public void onStart(boolean openKeyboardOnStart) {
@@ -1526,7 +1203,6 @@ public class UIManager implements OnTouchListener {
             return;
 
         mTerminalAdapter.setInput(s);
-        mTerminalAdapter.focusInputEnd();
     }
 
     public void setHint(String hint) {
@@ -1563,12 +1239,6 @@ public class UIManager implements OnTouchListener {
 
     public void pause() {
         closeKeyboard();
-    }
-
-    @Override
-    public boolean onTouch(View v, MotionEvent event) {
-        gestureDetector.onTouchEvent(event);
-        return v.onTouchEvent(event);
     }
 
     public OnRedirectionListener buildRedirectionListener() {

@@ -61,6 +61,31 @@ class ThemeEngineTest {
         assertFalse(ThemeEngine.isDark)
     }
 
+    @Test fun aPreviewIsntSavedAndGoesAwayAgain() {
+        load()
+        val before = config.readText()
+        ThemeEngine.preview(context) { ThemeEngine.withPalette(it, "Nord") }
+        ThemeEngine.preview(context) { ThemeEngine.withPalette(it, "Gruvbox") }
+        assertEquals("Gruvbox", ThemeEngine.currentPalette)
+        assertEquals(before, config.readText())
+        ThemeEngine.cancelPreview()
+        assertEquals("Catppuccin", ThemeEngine.currentPalette)
+        ThemeEngine.cancelPreview() // nothing to cancel
+        assertEquals("Catppuccin", ThemeEngine.currentPalette)
+    }
+
+    @Test fun savingAfterPreviewsRemembersTheThemeFromBefore() {
+        load()
+        ThemeEngine.preview(context) { ThemeEngine.withPalette(it, "Nord") }
+        ThemeEngine.preview(context) { ThemeEngine.withPalette(it, "Gruvbox") }
+        ThemeEngine.setPalette(context, "Gruvbox")
+        ThemeEngine.cancelPreview()
+        assertEquals("Gruvbox", ThemeEngine.currentPalette)
+        assertEquals("Catppuccin", ThemeEngine.theme.previous)
+        load()
+        assertEquals("Gruvbox", ThemeEngine.currentPalette)
+    }
+
     @Test fun singleColoursOverrideThePaletteUntilResetOrSwitched() {
         load()
         val own = ThemeEngine.valueOf(Theme.input_color)

@@ -119,6 +119,9 @@ interface TerminalActions {
     fun tap(text: CharSequence, offset: Int): Boolean
     fun longPress(text: CharSequence, offset: Int, x: Float, y: Float): Boolean
     fun copyOutput(entry: Entry)
+    /** Closes the picker, with what's selected or leaving things as they were. */
+    fun pick()
+    fun closePicker()
     /** Null if a double tap does nothing; taps are then handled right away. */
     val doubleTap: Runnable?
 }
@@ -126,20 +129,23 @@ interface TerminalActions {
 object TerminalUi {
     /** Puts the terminal into [parent]. [prefix] is the sign before the input: $, or # for root. */
     @JvmStatic
-    fun show(parent: ViewGroup, state: TerminalState, style: TerminalStyle, prefix: () -> String, actions: TerminalActions) {
+    fun show(parent: ViewGroup, state: TerminalState, style: () -> TerminalStyle, prefix: () -> String, actions: TerminalActions) {
         val view = ComposeView(parent.context)
         view.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-        view.setContent { TerminalScreen(state, style, prefix, actions) }
+        view.setContent {
+            val look = state.look
+            TerminalScreen(state, remember(look) { style() }, prefix, actions)
+        }
         parent.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
 }
 
-private val GUTTER = 8.dp
+internal val GUTTER = 8.dp
 
 @Composable
 private fun TerminalScreen(state: TerminalState, style: TerminalStyle, prefix: () -> String, actions: TerminalActions) {
     val base = LocalViewConfiguration.current
-    val viewConfiguration = remember(base) {
+    val viewConfiguration = remember(base, style) {
         object : ViewConfiguration by base {
             override val longPressTimeoutMillis = if (style.longPressMs > 0) style.longPressMs else base.longPressTimeoutMillis
         }
@@ -147,19 +153,21 @@ private fun TerminalScreen(state: TerminalState, style: TerminalStyle, prefix: (
     CompositionLocalProvider(LocalViewConfiguration provides viewConfiguration) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             Notes(state, style, actions)
+            val picker = state.picker
+            val prompt = @Composable { if (picker != null) PickerArea(picker, style, actions) else PromptArea(state, style, prefix, actions) }
             if (!style.promptAtBottom) {
-                PromptArea(state, style, prefix, actions)
+                prompt()
                 Line(style)
             }
             Scrollback(state, style, actions)
-            if (style.promptAtBottom) PromptArea(state, style, prefix, actions)
+            if (style.promptAtBottom) prompt()
             StatusLines(state, style)
         }
     }
 }
 
 @Composable
-private fun Line(style: TerminalStyle) = Box(Modifier.fillMaxWidth().height(1.dp).background(style.outline))
+internal fun Line(style: TerminalStyle) = Box(Modifier.fillMaxWidth().height(1.dp).background(style.outline))
 
 // ---------------------------------------------------------------- notes
 
@@ -170,7 +178,7 @@ private fun Notes(state: TerminalState, style: TerminalStyle, actions: TerminalA
     val lineHeight = with(LocalDensity.current) { (style.statusText.fontSize * 1.4f).toDp() }
     val height = if (style.notesMaxLines > 0) Modifier.heightIn(max = lineHeight * style.notesMaxLines) else Modifier
     Column(height.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = GUTTER, vertical = 4.dp)) {
-        notes.forEach { TouchText(it, style.statusText, actions, Modifier.fillMaxWidth()) }
+        notes.forEach { TouchText(it, style, style.statusText, actions, Modifier.fillMaxWidth()) }
     }
     Line(style)
 }
@@ -214,6 +222,7 @@ private fun EntryRow(entry: Entry, first: Boolean, style: TerminalStyle, actions
         }
         TouchText(
             entry.text,
+            style,
             if (entry.isCommand) style.text.copy(fontWeight = FontWeight.Bold) else style.text,
             actions,
             Modifier.fillMaxWidth()
@@ -229,11 +238,11 @@ private fun EntryRow(entry: Entry, first: Boolean, style: TerminalStyle, actions
 /** Text whose links and commands react to being tapped. */
 @Composable
 private fun TouchText(
-    text: CharSequence, textStyle: androidx.compose.ui.text.TextStyle, actions: TerminalActions, modifier: Modifier,
+    text: CharSequence, style: TerminalStyle, textStyle: androidx.compose.ui.text.TextStyle, actions: TerminalActions, modifier: Modifier,
     onBlankTap: () -> Unit = {}, onBlankLongPress: () -> Unit = {},
 ) {
     val density = LocalDensity.current
-    val annotated = remember(text, density) { TerminalText.annotate(text, density) }
+    val annotated = remember(text, density, style) { TerminalText.annotate(text, density, style.recolor) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val blankTap by rememberUpdatedState(onBlankTap)
@@ -443,7 +452,7 @@ private fun SuggestionGrid(suggestions: List<Suggestion>, style: TerminalStyle, 
         LaunchedEffect(suggestions) { grid.scrollToItem(0) }
         LazyVerticalGrid(GridCells.Fixed(columns), Modifier.fillMaxWidth().height(rowHeight * rows.coerceAtMost(SUGGESTION_ROWS)), grid) {
             itemsIndexed(suggestions) { i, s ->
-                val (front, back) = remember(s) { style.colors(s) }
+                val (front, back) = remember(s, style) { style.colors(s) }
                 val fill = back ?: if (i == 0) style.selection else Color.Transparent
                 var place by remember { mutableStateOf<LayoutCoordinates?>(null) }
                 val text = remember(s) {
@@ -481,7 +490,7 @@ private fun ExtraKeys(style: TerminalStyle, actions: TerminalActions) {
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.Key(label: String, description: String, style: TerminalStyle, onClick: () -> Unit) = BasicText(
+internal fun androidx.compose.foundation.layout.RowScope.Key(label: String, description: String, style: TerminalStyle, onClick: () -> Unit) = BasicText(
     label,
     Modifier.weight(1f).clickable(role = Role.Button, onClick = onClick).padding(vertical = 11.dp).semantics { contentDescription = description },
     style = style.statusText.copy(color = style.keys, textAlign = TextAlign.Center),
@@ -516,5 +525,5 @@ private fun StatusLines(state: TerminalState, style: TerminalStyle) {
 @Composable
 private fun StatusItems(items: List<CharSequence>, style: TerminalStyle, density: androidx.compose.ui.unit.Density) = items.forEachIndexed { i, item ->
     if (i > 0) BasicText(" │ ", style = style.statusText.copy(color = style.outline))
-    BasicText(remember(item, density) { TerminalText.annotate(item, density) }, style = style.statusText, maxLines = 1, softWrap = false)
+    BasicText(remember(item, density, style) { TerminalText.annotate(item, density, style.recolor) }, style = style.statusText, maxLines = 1, softWrap = false)
 }

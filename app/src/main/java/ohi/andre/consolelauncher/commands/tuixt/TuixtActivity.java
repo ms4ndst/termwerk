@@ -90,15 +90,15 @@ public class TuixtActivity extends Activity {
 
             window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
             window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
-            window.setStatusBarColor(XMLPrefsManager.getColor(Theme.statusbar_color));
-            window.setNavigationBarColor(XMLPrefsManager.getColor(Theme.navigationbar_color));
+            window.setStatusBarColor(XMLPrefsManager.getCurrentColor(Theme.statusbar_color));
+            window.setNavigationBarColor(XMLPrefsManager.getCurrentColor(Theme.navigationbar_color));
         }
 
         if (!XMLPrefsManager.getBoolean(Ui.system_wallpaper)) {
-            rootView.setBackgroundColor(XMLPrefsManager.getColor(Theme.bg_color));
+            rootView.setBackgroundColor(XMLPrefsManager.getCurrentColor(Theme.bg_color));
         } else {
             setTheme(R.style.Custom_SystemWP);
-            rootView.setBackgroundColor(XMLPrefsManager.getColor(Theme.overlay_color));
+            rootView.setBackgroundColor(XMLPrefsManager.getCurrentColor(Theme.overlay_color));
         }
 
         final boolean inputBottom = XMLPrefsManager.getBoolean(Ui.input_bottom);
@@ -124,8 +124,8 @@ public class TuixtActivity extends Activity {
         String prefix = XMLPrefsManager.get(Ui.input_prefix);
 
         int ioSize = XMLPrefsManager.getInt(Ui.input_output_size);
-        int outputColor = XMLPrefsManager.getColor(Theme.output_color);
-        int inputColor = XMLPrefsManager.getColor(Theme.input_color);
+        int outputColor = XMLPrefsManager.getCurrentColor(Theme.output_color);
+        int inputColor = XMLPrefsManager.getCurrentColor(Theme.input_color);
 
         prefixView.setTypeface(Tuils.getTypeface(this));
         prefixView.setTextColor(inputColor);
@@ -133,7 +133,7 @@ public class TuixtActivity extends Activity {
         prefixView.setText(prefix.endsWith(Tuils.SPACE) ? prefix : prefix + Tuils.SPACE);
 
         if (submitView != null) {
-            submitView.setColorFilter(XMLPrefsManager.getColor(Theme.enter_color));
+            submitView.setColorFilter(XMLPrefsManager.getCurrentColor(Theme.enter_color));
             submitView.setOnClickListener(v -> onNewInput());
         }
 

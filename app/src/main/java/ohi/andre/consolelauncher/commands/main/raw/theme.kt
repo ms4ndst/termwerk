@@ -9,10 +9,11 @@ import ohi.andre.consolelauncher.commands.main.MainPack
 import ohi.andre.consolelauncher.commands.main.Param
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand
 import ohi.andre.consolelauncher.managers.ThemeManager
+import ohi.andre.consolelauncher.terminal.Picker
+import ohi.andre.consolelauncher.terminal.PickerHost
 import ohi.andre.consolelauncher.theming.LauncherConfig
 import ohi.andre.consolelauncher.theming.ThemeEngine
 import ohi.andre.consolelauncher.tuils.Tuils
-import ohi.andre.consolelauncher.tuils.interfaces.Reloadable
 
 /** `theme set gruvbox`, `theme mode light`, … The theme itself lives in [ThemeEngine]. */
 class theme : ParamCommand() {
@@ -103,6 +104,26 @@ class theme : ParamCommand() {
     override fun priority() = 4
     override fun helpRes() = R.string.help_theme
 
+    override fun onNothingTyped(pack: ExecutePack): String? {
+        val context = pack.context
+        val host = context as? PickerHost ?: return super.onNothingTyped(pack)
+        val notes = mapOf(LauncherConfig.WALLPAPER to "its colours", LauncherConfig.CUSTOM to "theme.xml")
+        val rows = (ThemeEngine.paletteNames + LauncherConfig.CUSTOM).map { name ->
+            Picker.Row(name, notes[name], colors = { dark -> ThemeEngine.colorsOf(context, name, dark) })
+        }
+        fun change(row: Picker.Row, dark: Boolean?) = { t: LauncherConfig.Theme ->
+            val mode = when (dark) { true -> LauncherConfig.Mode.Dark; false -> LauncherConfig.Mode.Light; null -> t.mode }
+            ThemeEngine.withPalette(t, row.name).copy(mode = mode)
+        }
+        host.openPicker(Picker(
+            "themes", rows, rows.indexOfFirst { it.name.equals(ThemeEngine.currentPalette, ignoreCase = true) }, ThemeEngine.isDark,
+            onShow = { row, dark -> ThemeEngine.preview(context, change(row, dark)) },
+            onPick = { row, dark -> picked(pack) { applied(pack, ThemeEngine.update(context, change(row, dark)), ThemeEngine.currentPalette) } },
+            onCancel = ThemeEngine::cancelPreview,
+        ))
+        return null
+    }
+
     companion object {
         private fun onOff(on: Boolean) = if (on) "on" else "off"
 
@@ -120,17 +141,23 @@ class theme : ParamCommand() {
             return applied(pack, ok, ThemeEngine.currentPalette)
         }
 
-        /** Reloads the screen in the new look, with matching wallpapers if they're on. */
-        internal fun applied(pack: ExecutePack, saved: Boolean, what: String): String? {
+        /** What to say about a change, after setting matching wallpapers if they're on. */
+        internal fun applied(pack: ExecutePack, saved: Boolean, what: String, message: Int = R.string.theme_applied): String {
             if (!saved) return pack.context.getString(R.string.theme_unable)
-            val screen = pack.context as Reloadable
-            screen.addMessage(pack.context.getString(R.string.theme_applied) + " " + what, null)
             val t = ThemeEngine.theme
-            if (ThemeEngine.isActive && ThemeEngine.currentPalette != LauncherConfig.WALLPAPER && (t.matchingWallpaper || t.matchingLockScreen)) {
-                ThemeEngine.applyWallpaper(pack.context, t.matchingWallpaper, t.matchingLockScreen)?.let { screen.addMessage("wallpaper: $it", null) }
-            }
-            screen.reload()
-            return null
+            val problem = if (ThemeEngine.isActive && ThemeEngine.currentPalette != LauncherConfig.WALLPAPER && (t.matchingWallpaper || t.matchingLockScreen)) {
+                ThemeEngine.applyWallpaper(pack.context, t.matchingWallpaper, t.matchingLockScreen)
+            } else null
+            return pack.context.getString(message) + " " + what + problem?.let { "\nwallpaper: $it" }.orEmpty()
+        }
+
+        /** Runs [change] like a command: off the main thread, as wallpapers take a while, and printing what it returns. */
+        internal fun picked(pack: ExecutePack, change: () -> String) {
+            Thread {
+                val message = change()
+                ThemeEngine.cancelPreview() // in case it couldn't be saved
+                Tuils.sendOutput(pack.context, message)
+            }.start()
         }
 
         private fun wallpaper(pack: ExecutePack, home: Boolean): String {

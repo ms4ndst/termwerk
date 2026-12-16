@@ -44,6 +44,8 @@ import ohi.andre.consolelauncher.managers.notifications.NotificationMonitorServi
 import ohi.andre.consolelauncher.managers.notifications.NotificationService;
 import ohi.andre.consolelauncher.managers.suggestions.SuggestionsManager;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
+import ohi.andre.consolelauncher.terminal.Picker;
+import ohi.andre.consolelauncher.terminal.PickerHost;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
 import ohi.andre.consolelauncher.managers.xml.options.Notifications;
 import ohi.andre.consolelauncher.managers.xml.options.Theme;
@@ -58,7 +60,7 @@ import ohi.andre.consolelauncher.tuils.interfaces.Inputable;
 import ohi.andre.consolelauncher.tuils.interfaces.Outputable;
 import ohi.andre.consolelauncher.tuils.interfaces.Reloadable;
 
-public class LauncherActivity extends AppCompatActivity implements Reloadable {
+public class LauncherActivity extends AppCompatActivity implements Reloadable, PickerHost {
 
     public static final int COMMAND_REQUEST_PERMISSION = 10;
     public static final int STARTING_PERMISSION = 11;
@@ -214,6 +216,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable {
         Thread.currentThread().setUncaughtExceptionHandler(new CustomExceptionHandler());
 
         XMLPrefsManager.loadCommons(this);
+        ThemeEngine.startSession();
         new RegexManager(LauncherActivity.this);
         new TimeManager(this);
 
@@ -253,15 +256,6 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2) {
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LOCKED);
             }
-        }
-
-        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && !XMLPrefsManager.getBoolean(Ui.ignore_bar_color)) {
-            Window window = getWindow();
-
-            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
-            window.setStatusBarColor(XMLPrefsManager.getColor(Theme.statusbar_color));
-            window.setNavigationBarColor(XMLPrefsManager.getColor(Theme.navigationbar_color));
         }
 
         backButtonEnabled = XMLPrefsManager.getBoolean(Behavior.back_button_enabled);
@@ -352,19 +346,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable {
 
         ViewGroup mainView = (ViewGroup) findViewById(R.id.mainview);
 
-//        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !XMLPrefsManager.getBoolean(Ui.ignore_bar_color) && !XMLPrefsManager.getBoolean(Ui.statusbar_light_icons)) {
-//            mainView.setSystemUiVisibility(0);
-//        }
-
-        if(!XMLPrefsManager.getBoolean(Ui.ignore_bar_color)) {
-//            a palette knows whether it's dark; with theme.xml's colours it's a setting
-            boolean lightIcons = ThemeEngine.isActive() ? ThemeEngine.isDark() : XMLPrefsManager.getBoolean(Ui.statusbar_light_icons);
-            if(!lightIcons) {
-                int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                if(ThemeEngine.isActive()) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-                mainView.setSystemUiVisibility(mainView.getSystemUiVisibility() | flags);
-            }
-        }
+        colorSystemBars();
 
         ui = new UIManager(this, mainView, main.getMainPack(), canApplyTheme, main.executer());
 
@@ -376,8 +358,8 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable {
 
         for(String error : ThemeEngine.errors()) out.onOutput(ThemeEngine.errorColor(), error);
         themeWatch = ThemeEngine.watch(this, () -> {
-            if(started) reload();
-            else themeChanged = true;
+            colorSystemBars();
+            ui.restyle();
         }, error -> {
             out.onOutput(ThemeEngine.errorColor(), error);
             return kotlin.Unit.INSTANCE;
@@ -386,26 +368,45 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable {
         System.gc();
     }
 
-//    edits to config.json, palettes/ and fonts/ show up right away, or on return if another app is in front
+    private void colorSystemBars() {
+        if(XMLPrefsManager.getBoolean(Ui.ignore_bar_color)) return;
+
+        Window window = getWindow();
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+        window.setStatusBarColor(XMLPrefsManager.getCurrentColor(Theme.statusbar_color));
+        window.setNavigationBarColor(XMLPrefsManager.getCurrentColor(Theme.navigationbar_color));
+
+//        a palette knows whether it's dark; with theme.xml's colours it's a setting, for the status bar only
+        boolean lightIcons = ThemeEngine.isActive() ? ThemeEngine.isDark() : XMLPrefsManager.getBoolean(Ui.statusbar_light_icons);
+        int flags = 0;
+        if(!lightIcons) {
+            flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if(ThemeEngine.isActive()) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        View view = findViewById(R.id.mainview);
+        int both = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        view.setSystemUiVisibility(view.getSystemUiVisibility() & ~both | flags);
+    }
+
     private AutoCloseable themeWatch;
-    private boolean started, themeChanged;
+
+    @Override
+    public void openPicker(Picker picker) {
+        runOnUiThread(() -> {
+            if(ui != null) ui.openPicker(picker);
+        });
+    }
 
     @Override
     protected void onStop() {
         super.onStop();
-        started = false;
+        if(ui != null) ui.closePicker();
     }
 
     @Override
     protected void onStart() {
         super.onStart();
-
-        started = true;
-        if(themeChanged) {
-            themeChanged = false;
-            reload();
-            return;
-        }
 
         if (ui != null) ui.onStart(openKeyboardOnStart);
     }
@@ -483,6 +484,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable {
 
     @Override
     public void onBackPressed() {
+        if(ui != null && ui.closePicker()) return;
         if (backButtonEnabled && main != null) {
             ui.onBackPressed();
         }
@@ -637,6 +639,9 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
 
+//        the home button
+        if(ui != null) ui.closePicker();
+
         String cmd = intent.getStringExtra(PrivateIOReceiver.TEXT);
         if(cmd != null) {
             Intent i = new Intent(MainManager.ACTION_EXEC);
@@ -650,5 +655,6 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        ThemeEngine.phoneModeChanged(this);
     }
 }

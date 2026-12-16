@@ -93,7 +93,7 @@
         <activity
             android:name=".LauncherActivity"
             android:clearTaskOnLaunch="true"
-            android:configChanges="keyboardHidden|orientation|screenSize|keyboard|navigation"
+            android:configChanges="keyboardHidden|orientation|screenSize|keyboard|navigation|uiMode|assetsPaths"
             android:enabled="true"
             android:launchMode="singleTask"
             android:resumeWhilePausing="true"

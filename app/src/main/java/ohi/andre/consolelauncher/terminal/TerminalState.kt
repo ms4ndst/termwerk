@@ -40,6 +40,14 @@ class TerminalState {
 
     private val status = mutableStateMapOf<String, StatusItem>()
 
+    /** Counts up when the theme changes. */
+    var look by mutableIntStateOf(0)
+        private set
+    fun restyle() { look++ }
+
+    /** Shown instead of the prompt while it's open. */
+    var picker by mutableStateOf<Picker?>(null)
+
     /** Counts up when the input should get the focus, or the keyboard. */
     var focusRequests by mutableIntStateOf(0)
         private set

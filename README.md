@@ -32,13 +32,17 @@ Twenty-one themes with their own monospace fonts, most with a dark and a light v
 
 | Command | What it does |
 |---|---|
+| `theme` | try them out: the terminal shows each theme as you go through the list |
 | `theme list`, `theme set gruvbox` | list the themes, use one by name or number |
 | `theme mode dark\|light\|system` | the theme's dark or light version |
 | `theme set wallpaper` | colours from your wallpaper (Material You) |
 | `theme set custom` | the colours in `theme.xml`, as before there were themes |
 | `theme wallpaper now\|on\|off` | a matching wallpaper; `theme lockscreen` does the same for the lock screen |
 | `theme old`, `theme info` | go back one theme; what's in use and any mistakes in your files |
-| `font list`, `font set fira code` | use another font; `font set theme` goes back to the theme's own |
+| `font`, `font list`, `font set fira code` | the same for fonts: try them out, list them, use another font; `font set theme` goes back to the theme's own |
+
+In the list, tap a theme or use ↑ ↓ to see it, and tap it again or press OK to keep it. ESC, Back and Home leave things as
+they were. With a hardware keyboard: ↑ ↓, Tab for dark or light, Enter, Esc. Changing theme keeps what's on the screen.
 
 `config set input_color #ff00ff` changes one colour on top of the theme; `config reset input_color` undoes it.
 

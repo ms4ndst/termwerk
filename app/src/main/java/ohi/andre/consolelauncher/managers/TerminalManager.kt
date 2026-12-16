@@ -13,7 +13,6 @@ import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager
 import ohi.andre.consolelauncher.managers.xml.options.Behavior
 import ohi.andre.consolelauncher.managers.xml.options.Theme
 import ohi.andre.consolelauncher.managers.xml.options.Ui
-import ohi.andre.consolelauncher.terminal.Ansi
 import ohi.andre.consolelauncher.terminal.TerminalState
 import ohi.andre.consolelauncher.terminal.TerminalText
 import ohi.andre.consolelauncher.theming.ThemeEngine
@@ -41,7 +40,7 @@ class TerminalManager(
     private val inputColor = XMLPrefsManager.getColor(Theme.input_color)
     private val outputColor = XMLPrefsManager.getColor(Theme.output_color)
     private val background = XMLPrefsManager.getColor(Theme.bg_color)
-    private val ansi = ThemeEngine.colors?.ansi ?: Ansi.XTERM
+    private val ansi = ThemeEngine.sessionAnsi()
 
     private val clickCommands = XMLPrefsManager.getBoolean(Behavior.click_commands)
     private val longClickCommands = XMLPrefsManager.getBoolean(Behavior.long_click_commands)

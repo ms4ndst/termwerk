@@ -71,6 +71,7 @@ import ohi.andre.consolelauncher.terminal.TerminalActions;
 import ohi.andre.consolelauncher.terminal.TerminalState;
 import ohi.andre.consolelauncher.terminal.TerminalStyle;
 import ohi.andre.consolelauncher.terminal.TerminalText;
+import ohi.andre.consolelauncher.terminal.Picker;
 import ohi.andre.consolelauncher.terminal.TerminalUi;
 
 public class UIManager {
@@ -897,11 +898,9 @@ public class UIManager {
 
         imm = (InputMethodManager) mContext.getSystemService(Context.INPUT_METHOD_SERVICE);
 
-        if (!XMLPrefsManager.getBoolean(Ui.system_wallpaper) || !canApplyTheme) {
-            rootView.setBackgroundColor(XMLPrefsManager.getColor(Theme.bg_color));
-        } else {
-            rootView.setBackgroundColor(XMLPrefsManager.getColor(Theme.overlay_color));
-        }
+        this.rootView = rootView;
+        backgroundOption = !XMLPrefsManager.getBoolean(Ui.system_wallpaper) || !canApplyTheme ? Theme.bg_color : Theme.overlay_color;
+        rootView.setBackgroundColor(XMLPrefsManager.getCurrentColor(backgroundOption));
 
         clearOnLock = XMLPrefsManager.getBoolean(Behavior.clear_on_lock);
 
@@ -1059,7 +1058,33 @@ public class UIManager {
         rootView.addView(anchor, new ViewGroup.LayoutParams(1, 1));
         ((Activity) context).registerForContextMenu(anchor);
 
-        TerminalUi.show(rootView, state, new TerminalStyle(context, mainPack.appsManager.groups), mTerminalAdapter::getPromptPrefix, new Actions());
+        TerminalUi.show(rootView, state, () -> new TerminalStyle(context, mainPack.appsManager.groups), mTerminalAdapter::getPromptPrefix, new Actions());
+    }
+
+    private final ViewGroup rootView;
+    private final Theme backgroundOption;
+
+//    the theme changed
+    public void restyle() {
+        Tuils.cancelFont();
+        rootView.setBackgroundColor(XMLPrefsManager.getCurrentColor(backgroundOption));
+        state.restyle();
+    }
+
+    public void openPicker(Picker picker) {
+        closePicker();
+        state.setPicker(picker);
+        closeKeyboard();
+    }
+
+//    without picking anything; false if it wasn't open
+    public boolean closePicker() {
+        Picker picker = state.getPicker();
+        if(picker == null) return false;
+
+        state.setPicker(null);
+        picker.cancel();
+        return true;
     }
 
     private final View anchor;
@@ -1115,6 +1140,20 @@ public class UIManager {
             if(!(span instanceof LongClickableSpan)) return false;
             ((LongClickableSpan) span).onLongClick(anchorAt(x, y));
             return true;
+        }
+
+        @Override
+        public void pick() {
+            Picker picker = state.getPicker();
+            if(picker == null) return;
+
+            state.setPicker(null);
+            picker.pick();
+        }
+
+        @Override
+        public void closePicker() {
+            UIManager.this.closePicker();
         }
 
         @Override

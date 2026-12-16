@@ -18,8 +18,7 @@ public class Command {
 
         if(cmd instanceof ParamCommand) {
             if(indexNotFound == 0) {
-//                nothing typed after the command: say what it can do
-                if(mArgs[0].toString().trim().length() == 0) return info.context.getString(cmd.helpRes());
+                if(mArgs[0].toString().trim().length() == 0) return ((ParamCommand) cmd).onNothingTyped(info);
                 return info.context.getString(R.string.output_invalid_param) + Tuils.SPACE + mArgs[0];
             }
 

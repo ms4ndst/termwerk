@@ -51,6 +51,7 @@
     <string name="theme_needs_palette">Pick a theme first, e.g. \"theme set gruvbox\"</string>
     <string name="theme_wallpaper_usage">Use on, off or now</string>
     <string name="theme_wallpaper_set">Wallpaper set</string>
+    <string name="font_applied">Font applied:</string>
     <string name="font_not_found">Font not found</string>
     <string name="theme_unable">Couldn\'t apply this theme</string>
 
@@ -101,7 +102,7 @@
         <item>Launch your apps typing their name</item>
         <item>You can call your contacts with the cmd \"call contactName\"</item>
         <item>t-ui is highly customizable. Check \"config -ls\" or use the cmd \"config -tutorial\" to see what you can change</item>
-        <item>You can list the themes with \"theme list\" and use one with \"theme set [name]\"</item>
+        <item>Type \"theme\" to try out the themes, and \"font\" for the fonts</item>
         <item>Join our community! Google+, Twitter, Telegram and GitHub. Use the cmd \"tui\"</item>
     </string-array>
 
@@ -332,7 +333,8 @@
         \n-use [shortcutID OR shortcut index] [optional: appName] -> use the specified shortcut
         \n-cp [index] [appName] -> copy to clipboard the nth shortcut of the selected app (first: 0)</string>
     <string name="help_status">Get info about battery charge, wifi status and mobile data</string>
-    <string name="help_theme">-list -> list the themes
+    <string name="help_theme">\"theme\" alone opens a list to try them out
+        \n-list -> list the themes
         \n-set [name or number] -> use a theme, e.g. \"theme set gruvbox\"; \"wallpaper\" takes its colours from the wallpaper, \"custom\" uses theme.xml
         \n-mode [dark|light|system] -> the theme\'s dark or light version
         \n-wallpaper [on|off|now] -> a wallpaper in the theme\'s colours: with every theme, never, or just once
@@ -343,7 +345,8 @@
         \n-apply [theme_id] -> an online theme by id (needs internet)
         \n-create -> create a theme for -apply
         \n\nYour own themes go in the palettes folder, next to config.json</string>
-    <string name="help_font">-list -> list the fonts
+    <string name="help_font">\"font\" alone opens a list to try them out
+        \n-list -> list the fonts
         \n-set [name or number] -> use a font, e.g. \"font set fira code\"; \"theme\" for the theme\'s own, \"system\" for the phone\'s
         \n\nYour own .ttf and .otf files go in the fonts folder, next to config.json</string>
     <string name="help_time">Print the current time with the given format

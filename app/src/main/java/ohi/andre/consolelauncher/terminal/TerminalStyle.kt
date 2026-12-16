@@ -20,9 +20,9 @@ import ohi.andre.consolelauncher.theming.TerminalColors
 import ohi.andre.consolelauncher.theming.ThemeEngine
 import ohi.andre.consolelauncher.tuils.Tuils
 
-/** The settings the terminal screen draws with, read once; a changed setting restarts the screen. */
+/** The settings the terminal screen draws with, read once. A new theme gets a new one; other settings need a restart. */
 class TerminalStyle(context: Context, private val groups: List<AppsManager.Group>) {
-    private fun color(option: XMLPrefsSave) = XMLPrefsManager.getColor(option)
+    private fun color(option: XMLPrefsSave) = XMLPrefsManager.getCurrentColor(option)
     private val palette: TerminalColors? = ThemeEngine.colors
 
     private val backgroundInt = color(Theme.bg_color)
@@ -39,10 +39,13 @@ class TerminalStyle(context: Context, private val groups: List<AppsManager.Group
     val input = Color(color(Theme.input_color))
     val muted = Color(color(Theme.session_info_color))
     val cursor = Color(color(Theme.cursor_color))
-    val error = Color(ThemeEngine.errorColor())
+    val error = Color(ThemeEngine.currentErrorColor())
     val session = Color(color(Theme.device_color))
     val keys = Color(color(Theme.toolbar_color))
     val enter = Color(color(Theme.enter_color))
+
+    /** For the colours in printed text, which may be from the theme before. */
+    val recolor: (Int) -> Int = ThemeEngine.recolor()
 
     /** Text on a filled block of [color]: whichever of the terminal's own two colours stands out more. */
     fun on(color: Color): Color {

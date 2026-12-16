@@ -17,7 +17,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Density
-import ohi.andre.consolelauncher.theming.Argb
+import ohi.andre.consolelauncher.theming.LookColors
 
 /** Commands describe their output with Android's text spans; this turns them into Compose's, and back from escape codes. */
 object TerminalText {
@@ -33,7 +33,7 @@ object TerminalText {
             val s = run.style
             val front = if (s.inverse) s.background ?: background else s.foreground
             val back = if (s.inverse) s.foreground ?: foreground else s.background
-            if (s.dim) span(ForegroundColorSpan(Argb.mix(front ?: foreground, back ?: background, 0.4f)))
+            if (s.dim) span(ForegroundColorSpan(LookColors.dim(front ?: foreground, back ?: background)))
             else if (front != null) span(ForegroundColorSpan(front))
             if (back != null) span(BackgroundColorSpan(back))
             if (s.bold || s.italic) span(StyleSpan((if (s.bold) Typeface.BOLD else 0) or (if (s.italic) Typeface.ITALIC else 0)))
@@ -43,13 +43,14 @@ object TerminalText {
         return out
     }
 
-    fun annotate(text: CharSequence, density: Density): AnnotatedString {
+    /** [recolor] gets each of the text's colours and returns the one to show. */
+    fun annotate(text: CharSequence, density: Density, recolor: (Int) -> Int): AnnotatedString {
         if (text !is Spanned) return AnnotatedString(text.toString())
         val builder = AnnotatedString.Builder(text.toString())
         for (span in text.getSpans(0, text.length, Any::class.java)) {
             val style = when (span) {
-                is ForegroundColorSpan -> SpanStyle(color = Color(span.foregroundColor))
-                is BackgroundColorSpan -> SpanStyle(background = Color(span.backgroundColor))
+                is ForegroundColorSpan -> SpanStyle(color = Color(recolor(span.foregroundColor)))
+                is BackgroundColorSpan -> SpanStyle(background = Color(recolor(span.backgroundColor)))
                 is AbsoluteSizeSpan -> SpanStyle(fontSize = with(density) { if (span.dip) (span.size * this.density).toSp() else span.size.toFloat().toSp() })
                 is StyleSpan -> SpanStyle(
                     fontWeight = if (span.style and Typeface.BOLD != 0) FontWeight.Bold else null,

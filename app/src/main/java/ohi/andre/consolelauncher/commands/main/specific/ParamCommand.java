@@ -95,6 +95,11 @@ public abstract class ParamCommand implements CommandAbstraction {
         return def;
     }
 
+//    just the command's name: say what it can do
+    public String onNothingTyped(ExecutePack pack) {
+        return pack.context.getString(helpRes());
+    }
+
     @Override
     public String onNotArgEnough(ExecutePack pack, int nArgs) {
         return pack.context.getString(helpRes());

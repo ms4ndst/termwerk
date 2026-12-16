@@ -301,7 +301,14 @@ public class XMLPrefsManager {
         return get(boolean.class, prefsSave);
     }
 
+//    for text that's printed: the screen turns it into the current theme's colour when it draws
     public static int getColor(XMLPrefsSave prefsSave) {
+        Integer session = ThemeEngine.sessionColor(prefsSave);
+        return session != null ? session : getCurrentColor(prefsSave);
+    }
+
+//    for what's drawn right now, and again when the theme changes
+    public static int getCurrentColor(XMLPrefsSave prefsSave) {
         if(prefsSave.parent() == null) return Integer.MAX_VALUE;
 
         String themed = ThemeEngine.valueOf(prefsSave);

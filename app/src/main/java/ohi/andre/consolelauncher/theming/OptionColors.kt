@@ -12,6 +12,9 @@ object OptionColors {
 
     fun of(option: XMLPrefsSave, c: TerminalColors): Int? = table[option]?.invoke(c)
 
+    /** The ones that get into printed text; the rest the screen looks up as it draws. */
+    val printed: List<XMLPrefsSave> get() = table.keys.filter { it is Theme && it != Theme.bg_color && it != Theme.output_color }
+
     private fun text(pick: TerminalColors.() -> Int): (TerminalColors) -> Int = { it.text(it.pick()) }
     private fun chip(pick: TerminalColors.() -> Int): (TerminalColors) -> Int = { it.text(it.pick(), on = it.surface) }
     private fun plain(pick: TerminalColors.() -> Int): (TerminalColors) -> Int = { it.pick() }

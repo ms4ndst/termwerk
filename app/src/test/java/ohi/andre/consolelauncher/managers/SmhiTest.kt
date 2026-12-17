@@ -27,7 +27,7 @@ class SmhiTest {
     }
 
     @Test fun theShortVersionHasNoDecimals() {
-        assertEquals("5° Halfclear sky", Smhi.Weather(5.1, "Halfclear sky").short)
-        assertEquals("0°", Smhi.Weather(-0.3, "").short)
+        assertEquals("5° Halfclear sky", Weather(5.1, "Halfclear sky", Smhi.NAME).short)
+        assertEquals("0°", Weather(-0.3, "", Smhi.NAME).short)
     }
 }

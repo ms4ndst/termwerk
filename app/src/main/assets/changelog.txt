@@ -5,7 +5,8 @@ New
   - font: monospace fonts, or your own
   - theme keyboard: the same colours on FlorisBoard
   - fastfetch greets you with facts about your phone
-  - weather: choose the place from a list, or use your own location
+  - weather: for the whole world. Choose the place from a list, type
+    any name, or use your own location
   - cursor_style: blinking or still, block or line
   - Settings are in one file, config.json
 

@@ -16,9 +16,8 @@
     <string name="donate">Do you like this? You can offer Francesco Andreuzzi, who made the original, a coffee (cmd: $ donate)</string>
 
     <!-- weather -->
+    <string name="weather_busy">The weather service isn\'t answering right now. Try again later</string>
     <string name="weather_unreadable">The weather service sent something termwerk can\'t read</string>
-    <string name="weather_error">The weather API is busy. Trying again at:</string>
-    <string name="weather_outside">SMHI has no forecasts for there. They cover the Nordic countries and those around them</string>
     <string name="weather_no_place">Couldn\'t find</string>
     <string name="weather_place">Weather for:</string>
     <string name="weather_locating">looking for it…</string>
@@ -375,12 +374,12 @@
         \n\t* vibrate -> 1
         \n\t* normal -> 2</string>
     <string name="help_weather">\"weather\" alone opens a list of places to pick from, with your current location first
-        \n-location [place] -> e.g. \"weather location kiruna\", \"weather location 59.33,18.06\" or \"weather location current location\"
+        \n-location [place] -> any place in the world by name, e.g. \"weather location kiruna\", a country for its capital, \"weather location 59.33,18.06\" or \"weather location current location\"
         \n-update -> perform a manual update
         \n-enable -> show the weather
         \n-disable -> hide the weather
         \n-auto [true/false] -> update by itself (every hour, unless \"weather_update_time\" is changed)
-        \n-tutorial -> open the SMHI data page</string>
+        \n-tutorial -> read more, and where the forecasts come from</string>
     <string name="help_beep">Emit a \"beep\".
         \n\nUsage:
         \n$ beep</string>

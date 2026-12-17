@@ -44,7 +44,6 @@ import ohi.andre.consolelauncher.managers.HTMLExtractManager;
 import ohi.andre.consolelauncher.managers.NotesManager;
 import ohi.andre.consolelauncher.managers.Position;
 import ohi.andre.consolelauncher.managers.Places;
-import ohi.andre.consolelauncher.managers.Smhi;
 import ohi.andre.consolelauncher.managers.Whereabouts;
 import ohi.andre.consolelauncher.managers.TerminalManager;
 import ohi.andre.consolelauncher.managers.TimeManager;
@@ -85,7 +84,6 @@ public class UIManager {
     public static String ACTION_CLEAR = BuildConfig.APPLICATION_ID + "ui_clear";
     public static String ACTION_WEATHER = BuildConfig.APPLICATION_ID + "ui_weather";
     public static final String WEATHER_SHORT = "short";
-    public static String ACTION_WEATHER_DELAY = BuildConfig.APPLICATION_ID + "ui_weather_delay";
     public static String ACTION_WEATHER_MANUAL_UPDATE = BuildConfig.APPLICATION_ID + "ui_weather_update";
 
     public static String FILE_NAME = "fileName";
@@ -673,9 +671,8 @@ public class UIManager {
             place = Places.named(mContext, place);
 
             Intent i = new Intent(HTMLExtractManager.ACTION_WEATHER);
-            i.putExtra(XMLPrefsManager.VALUE_ATTRIBUTE, Smhi.url(place.getLatitude(), place.getLongitude()));
+            i.putExtra(XMLPrefsManager.VALUE_ATTRIBUTE, place.toString());
             i.putExtra(HTMLExtractManager.BROADCAST_COUNT, HTMLExtractManager.broadcastCount);
-            i.putExtra("location", place.getLabel());
             LocalBroadcastManager.getInstance(mContext.getApplicationContext()).sendBroadcast(i);
         }
     }
@@ -716,7 +713,6 @@ public class UIManager {
         filter.addAction(ACTION_LOGTOFILE);
         filter.addAction(ACTION_CLEAR);
         filter.addAction(ACTION_WEATHER);
-        filter.addAction(ACTION_WEATHER_DELAY);
         filter.addAction(ACTION_WEATHER_MANUAL_UPDATE);
 
         receiver = new BroadcastReceiver() {
@@ -769,18 +765,6 @@ public class UIManager {
                         // Output only the formatted weather line (location + condition + temperature)
                         Utils.sendOutput(context, s.toString(), TerminalManager.CATEGORY_OUTPUT);
                     }
-                } else if(action.equals(ACTION_WEATHER_DELAY)) {
-                    Calendar c = Calendar.getInstance();
-                    c.setTimeInMillis(System.currentTimeMillis() + 1000 * 10);
-
-                    if(showWeatherUpdate) {
-                        String message = context.getString(R.string.weather_error) + Utils.SPACE + c.get(Calendar.HOUR_OF_DAY) + "." + c.get(Calendar.MINUTE);
-                        Utils.sendOutput(context, message, TerminalManager.CATEGORY_OUTPUT);
-                    }
-
-                    if(weatherRunnable == null) return;
-                    handler.removeCallbacks(weatherRunnable);
-                    handler.postDelayed(weatherRunnable, 1000 * 60);
                 } else if(action.equals(ACTION_WEATHER_MANUAL_UPDATE)) {
                     if(weatherRunnable != null) handler.post(weatherRunnable);
                 }

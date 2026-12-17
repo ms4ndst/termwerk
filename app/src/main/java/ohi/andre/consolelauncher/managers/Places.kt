@@ -6,6 +6,9 @@ import android.location.Geocoder
 import android.location.Location
 import ohi.andre.consolelauncher.managers.xml.Settings
 import ohi.andre.consolelauncher.managers.xml.options.Behavior
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.IOException
 import java.text.Normalizer
 import java.util.Locale
 
@@ -32,8 +35,23 @@ object Places {
     /** Where the weather is for, or null for where the phone is. */
     val chosen: Position? get() = Position.parse(Settings.get(Behavior.weather_location))
 
-    /** Bigger towns in the area SMHI has forecasts for. */
-    val known = listOf(
+    /** Every place in the list: bigger Nordic towns first, then the capitals of all other countries. */
+    val known: List<Position> by lazy { nordic + Capitals.all.map { it.position } }
+
+    /** The country of a capital, if it's one of [known]. */
+    fun country(place: Position): String? = Capitals.all.firstOrNull { it.position === place }?.country?.ifEmpty { null }
+
+    /** The capital of a country by its English name. */
+    internal fun capital(country: String): Position? {
+        val name = plain(country)
+        if (name.isEmpty()) return null
+        Capitals.all.firstOrNull { plain(it.country) == name }?.let { return it.position }
+        return nordicCapitals[name]?.let { town -> nordic.first { it.name == town } }
+    }
+
+    private val nordicCapitals = mapOf("denmark" to "København", "estonia" to "Tallinn", "finland" to "Helsinki", "norway" to "Oslo", "sweden" to "Stockholm")
+
+    internal val nordic = listOf(
         Position(57.0488, 9.9217, "Aalborg"), Position(56.1629, 10.2039, "Aarhus"), Position(60.3913, 5.3221, "Bergen"),
         Position(67.2804, 14.4049, "Bodø"), Position(57.7210, 12.9401, "Borås"), Position(59.3717, 16.5077, "Eskilstuna"),
         Position(60.6749, 17.1413, "Gävle"), Position(57.7089, 11.9746, "Göteborg"), Position(56.6745, 12.8578, "Halmstad"),
@@ -64,13 +82,25 @@ object Places {
         context.getSharedPreferences(PREFS, 0).edit().putString(RECENT, all.joinToString("\n")).apply()
     }
 
-    /** Finds a place by name; asks the network if it isn't a known one, so not on the main thread. */
-    fun search(context: Context, name: String): Position? {
+    /**
+     * Finds a place by name, or a country's capital; asks the network if it isn't a known one, so not on the main thread.
+     * Null if there's no such place.
+     */
+    @Throws(IOException::class)
+    fun search(context: Context, client: OkHttpClient, name: String): Position? {
         (known + recent(context)).firstOrNull { plain(it.name) == plain(name) }?.let { return it }
-        if (!Geocoder.isPresent()) return null
+        capital(name)?.let { return it }
         @Suppress("DEPRECATION")
-        val found = runCatching { Geocoder(context, Locale.getDefault()).getFromLocationName(name, 1) }.getOrNull()?.firstOrNull() ?: return null
-        return Position(found.latitude, found.longitude, oneLine(town(found) ?: found.featureName ?: name))
+        val found = if (!Geocoder.isPresent()) null else
+            runCatching { Geocoder(context, Locale.getDefault()).getFromLocationName(name, 1) }.getOrNull()?.firstOrNull()
+        // "usa" and "tyskland" are countries too, and the middle of one isn't where people want the weather for
+        if (found != null && town(found) == null && found.countryCode != null) {
+            capital(Locale("", found.countryCode).getDisplayCountry(Locale.ENGLISH))?.let { return it }
+        }
+        if (found != null) return Position(found.latitude, found.longitude, oneLine(town(found) ?: found.featureName ?: name))
+        // Phones without Google's services have no Geocoder.
+        val answer = client.newCall(Request.Builder().url(OpenMeteo.searchUrl(name, Locale.getDefault().language)).build()).execute().use { it.body!!.string() }
+        return runCatching { OpenMeteo.parseSearch(answer) }.getOrNull()
     }
 
     /** The same place with the name of its town, if it didn't have one. Asks the network, so not on the main thread. */

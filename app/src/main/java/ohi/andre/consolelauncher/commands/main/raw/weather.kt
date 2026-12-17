@@ -11,18 +11,21 @@ import ohi.andre.consolelauncher.commands.ExecutePack
 import ohi.andre.consolelauncher.commands.main.MainPack
 import ohi.andre.consolelauncher.commands.main.Param
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand
+import ohi.andre.consolelauncher.managers.Forecasts
+import ohi.andre.consolelauncher.managers.OpenMeteo
 import ohi.andre.consolelauncher.managers.Position
 import ohi.andre.consolelauncher.managers.Places
-import ohi.andre.consolelauncher.managers.Smhi
 import ohi.andre.consolelauncher.managers.Whereabouts
 import ohi.andre.consolelauncher.managers.xml.Settings
 import ohi.andre.consolelauncher.managers.xml.options.Behavior
 import ohi.andre.consolelauncher.managers.xml.options.Ui
 import ohi.andre.consolelauncher.terminal.Picker
 import ohi.andre.consolelauncher.terminal.PickerHost
+import ohi.andre.consolelauncher.utils.Links
 import ohi.andre.consolelauncher.utils.Utils
 import ohi.andre.consolelauncher.utils.interfaces.Reloadable
 import okhttp3.OkHttpClient
+import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
@@ -37,9 +40,11 @@ class weather : ParamCommand() {
                 val context = pack.context
                 val typed = pack.string.trim()
                 if (typed.equals(CURRENT, ignoreCase = true)) return choose(pack, null)
-                val place = Position.parse(typed) ?: Places.search(context, typed) ?: return context.getString(R.string.weather_no_place) + " " + typed
-                val forecast = Smhi.fetch((pack as MainPack).client, place)
-                if (forecast.problem == R.string.weather_outside) return context.getString(forecast.problem)
+                val place = try {
+                    Position.parse(typed) ?: Places.search(context, (pack as MainPack).client, typed)
+                } catch (_: IOException) {
+                    return context.getString(R.string.no_internet)
+                } ?: return context.getString(R.string.weather_no_place) + " " + typed
                 if (place.name.isNotEmpty()) Places.remember(context, place)
                 return choose(pack, place)
             }
@@ -68,7 +73,7 @@ class weather : ParamCommand() {
         },
         tutorial {
             override fun exec(pack: ExecutePack): String? {
-                pack.context.startActivity(Utils.webPage("https://www.smhi.se/data"))
+                pack.context.startActivity(Utils.webPage(Links.WEATHER))
                 return null
             }
         };
@@ -87,7 +92,7 @@ class weather : ParamCommand() {
     override fun onNothingTyped(pack: ExecutePack): String? = openPicker(pack)
 
     /** Looks up the weather of the rows that are gone through, and where the phone is for the first one. */
-    private class Forecasts(private val context: Activity, private val client: OkHttpClient, private val here: Picker.Row, private val places: MutableMap<Picker.Row, Position>) {
+    private class Previews(private val context: Activity, private val client: OkHttpClient, private val here: Picker.Row, private val places: MutableMap<Picker.Row, Position>) {
         private val executor = Executors.newSingleThreadScheduledExecutor()
         private var next: Future<*>? = null
         private val asked = mutableSetOf<Picker.Row>()
@@ -110,9 +115,9 @@ class weather : ParamCommand() {
         private fun ask(row: Picker.Row) {
             val place = places[row] ?: return
             if (!asked.add(row)) return
-            val forecast = Smhi.fetch(client, place)
-            val text = forecast.weather?.short ?: context.getString(forecast.problem).also { asked -= row }
-            row.note = if (row === here) "${place.label}, $text" else text
+            val forecast = Forecasts.fetch(client, place)
+            val text = forecast.weather?.short ?: forecast.problem(context).also { asked -= row }
+            row.note = listOfNotNull(if (row === here) place.label else Places.country(place), text).joinToString(", ")
         }
 
         fun stop() {
@@ -153,13 +158,13 @@ class weather : ParamCommand() {
                 if (chosen == null || all.any { it.toString() == chosen.toString() }) all else listOf(chosen) + all
             }
             val here = Picker.Row(CURRENT, context.getString(R.string.weather_locating))
-            val places = listed.associateByTo(LinkedHashMap()) { Picker.Row(it.label) }
+            val places = listed.associateByTo(LinkedHashMap()) { Picker.Row(it.label, Places.country(it)) }
             val rows = listOf(here) + places.keys
             val start = if (chosen == null) 0 else rows.indexOfFirst { places[it]?.toString() == chosen.toString() }
 
-            val forecasts = Forecasts(context as Activity, (pack as MainPack).client, here, places)
+            val forecasts = Previews(context as Activity, (pack as MainPack).client, here, places)
             host.openPicker(Picker(
-                "weather", rows, start, dark = null,
+                "weather from SMHI and ${OpenMeteo.NAME}", rows, start, dark = null,
                 onShow = { row, _ -> forecasts.show(row) },
                 onPick = { row, _ ->
                     val place = if (row === here) null else places[row]

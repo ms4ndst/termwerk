@@ -104,18 +104,23 @@ list opens, and the forecast shows up beside each place as you go through them. 
 | Command | What it does |
 |---|---|
 | `weather` | pick a place from the list |
-| `weather location kiruna` | any place by name; the last five you looked up are kept in the list |
+| `weather location kiruna`, `weather location japan` | any place in the world by name, or a country for its capital; the last five you looked up are kept in the list |
 | `weather location 59.33,18.06` | a position: latitude, longitude |
 | `weather location current location` | wherever the phone is |
 | `weather enable`, `weather disable` | show or hide it |
 | `weather update` | update now |
 | `weather auto true`, `weather auto false` | update by itself, every `weather_update_time` seconds |
 
-The forecasts come from [SMHI](https://www.smhi.se/data), the Swedish weather service, which needs no key and covers the Nordic
-countries and those around them. Android looks up the names of places, so that needs a network.
+The list has bigger Nordic towns and the capitals of all other countries. Any other place works by name.
 
-`config set weather_format` changes the line in the terminal: `%name` is the place, `%main` the sky and `%temp` the temperature in
-Celsius. The status line has a short version, `5° Halfclear sky`, unless you set a format of your own.
+In the Nordic countries and around them the forecasts come from [SMHI](https://www.smhi.se/data), the Swedish weather service,
+and for the rest of the world from [Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+Neither needs a key. They get the position the weather is for; Open-Meteo gets it rounded to about a kilometre and says it keeps
+its logs for 90 days. Android looks up the names of places, or Open-Meteo if Android can't. The capitals are from
+[GeoNames](https://www.geonames.org/) (CC BY 4.0).
+
+`config set weather_format` changes the line in the terminal: `%name` is the place, `%main` the sky, `%temp` the temperature in
+Celsius and `%source` who the forecast is from. The status line has a short version, `5° Halfclear sky`, unless you set a format of your own.
 
 ### Build System
 - Updated ProGuard rules for R8 compatibility with explicit constructor patterns

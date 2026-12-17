@@ -29,12 +29,28 @@ class PositionTest {
         assertEquals(Places.known.size, Places.known.map { Places.plain(it.name) }.toSet().size)
         Places.known.forEach {
             assertNotNull(Position.parse(it.toString()))
-            assert(it.latitude in 54.0..71.0 && it.longitude in 4.0..31.0) { it.toString() }
         }
+        Places.nordic.forEach { assert(Smhi.mayCover(it)) { it.toString() } }
+    }
+
+    @Test fun capitalsHaveTheirCountry() {
+        assertEquals("Japan", Places.country(Places.known.first { it.name == "Tokyo" }))
+        assertNull(Places.country(Places.known.first { it.name == "Malmö" }))
+        assert(Places.known.size > 240)
     }
 
     @Test fun accentsDontMatter() {
         assertEquals(Places.plain("Malmö"), Places.plain(" MALMO "))
         assertEquals(Places.plain("København"), Places.plain("kobenhavn"))
+    }
+
+    @Test
+    fun `a country is its capital`() {
+        assertEquals("Stockholm", Places.capital("Sweden")?.name)
+        assertEquals("København", Places.capital("denmark")?.name)
+        assertEquals("Washington", Places.capital("united states")?.name)
+        assertEquals("London", Places.capital("United Kingdom")?.name)
+        assertEquals(null, Places.capital("Atlantis"))
+        assertEquals(null, Places.capital(""))
     }
 }

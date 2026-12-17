@@ -940,7 +940,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "The format used to show the weather";
+            return "The format used to show the weather: %name is the place, %main the sky, %temp the temperature in Celsius and %source who the forecast is from";
         }
 
         @Override

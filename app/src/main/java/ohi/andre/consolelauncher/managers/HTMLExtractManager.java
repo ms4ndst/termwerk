@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.managers;
 
+import ohi.andre.consolelauncher.utils.Links;
 import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -282,11 +283,10 @@ public class HTMLExtractManager {
                         }
                     }
 
-                    query(context, path, pathType, format, website, weatherArea, null);
+                    query(context, path, pathType, format, website, weatherArea);
                 } else if(action.equals(ACTION_WEATHER)) {
-                    String url = intent.getStringExtra(XMLPrefsManager.VALUE_ATTRIBUTE);
-                    String location = intent.getStringExtra("location");
-                    query(context, weatherFormat, url, location);
+                    Position place = Position.parse(intent.getStringExtra(XMLPrefsManager.VALUE_ATTRIBUTE));
+                    if(place != null) new Thread(() -> weather(context, place)).start();
                 }
             }
         };
@@ -367,7 +367,7 @@ public class HTMLExtractManager {
 
     Pattern weatherFormatPattern = Pattern.compile("%([a-z_]+)(\\d)*(?:\\$\\(([\\.\\+\\-\\*\\/\\^\\d]+)\\))?");
 
-    private void query(final Context context, final String path, final StoreableValue.Type pathType, final String format, final String url, final boolean weatherArea, final String location) {
+    private void query(final Context context, final String path, final StoreableValue.Type pathType, final String format, final String url, final boolean weatherArea) {
         new Thread() {
             @Override
             public void run() {
@@ -387,23 +387,8 @@ public class HTMLExtractManager {
 
                     Response response = client.newCall(builder.build()).execute();
 
-                    if(response.code() == 429 && weatherArea) {
-                        Intent i = new Intent(UIManager.ACTION_WEATHER_DELAY);
-                        LocalBroadcastManager.getInstance(context.getApplicationContext()).sendBroadcast(i);
-
-                        return;
-                    } else if(!response.isSuccessful()) {
-                        String message = weatherArea && response.code() == Smhi.OUTSIDE ? context.getString(R.string.weather_outside) :
-                                context.getString(R.string.internet_error) + Utils.SPACE + response.code();
-
-                        if(weatherArea) {
-                            Intent i = new Intent(UIManager.ACTION_WEATHER);
-                            i.putExtra(XMLPrefsManager.VALUE_ATTRIBUTE, message);
-                            LocalBroadcastManager.getInstance(context.getApplicationContext()).sendBroadcast(i);
-                        } else {
-                            output(message, context, false);
-                        }
-
+                    if(!response.isSuccessful()) {
+                        output(context.getString(R.string.internet_error) + Utils.SPACE + response.code(), context, weatherArea);
                         return;
                     }
 
@@ -411,52 +396,7 @@ public class HTMLExtractManager {
 
                     CharSequence output = Utils.span(Utils.EMPTYSTRING, outputColor);
 
-                    if(weatherArea) {
-                        String json = Utils.inputStreamToString(inputStream);
-
-                        CharSequence o = Utils.span(weatherFormat, weatherColor);
-
-                        if(Smhi.isFor(url)) {
-                            Smhi.Weather weather = Smhi.parse(json);
-                            if(weather == null) {
-                                output(R.string.weather_unreadable, context, true);
-                                return;
-                            }
-
-                            Matcher m = weatherFormatPattern.matcher(weatherFormat);
-                            while(m.find()) {
-                                String name = m.group(1);
-                                String delay = m.group(2); // ignored in SMHI mode
-                                String converter = m.group(3);
-
-                                String value = null;
-                                if("temp".equalsIgnoreCase(name) || "t".equalsIgnoreCase(name)) {
-                                    double d = weather.getCelsius();
-                                    if(converter != null && converter.length() > 0) {
-                                        try { d = Utils.textCalculus(d, converter); } catch (Exception ex) { Utils.log(ex); }
-                                    }
-                                    value = String.format(java.util.Locale.US, "%.1f", d);
-                                } else if("main".equalsIgnoreCase(name) || "condition".equalsIgnoreCase(name) || "wsymb2".equalsIgnoreCase(name)) {
-                                    value = weather.getSky();
-                                } else if("name".equalsIgnoreCase(name)) {
-                                    // Use the location passed from UIManager
-                                    value = location != null ? location : Utils.EMPTYSTRING;
-                                }
-
-                                if(value != null) {
-                                    o = TextUtils.replace(o, new String[] {m.group(0)}, new String[] {delimiterStart + value + delimiterEnd});
-                                }
-                            }
-
-                            o = replaceLinkColorReplace(context, o, url);
-                            o = removeDelimiter(o);
-
-                            Intent i = new Intent(UIManager.ACTION_WEATHER);
-                            i.putExtra(XMLPrefsManager.VALUE_ATTRIBUTE, o);
-                            if(weatherFormat.equals(Behavior.weather_format.defaultValue())) i.putExtra(UIManager.WEATHER_SHORT, weather.getShort());
-                            LocalBroadcastManager.getInstance(context.getApplicationContext()).sendBroadcast(i);
-                        }
-                    } else if(pathType == StoreableValue.Type.xpath) {
+                    if(pathType == StoreableValue.Type.xpath) {
                         HtmlCleaner cleaner = new HtmlCleaner();
                         CleanerProperties props = cleaner.getProperties();
                         props.setOmitComments(true);
@@ -539,8 +479,51 @@ public class HTMLExtractManager {
         }.start();
     }
 
-    private void query(final Context context, final String format, final String url, final String location) {
-        query(context, null, null, format, url, true, location);
+    private void weather(Context context, Position place) {
+        Forecast forecast = Forecasts.fetch(client, place);
+        Weather weather = forecast.getWeather();
+        if(weather == null) {
+            output(forecast.problem(context), context, true);
+            return;
+        }
+
+        boolean standard = weatherFormat.equals(Behavior.weather_format.defaultValue());
+//        Open-Meteo wants to be named where its data is shown
+        String format = standard && weather.getSource().equals(OpenMeteo.NAME) ? weatherFormat + " (%source)" : weatherFormat;
+
+        CharSequence o = Utils.span(format, weatherColor);
+        Matcher m = weatherFormatPattern.matcher(format);
+        while(m.find()) {
+            String name = m.group(1).toLowerCase();
+            String converter = m.group(3);
+
+            String value = null;
+            if(name.equals("temp") || name.equals("t")) {
+                double d = weather.getCelsius();
+                if(converter != null && converter.length() > 0) {
+                    try { d = Utils.textCalculus(d, converter); } catch (Exception ex) { Utils.log(ex); }
+                }
+                value = String.format(java.util.Locale.US, "%.1f", d);
+            } else if(name.equals("main") || name.equals("condition") || name.equals("wsymb2")) {
+                value = weather.getSky();
+            } else if(name.equals("name")) {
+                value = place.getLabel();
+            } else if(name.equals("source")) {
+                value = weather.getSource();
+            }
+
+            if(value != null) {
+                o = TextUtils.replace(o, new String[] {m.group(0)}, new String[] {delimiterStart + value + delimiterEnd});
+            }
+        }
+
+        o = replaceLinkColorReplace(context, o, Links.WEATHER);
+        o = removeDelimiter(o);
+
+        Intent i = new Intent(UIManager.ACTION_WEATHER);
+        i.putExtra(XMLPrefsManager.VALUE_ATTRIBUTE, o);
+        if(standard) i.putExtra(UIManager.WEATHER_SHORT, weather.getShort());
+        LocalBroadcastManager.getInstance(context.getApplicationContext()).sendBroadcast(i);
     }
 
     private static void output(CharSequence s, Context context, boolean weatherArea) {

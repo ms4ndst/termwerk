@@ -392,6 +392,12 @@ public class RssManager {
     }
 
     public String setTimeFormat(int id, String format) {
+        try {
+            new SimpleDateFormat(format);
+        } catch (IllegalArgumentException e) {
+            return context.getString(R.string.rss_bad_time_format) + Utils.SPACE + format;
+        }
+
         String output = XMLPrefsManager.set(rssIndexFile, RSS_LABEL, new String[] {ID_ATTRIBUTE}, new String[] {String.valueOf(id)}, new String[] {TIME_FORMAT_ATTRIBUTE}, new String[] {format}, false);
         if(output == null) {
             Rss r = findId(id);

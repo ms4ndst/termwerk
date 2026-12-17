@@ -1,12 +1,11 @@
 package ohi.andre.consolelauncher.commands.main.raw;
 
+import android.net.Uri;
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.os.Build;
 import android.provider.Settings;
-import android.view.Window;
-import android.view.WindowManager;
 
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.commands.CommandAbstraction;
@@ -25,7 +24,7 @@ public class brightness implements CommandAbstraction {
     @Override
     public String exec(final ExecutePack pack) throws Exception {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.System.canWrite(pack.context)) {
-            pack.context.startActivity(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS));
+            pack.context.startActivity(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + pack.context.getPackageName())));
             return pack.context.getString(R.string.output_waitingpermission);
         }
 
@@ -51,21 +50,10 @@ public class brightness implements CommandAbstraction {
             ContentResolver cResolver = pack.context.getApplicationContext().getContentResolver();
             Settings.System.putInt(cResolver, SCREEN_BRIGHTNESS, b);
 
-            refreshBrightness(((Activity) pack.context).getWindow(), b);
 
         });
 
         return null;
-    }
-
-    private void refreshBrightness(Window window, float brightness) {
-        WindowManager.LayoutParams lp = window.getAttributes();
-        if (brightness < 0) {
-            lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
-        } else {
-            lp.screenBrightness = brightness;
-        }
-        window.setAttributes(lp);
     }
 
     @Override

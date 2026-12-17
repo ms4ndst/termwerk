@@ -1,11 +1,9 @@
 package ohi.andre.consolelauncher.managers;
 
 import android.content.ComponentName;
-import android.content.pm.ShortcutInfo;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-import java.util.List;
 
 public class LaunchInfo implements Parcelable, it.andreuzzi.comparestring2.StringableObject {
     public String label;
@@ -13,7 +11,6 @@ public class LaunchInfo implements Parcelable, it.andreuzzi.comparestring2.Strin
     public String unspacedLowercaseLabel; // label without spaces, lowercase
     public ComponentName componentName;
     public int launchedTimes;
-    public List<ShortcutInfo> shortcuts; // populated when querying shortcuts (API >= N_MR1)
 
     public LaunchInfo(String label, ComponentName componentName, int launchedTimes) {
         this.label = label;
@@ -21,7 +18,6 @@ public class LaunchInfo implements Parcelable, it.andreuzzi.comparestring2.Strin
         this.unspacedLowercaseLabel = label == null ? "" : label.toLowerCase().replace(" ", "");
         this.componentName = componentName;
         this.launchedTimes = launchedTimes;
-        this.shortcuts = null; // lazily loaded elsewhere
     }
 
     protected LaunchInfo(Parcel in) {
@@ -30,7 +26,6 @@ public class LaunchInfo implements Parcelable, it.andreuzzi.comparestring2.Strin
         unspacedLowercaseLabel = in.readString();
         componentName = in.readParcelable(ComponentName.class.getClassLoader());
         launchedTimes = in.readInt();
-        shortcuts = in.readArrayList(ShortcutInfo.class.getClassLoader());
     }
 
     public static final Creator<LaunchInfo> CREATOR = new Creator<LaunchInfo>() {
@@ -57,7 +52,6 @@ public class LaunchInfo implements Parcelable, it.andreuzzi.comparestring2.Strin
         dest.writeString(unspacedLowercaseLabel);
         dest.writeParcelable(componentName, flags);
         dest.writeInt(launchedTimes);
-        dest.writeList(shortcuts);
     }
 
     @Override

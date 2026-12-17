@@ -75,10 +75,11 @@ public class reply extends ParamCommand implements APICommand {
 
             @Override
             public String exec(ExecutePack pack) {
-                String output = ReplyManager.unbind(pack.getLaunchInfo().componentName.getPackageName());
+                String app = pack.getLaunchInfo().componentName.getPackageName();
+                String output = ReplyManager.unbind(app);
                 LocalBroadcastManager.getInstance(pack.context).sendBroadcast(new Intent(ReplyManager.ACTION_UPDATE));
 
-                if(output != null && output.length() == 0) return pack.context.getString(R.string.reply_app_not_found) + pack.getLaunchInfo().componentName.getPackageName();
+                if(output != null && output.length() == 0) return pack.context.getString(R.string.reply_app_not_found) + Utils.SPACE + app;
                 return output;
             }
         },

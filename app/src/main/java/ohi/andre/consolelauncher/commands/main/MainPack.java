@@ -3,7 +3,6 @@ package ohi.andre.consolelauncher.commands.main;
 import android.content.Context;
 import android.content.res.Resources;
 import android.net.ConnectivityManager;
-import android.net.wifi.WifiManager;
 
 import java.io.File;
 
@@ -36,7 +35,6 @@ public class MainPack extends ExecutePack {
     public Resources res;
 
     //	internet
-    public WifiManager wifi;
 
     public ConnectivityManager connectivityMgr;
 

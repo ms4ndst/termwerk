@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.commands.main.raw;
 
+import ohi.andre.consolelauncher.commands.editor.EditorActivity;
 import java.io.File;
 import java.util.ArrayList;
 
@@ -51,8 +52,7 @@ public class alias extends ParamCommand {
         file {
             @Override
             public String exec(ExecutePack pack) {
-                pack.context.startActivity(Utils.openFile(pack.context, new File(Utils.getFolder(), AliasManager.PATH)));
-                return null;
+                return EditorActivity.open(pack.context, new File(Utils.getFolder(), AliasManager.PATH));
             }
 
             @Override

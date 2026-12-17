@@ -38,7 +38,6 @@ import java.util.regex.Pattern;
 
 import ohi.andre.consolelauncher.BuildConfig;
 import ohi.andre.consolelauncher.R;
-import ohi.andre.consolelauncher.commands.main.raw.shortcut;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
 import ohi.andre.consolelauncher.managers.xml.options.Theme;
@@ -138,6 +137,8 @@ public class NotesManager {
                 if(intent.getAction().equals(ACTION_ADD)) {
                     String text = intent.getStringExtra(TEXT);
                     if(text == null) return;
+//                    "lock true text" is the same as "true text"
+                    if(text.matches("lock (true|false) .+")) text = text.substring("lock ".length());
 
                     boolean lock = false;
                     String[] split = text.split(Utils.SPACE);

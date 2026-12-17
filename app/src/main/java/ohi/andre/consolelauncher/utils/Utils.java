@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.utils;
 
+import ohi.andre.consolelauncher.commands.editor.EditorActivity;
 import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.annotation.TargetApi;
 import android.app.ActivityManager;
@@ -12,7 +13,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.location.Address;
 import android.location.Geocoder;
@@ -50,9 +50,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.PrintStream;
-import java.io.PrintWriter;
 import java.io.RandomAccessFile;
-import java.io.StringWriter;
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -80,7 +78,6 @@ import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
 import ohi.andre.consolelauncher.managers.xml.options.Ui;
 import ohi.andre.consolelauncher.utils.interfaces.OnBatteryUpdate;
-import ohi.andre.consolelauncher.utils.stuff.FakeLauncherActivity;
 
 public class Utils {
 
@@ -330,19 +327,6 @@ public class Utils {
             }
         }
         return false;
-    }
-
-    public static void resetPreferredLauncherAndOpenChooser(Context context) {
-        PackageManager packageManager = context.getPackageManager();
-        ComponentName componentName = new ComponentName(context, FakeLauncherActivity.class);
-        packageManager.setComponentEnabledSetting(componentName, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
-
-        Intent selector = new Intent(Intent.ACTION_MAIN);
-        selector.addCategory(Intent.CATEGORY_HOME);
-        selector.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        context.startActivity(selector);
-
-        packageManager.setComponentEnabledSetting(componentName, PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP);
     }
 
     @TargetApi(Build.VERSION_CODES.GINGERBREAD)
@@ -960,11 +944,16 @@ public class Utils {
         return unnecessarySpaces.matcher(string).replaceAll(Utils.SPACE);
     }
 
-    public static String getStackTrace(final Throwable throwable) {
-        final StringWriter sw = new StringWriter();
-        final PrintWriter pw = new PrintWriter(sw, true);
-        throwable.printStackTrace(pw);
-        return sw.getBuffer().toString();
+//    one line about what went wrong; the whole story goes to the log
+    public static String describe(Context context, Throwable problem) {
+        if(problem instanceof android.content.ActivityNotFoundException) return context.getString(R.string.problem_no_app);
+
+        String what = problem.getMessage();
+        if(what == null || what.trim().length() == 0) what = problem.getClass().getSimpleName();
+        what = what.trim().split("\n")[0];
+
+        int label = problem instanceof SecurityException ? R.string.problem_not_allowed : R.string.output_errorlabel;
+        return context.getString(label) + SPACE + what;
     }
 
     public static boolean isAlpha(String s) {
@@ -1036,6 +1025,7 @@ public class Utils {
         String mimetype = MimeTypes.getMimeType(f.getAbsolutePath(), f.isDirectory());
 
         intent.setDataAndType(u, mimetype);
+        intent.putExtra(EditorActivity.PATH, f.getAbsolutePath());
 
         int flags;
         if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -1092,80 +1082,6 @@ public class Utils {
         File externalRoot = Environment.getExternalStorageDirectory();
         File appExternalFiles = new File(externalRoot, "Android/data/" + BuildConfig.APPLICATION_ID + "/files");
         return new File(appExternalFiles, FOLDER);
-    }
-
-    public static double eval(final String str) {
-        return new Object() {
-            int pos = -1, ch;
-
-            void nextChar() {
-                ch = (++pos < str.length()) ? str.charAt(pos) : -1;
-            }
-
-            boolean eat(int charToEat) {
-                while (ch == ' ') nextChar();
-                if (ch == charToEat) {
-                    nextChar();
-                    return true;
-                }
-                return false;
-            }
-
-            double parse() {
-                nextChar();
-                double x = parseExpression();
-                if (pos < str.length()) throw new RuntimeException("Unexpected: " + (char)ch);
-                return x;
-            }
-
-            double parseExpression() {
-                double x = parseTerm();
-                for (;;) {
-                    if      (eat('+')) x += parseTerm(); // addition
-                    else if (eat('-')) x -= parseTerm(); // subtraction
-                    else return x;
-                }
-            }
-
-            double parseTerm() {
-                double x = parseFactor();
-                for (;;) {
-                    if      (eat('*')) x *= parseFactor(); // multiplication
-                    else if (eat('/')) x /= parseFactor(); // division
-                    else return x;
-                }
-            }
-
-            double parseFactor() {
-                if (eat('+')) return parseFactor(); // unary plus
-                if (eat('-')) return -parseFactor(); // unary minus
-
-                double x;
-                int startPos = this.pos;
-                if (eat('(')) { // parentheses
-                    x = parseExpression();
-                    eat(')');
-                } else if ((ch >= '0' && ch <= '9') || ch == '.') { // numbers
-                    while ((ch >= '0' && ch <= '9') || ch == '.') nextChar();
-                    x = Double.parseDouble(str.substring(startPos, this.pos));
-                } else if (ch >= 'a' && ch <= 'z') { // functions
-                    while (ch >= 'a' && ch <= 'z') nextChar();
-                    String func = str.substring(startPos, this.pos);
-                    x = parseFactor();
-                    if (func.equals("sqrt")) x = Math.sqrt(x);
-                    else if (func.equals("sin")) x = Math.sin(Math.toRadians(x));
-                    else if (func.equals("cos")) x = Math.cos(Math.toRadians(x));
-                    else if (func.equals("tan")) x = Math.tan(Math.toRadians(x));
-                    else throw new RuntimeException("Unknown function: " + func);
-                } else {
-                    throw new RuntimeException("Unexpected: " + (char)ch);
-                }
-
-                if (eat('^')) x = Math.pow(x, parseFactor()); // exponentiation
-
-                return x;
-            }
-        }.parse();
     }
 
     public static String getTextFromClipboard(Context context) {

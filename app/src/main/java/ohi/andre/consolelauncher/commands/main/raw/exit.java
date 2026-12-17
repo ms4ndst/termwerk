@@ -1,9 +1,10 @@
 package ohi.andre.consolelauncher.commands.main.raw;
 
+import android.provider.Settings;
+import android.content.Intent;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.commands.CommandAbstraction;
 import ohi.andre.consolelauncher.commands.ExecutePack;
-import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by francescoandreuzzi on 21/05/2017.
@@ -12,7 +13,7 @@ import ohi.andre.consolelauncher.utils.Utils;
 public class exit implements CommandAbstraction {
     @Override
     public String exec(ExecutePack pack) throws Exception {
-        Utils.resetPreferredLauncherAndOpenChooser(pack.context);
+        pack.context.startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
         return null;
     }
 

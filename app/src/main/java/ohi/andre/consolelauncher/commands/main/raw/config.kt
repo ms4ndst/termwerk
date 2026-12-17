@@ -1,9 +1,9 @@
 package ohi.andre.consolelauncher.commands.main.raw
 
-import android.content.ActivityNotFoundException
 import ohi.andre.consolelauncher.R
 import ohi.andre.consolelauncher.UIManager
 import ohi.andre.consolelauncher.commands.CommandAbstraction
+import ohi.andre.consolelauncher.commands.editor.EditorActivity
 import ohi.andre.consolelauncher.commands.ExecutePack
 import ohi.andre.consolelauncher.commands.main.MainPack
 import ohi.andre.consolelauncher.commands.main.Param
@@ -134,16 +134,7 @@ class config : ParamCommand() {
             return option.label() in (if (ThemeEngine.currentPalette == LauncherConfig.CUSTOM) theme.custom else theme.colors)
         }
 
-        private fun open(pack: ExecutePack, name: String): String? {
-            val file = File(Utils.getFolder(), name)
-            if (!file.exists()) return pack.context.getString(R.string.output_filenotfound)
-            return try {
-                pack.context.startActivity(Utils.openFile(pack.context, file))
-                null
-            } catch (e: ActivityNotFoundException) {
-                "${pack.context.getString(R.string.config_no_editor)} \"edit ${file.absolutePath}\""
-            }
-        }
+        private fun open(pack: ExecutePack, name: String): String? = EditorActivity.open(pack.context, File(Utils.getFolder(), name))
 
         /** Takes a file people made or got elsewhere: a font, a palette, or XML settings or a theme from the original or an older version. */
         private fun apply(pack: ExecutePack, file: File): String {

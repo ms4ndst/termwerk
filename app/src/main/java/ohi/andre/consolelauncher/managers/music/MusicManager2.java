@@ -332,26 +332,24 @@ public class MusicManager2 implements MediaController.MediaPlayerControl {
         musicSrv.seek(pos);
     }
 
-    public void select(String song) {
+//    false: there's no such song
+    public boolean select(String song) {
+        int i = -1;
+        for(int index = 0; index < songs.size(); index++) {
+            if(songs.get(index).getTitle().equalsIgnoreCase(song)) i = index;
+        }
+        if(i == -1) return false;
+
         if(!musicBound) {
             init();
             waitingMethod = WAITING_LISTEN;
             savedParam = song;
-
-            return;
-        }
-
-        int i = -1;
-        for(int index = 0; index < songs.size(); index++) {
-            if(songs.get(index).getTitle().equals(song)) i = index;
-        }
-
-        if(i == -1) {
-            return;
+            return true;
         }
 
         musicSrv.setSong(i);
         musicSrv.playSong();
+        return true;
     }
 
     @Override

@@ -120,24 +120,28 @@ class AppsManager(private val context: Context) {
     fun writeLaunchTimes(info: LaunchInfo) { prefs.edit { putInt(info.componentName.flattenToString(), info.launchedTimes) } }
 
     fun createGroup(name: String): String {
-        val gs = prefs.getStringSet("app_groups", mutableSetOf()) ?: mutableSetOf()
+        val gs = prefs.getStringSet("app_groups", emptySet()).orEmpty().toMutableSet()
         return if (gs.add(name)) { prefs.edit { putStringSet("app_groups", gs) }; reloadGroups(); "Group '$name' created" } else "Group '$name' already exists"
     }
     fun removeGroup(name: String): String {
         val gs = prefs.getStringSet("app_groups", mutableSetOf())?.toMutableSet() ?: mutableSetOf()
         return if (gs.remove(name)) { prefs.edit { putStringSet("app_groups", gs); remove("group_apps_$name"); remove("group_bg_$name"); remove("group_fg_$name") }; reloadGroups(); "Group '$name' removed" } else "Group '$name' not found"
     }
+    private fun noGroup(name: String) = if (groups.any { it.name() == name }) null else "Group '$name' not found"
     fun groupBgColor(name: String, color: String): String {
+        noGroup(name)?.let { return it }
         if (color.isEmpty()) return prefs.getString("group_bg_$name", "No background color set") ?: "No background color set"
-        prefs.edit { putString("group_bg_$name", color) }; return "Background color set for group '$name'"
+        prefs.edit { putString("group_bg_$name", color) }; reloadGroups(); return "Background color set for group '$name'"
     }
     fun groupForeColor(name: String, color: String): String {
+        noGroup(name)?.let { return it }
         if (color.isEmpty()) return prefs.getString("group_fg_$name", "No foreground color set") ?: "No foreground color set"
-        prefs.edit { putString("group_fg_$name", color) }; return "Foreground color set for group '$name'"
+        prefs.edit { putString("group_fg_$name", color) }; reloadGroups(); return "Foreground color set for group '$name'"
     }
     fun listGroups(): String = (prefs.getStringSet("app_groups", emptySet()) ?: emptySet()).let { if (it.isEmpty()) "No groups defined" else it.joinToString("\n") }
     fun listGroup(name: String): String = (prefs.getStringSet("group_apps_$name", emptySet()) ?: emptySet()).let { if (it.isEmpty()) "Group '$name' is empty" else it.joinToString("\n") }
     fun addAppToGroup(groupName: String, app: LaunchInfo): String {
+        noGroup(groupName)?.let { return it }
         val apps = prefs.getStringSet("group_apps_$groupName", mutableSetOf())?.toMutableSet() ?: mutableSetOf(); return if (apps.add(app.componentName.flattenToString())) { prefs.edit { putStringSet("group_apps_$groupName", apps) }; reloadGroups(); "Added ${app.label} to group '$groupName'" } else "${app.label} already in group '$groupName'" }
     fun removeAppFromGroup(groupName: String, app: LaunchInfo): String {
         val apps = prefs.getStringSet("group_apps_$groupName", mutableSetOf())?.toMutableSet() ?: mutableSetOf(); return if (apps.remove(app.componentName.flattenToString())) { prefs.edit { putStringSet("group_apps_$groupName", apps) }; reloadGroups(); "Removed ${app.label} from group '$groupName'" } else "${app.label} not in group '$groupName'" }

@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.managers;
 
+import java.util.regex.PatternSyntaxException;
 import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.content.Context;
 import android.graphics.Color;
@@ -101,7 +102,11 @@ public class RegexManager {
                         busyIds.add(id);
 
                         if(value != null && value.length() > 0) {
-                            regexes.add(new Regex(value, id));
+                            try {
+                                regexes.add(new Regex(value, id));
+                            } catch (PatternSyntaxException exc) {
+                                Utils.sendOutput(ThemeEngine.errorColor(), context, context.getString(R.string.invalid_regex) + Utils.SPACE + value);
+                            }
                         }
                     }
                 } catch (Exception e) {
@@ -164,12 +169,12 @@ public class RegexManager {
             boolean needToWrite = false;
 
             NodeList nodeList = el.getElementsByTagName(REGEX_LABEL);
-            for(int c = 0; c < nodeList.getLength(); c++) {
+            for(int c = nodeList.getLength() - 1; c >= 0; c--) {
                 Element e = (Element) nodeList.item(c);
 
-                int cId = Integer.MAX_VALUE;
+                int cId;
                 try {
-                    id = Integer.parseInt(e.getAttribute(ID_ATTRIBUTE));
+                    cId = Integer.parseInt(e.getAttribute(ID_ATTRIBUTE));
                 } catch (Exception exc) {
                     continue;
                 }

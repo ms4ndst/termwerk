@@ -38,7 +38,7 @@ public class termwerk extends ParamCommand {
 
                 DevicePolicyManager policy = (DevicePolicyManager) info.context.getSystemService(Context.DEVICE_POLICY_SERVICE);
                 ComponentName name = new ComponentName(info.context, PolicyReceiver.class);
-                policy.removeActiveAdmin(name);
+                if(policy.isAdminActive(name)) policy.removeActiveAdmin(name);
 
                 Uri packageURI = Uri.parse("package:" + BuildConfig.APPLICATION_ID);
                 Intent uninstallIntent = new Intent(Intent.ACTION_DELETE, packageURI);

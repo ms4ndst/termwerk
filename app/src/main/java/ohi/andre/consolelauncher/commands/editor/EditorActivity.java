@@ -1,5 +1,10 @@
 package ohi.andre.consolelauncher.commands.editor;
 
+import ohi.andre.consolelauncher.LauncherActivity;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.graphics.Insets;
+import android.content.Context;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -59,6 +64,17 @@ public class EditorActivity extends Activity {
     private TextView outputView;
 
     private EditorPack pack;
+
+//    null: it's open
+    public static String open(Context context, File file) {
+        if(file.isDirectory()) return context.getString(R.string.output_isdirectory);
+        if(!file.exists()) return context.getString(R.string.output_filenotfound);
+
+        Intent intent = new Intent(context, EditorActivity.class);
+        intent.putExtra(PATH, file.getAbsolutePath());
+        ((Activity) context).startActivityForResult(intent, LauncherActivity.EDITOR_REQUEST);
+        return null;
+    }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -181,6 +197,11 @@ public class EditorActivity extends Activity {
             return true;
         });
 
+        ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, insets) -> {
+            Insets taken = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+            v.setPadding(taken.left, taken.top, taken.right, taken.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
         setContentView(rootView);
 
 //
@@ -219,7 +240,8 @@ public class EditorActivity extends Activity {
                     });
                 } catch (Exception e) {
                     Log.e("andre", "", e);
-                    intent.putExtra(ERROR_KEY, e.toString());
+                    if(getCallingActivity() == null) runOnUiThread(() -> Toast.makeText(getApplicationContext(), R.string.output_filenotfound, Toast.LENGTH_LONG).show());
+                    intent.putExtra(ERROR_KEY, Utils.describe(EditorActivity.this, e));
                     setResult(1, intent);
                     finish();
                 } catch (Error er) {

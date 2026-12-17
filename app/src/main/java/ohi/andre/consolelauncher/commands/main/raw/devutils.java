@@ -1,5 +1,11 @@
 package ohi.andre.consolelauncher.commands.main.raw;
 
+import ohi.andre.consolelauncher.LauncherActivity;
+import androidx.core.app.NotificationChannelCompat;
+import androidx.core.app.ActivityCompat;
+import android.os.Build;
+import android.app.Activity;
+import android.Manifest;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 
@@ -19,6 +25,8 @@ import ohi.andre.consolelauncher.utils.Utils;
 
 public class devutils extends ParamCommand {
 
+    private static final String CHANNEL = "devutils";
+
     private enum Param implements ohi.andre.consolelauncher.commands.main.Param {
         notify {
             @Override
@@ -29,11 +37,18 @@ public class devutils extends ParamCommand {
                 if(text.size() == 0) return null;
                 else {
                     title = text.remove(0);
-                    if(text.size() >= 2) txt = Utils.toPlanString(text, Utils.SPACE);
+                    if(text.size() >= 1) txt = Utils.toPlanString(text, Utils.SPACE);
                 }
 
-                NotificationManagerCompat.from(pack.context).notify(200,
-                        new NotificationCompat.Builder(pack.context)
+                NotificationManagerCompat notifications = NotificationManagerCompat.from(pack.context);
+                if(!notifications.areNotificationsEnabled()) {
+                    if(Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return pack.context.getString(R.string.output_nopermissions);
+                    ActivityCompat.requestPermissions((Activity) pack.context, new String[] {Manifest.permission.POST_NOTIFICATIONS}, LauncherActivity.COMMAND_REQUEST_PERMISSION);
+                    return pack.context.getString(R.string.output_waitingpermission);
+                }
+                notifications.createNotificationChannel(new NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_DEFAULT).setName("devutils").build());
+                notifications.notify(200,
+                        new NotificationCompat.Builder(pack.context, CHANNEL)
                             .setSmallIcon(R.drawable.ic_notification)
                             .setContentTitle(title)
                             .setContentText(txt)

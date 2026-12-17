@@ -20,6 +20,8 @@ import ohi.andre.consolelauncher.utils.Utils;
 
 public class volume extends ParamCommand {
 
+    private static final int LAST_STREAM = AudioManager.STREAM_NOTIFICATION;
+
     private enum Param implements ohi.andre.consolelauncher.commands.main.Param {
 
         set {
@@ -40,6 +42,7 @@ public class volume extends ParamCommand {
                 }
 
                 int type = pack.getInt();
+                if(type < 0 || type > LAST_STREAM) return pack.context.getString(R.string.volume_no_stream);
                 int volume = pack.getInt();
 
                 if(volume < 0) volume = 0;
@@ -79,7 +82,9 @@ public class volume extends ParamCommand {
                 }
 
                 AudioManager manager = (AudioManager) pack.context.getSystemService(Context.AUDIO_SERVICE);
-                manager.setRingerMode(pack.getInt());
+                int mode = pack.getInt();
+                if(mode < AudioManager.RINGER_MODE_SILENT || mode > AudioManager.RINGER_MODE_NORMAL) return pack.context.getString(R.string.volume_no_profile);
+                manager.setRingerMode(mode);
 
                 return null;
             }
@@ -106,6 +111,7 @@ public class volume extends ParamCommand {
                 AudioManager manager = (AudioManager) pack.context.getSystemService(Context.AUDIO_SERVICE);
 
                 int c = pack.getInt();
+                if(c < 0 || c > LAST_STREAM) return pack.context.getString(R.string.volume_no_stream);
 
                 StringBuilder builder = new StringBuilder();
                 appendInfo(builder, manager, c);

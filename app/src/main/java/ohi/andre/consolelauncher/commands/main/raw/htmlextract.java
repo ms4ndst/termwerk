@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.commands.main.raw;
 
+import ohi.andre.consolelauncher.commands.editor.EditorActivity;
 import android.content.Intent;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
@@ -172,8 +173,7 @@ public class htmlextract extends ParamCommand {
             @Override
             public String exec(ExecutePack pack) {
                 File file = new File(Utils.getFolder(), HTMLExtractManager.PATH);
-                pack.context.startActivity(Utils.openFile(pack.context, file));
-                return null;
+                return EditorActivity.open(pack.context, file);
             }
         };
 

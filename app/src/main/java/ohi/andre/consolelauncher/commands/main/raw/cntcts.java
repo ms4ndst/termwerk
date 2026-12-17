@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.commands.main.raw;
 
+import android.net.Uri;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
@@ -63,8 +64,8 @@ public class cntcts extends ParamCommand {
                     return pack.context.getString(R.string.output_waitingpermission);
                 }
 
-                ((MainPack) pack).contacts.delete(pack.getString());
-                return null;
+                boolean gone = ((MainPack) pack).contacts.delete(pack.getString());
+                return gone ? null : pack.context.getString(R.string.output_numbernotfound);
             }
 
             @Override
@@ -80,8 +81,11 @@ public class cntcts extends ParamCommand {
         edit {
             @Override
             public String exec(ExecutePack pack) {
+                Uri contact = ((MainPack) pack).contacts.fromPhone(pack.getString());
+                if(contact == null) return pack.context.getString(R.string.output_numbernotfound);
+
                 Intent editIntent = new Intent(Intent.ACTION_EDIT);
-                editIntent.setDataAndType(((MainPack) pack).contacts.fromPhone(pack.getString()), ContactsContract.Contacts.CONTENT_ITEM_TYPE);
+                editIntent.setDataAndType(contact, ContactsContract.Contacts.CONTENT_ITEM_TYPE);
                 pack.context.startActivity(editIntent);
 
                 return null;
@@ -101,6 +105,7 @@ public class cntcts extends ParamCommand {
             @Override
             public String exec(ExecutePack pack) {
                 String[] about = ((MainPack) pack).contacts.about(pack.getString());
+                if(about == null) return pack.context.getString(R.string.output_numbernotfound);
                 StringBuilder builder = new StringBuilder();
 
                 builder.append(about[ContactManager.NAME]).append(Utils.NEWLINE);

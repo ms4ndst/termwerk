@@ -1,5 +1,8 @@
 package ohi.andre.consolelauncher.commands.main.raw;
 
+import android.view.KeyEvent;
+import android.media.AudioManager;
+import android.content.Context;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.commands.CommandAbstraction;
 import ohi.andre.consolelauncher.commands.ExecutePack;
@@ -8,7 +11,6 @@ import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
 import ohi.andre.consolelauncher.managers.music.MusicManager2;
 import ohi.andre.consolelauncher.managers.music.Song;
 import ohi.andre.consolelauncher.utils.Utils;
-import ohi.andre.consolelauncher.utils.libsuperuser.Shell;
 
 public class music extends ParamCommand {
 
@@ -18,7 +20,7 @@ public class music extends ParamCommand {
             @Override
             public String exec(ExecutePack pack) {
                 if(((MainPack) pack).player == null) {
-                    execute("NEXT");
+                    press(pack.context, KeyEvent.KEYCODE_MEDIA_NEXT);
                     return null;
                 }
 
@@ -32,7 +34,7 @@ public class music extends ParamCommand {
             @Override
             public String exec(ExecutePack pack) {
                 if(((MainPack) pack).player == null) {
-                    execute("PREVIOUS");
+                    press(pack.context, KeyEvent.KEYCODE_MEDIA_PREVIOUS);
                     return null;
                 }
 
@@ -55,7 +57,7 @@ public class music extends ParamCommand {
             @Override
             public String exec(ExecutePack pack) {
                 if(((MainPack) pack).player == null) {
-                    execute("PLAY_PAUSE");
+                    press(pack.context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
                     return null;
                 }
 
@@ -69,7 +71,7 @@ public class music extends ParamCommand {
             @Override
             public String exec(ExecutePack pack) {
                 if(((MainPack) pack).player == null) {
-                    execute("CLOSE");
+                    press(pack.context, KeyEvent.KEYCODE_MEDIA_PAUSE);
                     return null;
                 }
 
@@ -88,8 +90,7 @@ public class music extends ParamCommand {
                 if(((MainPack) pack).player == null) return pack.context.getString(R.string.output_musicdisabled);
 
                 String s = pack.getString();
-                ((MainPack) pack).player.select(s);
-                return null;
+                return ((MainPack) pack).player.select(s) ? null : pack.context.getString(R.string.output_songnotfound);
             }
 
             @Override
@@ -192,8 +193,11 @@ public class music extends ParamCommand {
         }
     }
 
-    private static void execute(String code) {
-        Shell.SH.run("input keyevent KEYCODE_MEDIA_" + code);
+//    for whichever app is playing
+    private static void press(Context context, int key) {
+        AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
+        audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
     }
 
     @Override

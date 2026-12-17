@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.commands.main.raw;
 
+import java.util.regex.PatternSyntaxException;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.commands.CommandAbstraction;
 import ohi.andre.consolelauncher.commands.ExecutePack;
@@ -19,7 +20,12 @@ public class regex extends ParamCommand {
         add {
             @Override
             public String exec(ExecutePack pack) {
-                String output = RegexManager.instance.add(pack.getInt(), pack.getString());
+                String output;
+                try {
+                    output = RegexManager.instance.add(pack.getInt(), pack.getString());
+                } catch (PatternSyntaxException e) {
+                    return pack.context.getString(R.string.invalid_regex) + Utils.SPACE + e.getDescription();
+                }
                 if(output == null) return null;
                 if(output.length() == 0) return pack.context.getString(R.string.id_already);
                 else return output;

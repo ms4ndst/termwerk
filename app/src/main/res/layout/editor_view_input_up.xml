@@ -61,6 +61,7 @@
 
         android:layout_below="@id/output_view"
 
+        android:gravity="top|start"
         android:inputType="textFilter|textMultiLine"
         android:isScrollContainer="true"
         android:textCursorDrawable="@drawable/cursor"

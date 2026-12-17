@@ -27,7 +27,6 @@
     <string name="weather_disabled">Weather is not enabled</string>
 
     <!-- shortcuts -->
-    <string name="shortcut_index_greater">The index is greater than the shortcuts count</string>
 
     <!-- reload message -->
     <string name="theme_applied">Theme applied:</string>
@@ -42,6 +41,16 @@
     <string name="reply_notification">Reply to the last notification</string>
 
     <!-- regex -->
+    <string name="problem_no_app">There\'s no app for that</string>
+    <string name="problem_not_allowed">Android doesn\'t allow it:</string>
+    <string name="changelog_updated">termwerk has been updated. \"changelog\" shows what\'s new</string>
+    <string name="shortcut_none">No shortcuts</string>
+    <string name="shortcut_not_home">Android only shows shortcuts to your home app. \"exit\" lets you make termwerk it</string>
+    <string name="edit_not_here">Android doesn\'t let termwerk make files in</string>
+    <string name="volume_no_stream">The stream is a number from 0 to 5. See \"help volume\"</string>
+    <string name="volume_no_profile">The mode is 0, 1 or 2. See \"help volume\"</string>
+    <string name="rss_bad_time_format">Not a time format:</string>
+    <string name="flash_none">This device has no flash</string>
     <string name="invalid_regex">Invalid regex:</string>
 
     <!-- theme -->
@@ -50,7 +59,6 @@
     <string name="config_needs_restart">(shows after \"restart\")</string>
     <string name="config_not_saved">Couldn\'t save config.json</string>
     <string name="config_no_group">No such group. There are:</string>
-    <string name="config_no_editor">No app to edit it with. You can use</string>
     <string name="config_imported">Your settings are in config.json now. Copies of the old files are in the imported folder:</string>
     <string name="theme_mode_usage">Use dark, light or system</string>
     <string name="theme_needs_palette">Pick a theme first, e.g. \"theme set gruvbox\"</string>
@@ -176,14 +184,11 @@
     <string name="editor_error">This file is too big, consider opening it with an other text editor</string>
 
     <!-- phone -->
-    <string name="output_wifi">WiFi active:</string>
-    <string name="output_bluetooth">Bluetooth active:</string>
-    <string name="output_bluetooth_unavailable">Bluetooth is not available on this device</string>
 
     <!-- music -->
     <string name="output_playing">Playing:</string>
     <string name="output_songnotfound">Song not found</string>
-    <string name="output_musicdisabled">enable_music is false</string>
+    <string name="output_musicdisabled">termwerk\'s music player is off. \"config set enable_music true\" turns it on</string>
     <string name="no_songs">0 songs found</string>
 
     <!-- command/args -->
@@ -220,16 +225,20 @@
         \n-reset [appName] -> reset the \"launched_times\" value of the given app to 0
         \n-mkgp [groupName] -> create a new group with the given name
         \n-rmgp [groupName] -> delete the group with the given name
-        \n-gpcolor [groupName] [color] -> set the color for the given group
+        \n-gp_bg_color [groupName] [OPTIONAL: color] -> set or show the background color of the given group
+        \n-gp_fore_color [groupName] [OPTIONAL: color] -> set or show the text color of the given group
         \n-addtogp [groupName] [appName] -> add the given app to the given group
         \n-rmfromgp [groupName] [appName] -> remove the given app from the given group
         \n-lsgp [OPTIONAL: groupName] -> list your groups, or list the content of the given group
+        \n-export [OPTIONAL: fileName] -> save a list of all your apps in the termwerk folder
+        \n-viewexport [OPTIONAL: fileName] -> show such a list
+        \n-tutorial -> open the tutorial page on GitHub
     </string>
-    <string name="help_bluetooth">Toggle bluetooth</string>
+    <string name="help_bluetooth">Open Android\'s bluetooth settings</string>
     <string name="help_brightness">Set the brightness of your device
         \n$ brightness [0-100]</string>
     <string name="help_clear">Clear the screen</string>
-    <string name="help_calc" formatted="false">Perform basic operations (+ - * / % ^ sqrt)
+    <string name="help_calc" formatted="false">Perform basic operations (+ - * / % ^ sqrt sin cos tan). % is what is left after dividing
         \nExample:
         \n\n$ calc 4+2-5
         \n1
@@ -278,7 +287,7 @@
         \n-select [song] -> play the selected song
         \n-info -> get info about the current song
         \n-seekto [seconds] -> seek to the selected part of the current song</string>
-    <string name="help_notes">-add [optional: lock {true/false}] [text] -> add a new note
+    <string name="help_notes">-add [optional: lock true] [text] -> add a new note, and lock it if you like
         \n-rm [row] OR [text] -> remove an existing note
         \n-cp [row] OR [text] -> copy an existing note to clipboard
         \n-ls -> list all your notes
@@ -305,10 +314,9 @@
     </string>
     <string name="help_share">$ share [pathToFile]
     </string>
-    <string name="help_shellcommands">Print the commands in /system/bin and /system/xbin</string>
-    <string name="help_shortcut">-ls [appName] -> show the shortcuts of this app
-        \n-use [shortcutID OR shortcut index] [optional: appName] -> use the specified shortcut
-        \n-cp [index] [appName] -> copy to clipboard the nth shortcut of the selected app (first: 0)</string>
+    <string name="help_shellcommands">List the programs Android has that you can run here</string>
+    <string name="help_shortcut">-ls [optional: appName] -> list the shortcuts of one app, or of them all
+        \n-use [number or ID] [appName] -> use one of them. The ID is enough without the app</string>
     <string name="help_fastfetch">A logo and facts about your phone. It\'s also shown at the start, unless \"show_fastfetch\" is false</string>
     <string name="help_status">Get info about battery charge, wifi status and mobile data</string>
     <string name="help_theme">\"theme\" alone opens a list to try them out
@@ -344,7 +352,7 @@
         \n\nUsage:
         \n$ uninstall [appName]
     </string>
-    <string name="help_wifi">Toggle wifi</string>
+    <string name="help_wifi">Open Android\'s wifi switch</string>
     <string name="help_vibrate">Make your device vibrate.
         \n\nUsage:
         \n$ vibrate [milliseconds]
@@ -393,7 +401,7 @@
         \n-add -> create a new contact
         \n-edit [contactName] -> edit an existing contact
         \n-rm [contactName] -> remove a contact</string>
-    <string name="help_exit">Close termwerk and reset the default launcher</string>
+    <string name="help_exit">Choose another home app</string>
     <string name="help_rss">-add [ID] [update_time_in_seconds] [url] -> add a new RSS feed. termwerk will try to get new contents every [update_time_in_seconds] seconds
         \n-rm [ID] -> remove this RSS feed
         \n-ls -> list your RSS feeds

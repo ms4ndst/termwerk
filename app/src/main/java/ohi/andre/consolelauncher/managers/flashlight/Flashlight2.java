@@ -18,15 +18,14 @@
 
 package ohi.andre.consolelauncher.managers.flashlight;
 
+import ohi.andre.consolelauncher.utils.Utils;
+import ohi.andre.consolelauncher.R;
 import android.annotation.TargetApi;
 import android.content.Context;
-import android.content.Intent;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
-import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
-import ohi.andre.consolelauncher.utils.PrivateIOReceiver;
 
 /**
  * Created by I327891 on 04-Feb-17.
@@ -37,12 +36,10 @@ public class Flashlight2 extends Flashlight {
 
     public static final String TYPE = Constants.ID_DEVICE_OUTPUT_TORCH_FLASH_NEW;
 
-    private String[] mCameraIDList;
-    private boolean flashSupported;
+    private String camera;
 
     public Flashlight2(Context context) {
         super(context);
-        flashSupported = false;
     }
 
     @Override
@@ -50,31 +47,25 @@ public class Flashlight2 extends Flashlight {
         if (!this.getStatus()) {
             CameraManager mCameraManager = (CameraManager) this.mContext.getSystemService(Context.CAMERA_SERVICE);
             try {
-                this.mCameraIDList = mCameraManager.getCameraIdList();
+                for (String id : mCameraManager.getCameraIdList()) {
+                    if (Boolean.TRUE.equals(mCameraManager.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))) {
+                        this.camera = id;
+                        break;
+                    }
+                }
             } catch (CameraAccessException e) {
-                Intent intent = new Intent(PrivateIOReceiver.ACTION_OUTPUT);
-                intent.putExtra(PrivateIOReceiver.TEXT, e.toString());
-                LocalBroadcastManager.getInstance(mContext).sendBroadcast(intent);
+                Utils.sendOutput(mContext, Utils.describe(mContext, e));
+                return;
+            }
+            if (this.camera == null) {
+                Utils.sendOutput(mContext, R.string.flash_none);
                 return;
             }
             try {
-                CameraCharacteristics mCameraParameters = mCameraManager.getCameraCharacteristics(this.mCameraIDList[0]);
-                this.flashSupported = mCameraParameters.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
-            } catch (Exception e) {
-                Intent intent = new Intent(PrivateIOReceiver.ACTION_OUTPUT);
-                intent.putExtra(PrivateIOReceiver.TEXT, e.toString());
-                LocalBroadcastManager.getInstance(mContext).sendBroadcast(intent);
-                return;
-            }
-            if (this.flashSupported) {
-                try {
-                    mCameraManager.setTorchMode(this.mCameraIDList[0], true);
-                    this.updateStatus(true);
-                } catch (CameraAccessException e) {
-                    Intent intent = new Intent(PrivateIOReceiver.ACTION_OUTPUT);
-                    intent.putExtra(PrivateIOReceiver.TEXT, e.toString());
-                    LocalBroadcastManager.getInstance(mContext).sendBroadcast(intent);
-                }
+                mCameraManager.setTorchMode(this.camera, true);
+                this.updateStatus(true);
+            } catch (CameraAccessException e) {
+                Utils.sendOutput(mContext, Utils.describe(mContext, e));
             }
         }
     }
@@ -82,14 +73,12 @@ public class Flashlight2 extends Flashlight {
     @Override
     protected void turnOff() {
         if (this.getStatus()) {
-            if (this.mCameraIDList != null && this.flashSupported) {
+            if (this.camera != null) {
                 CameraManager mCameraManager = (CameraManager) this.mContext.getSystemService(Context.CAMERA_SERVICE);
                 try {
-                    mCameraManager.setTorchMode(mCameraIDList[0], false);
+                    mCameraManager.setTorchMode(this.camera, false);
                 } catch (CameraAccessException e) {
-                    Intent intent = new Intent(PrivateIOReceiver.ACTION_OUTPUT);
-                    intent.putExtra(PrivateIOReceiver.TEXT, e.toString());
-                    LocalBroadcastManager.getInstance(mContext).sendBroadcast(intent);
+                    Utils.sendOutput(mContext, Utils.describe(mContext, e));
                     return;
                 }
                 this.updateStatus(false);

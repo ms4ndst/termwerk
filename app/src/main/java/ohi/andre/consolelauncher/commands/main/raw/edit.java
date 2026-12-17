@@ -1,12 +1,9 @@
 package ohi.andre.consolelauncher.commands.main.raw;
 
-import android.app.Activity;
-import android.content.Intent;
 
 import java.io.File;
 import java.io.IOException;
 
-import ohi.andre.consolelauncher.LauncherActivity;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.commands.editor.EditorActivity;
 import ohi.andre.consolelauncher.commands.CommandAbstraction;
@@ -25,16 +22,7 @@ public class edit implements CommandAbstraction {
     public String exec(ExecutePack pack) {
         MainPack info = (MainPack) pack;
         File file = info.get(File.class);
-        if(file.isDirectory()) {
-            return info.res.getString(R.string.output_isdirectory);
-        }
-
-        Intent intent = new Intent(info.context, EditorActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        intent.putExtra(EditorActivity.PATH, file.getAbsolutePath());
-        ((Activity) info.context).startActivityForResult(intent, LauncherActivity.EDITOR_REQUEST);
-
-        return Utils.EMPTYSTRING;
+        return EditorActivity.open(info.context, file);
     }
 
     @Override
@@ -65,20 +53,16 @@ public class edit implements CommandAbstraction {
 
         File file = new File(dirInfo.getCompletePath());
         if(!file.getParentFile().exists() && !file.getParentFile().mkdirs()) {
-            return info.res.getString(R.string.output_error);
+            return info.res.getString(R.string.edit_not_here) + Utils.SPACE + file.getParent();
         }
 
         try {
             file.createNewFile();
         } catch (IOException e) {
-            return e.toString();
+            return info.res.getString(R.string.edit_not_here) + Utils.SPACE + file.getParent();
         }
 
-        Intent intent = new Intent(info.context, EditorActivity.class);
-        intent.putExtra(EditorActivity.PATH, file.getAbsolutePath());
-        ((Activity) info.context).startActivityForResult(intent, LauncherActivity.EDITOR_REQUEST);
-
-        return Utils.EMPTYSTRING;
+        return EditorActivity.open(info.context, file);
     }
 
     @Override

@@ -1,0 +1,25 @@
+
+New
+  - The screen is a real terminal, with colours from the programs you run
+  - theme: 21 themes with dark and light versions, tried out from a list
+  - font: monospace fonts, or your own
+  - theme keyboard: the same colours on FlorisBoard
+  - fastfetch greets you with facts about your phone
+  - weather: choose the place from a list, or use your own location
+  - cursor_style: blinking or still, block or line
+  - Settings are in one file, config.json
+
+Changed
+  - The app is called termwerk. tui, tuiweather and tuixt are now
+    termwerk, weather and edit
+  - Other apps can't run commands here any more
+  - wifi and bluetooth open Android's own switch, because apps may
+    no longer turn them on and off
+  - exit lets you choose another home app
+  - rss -file, alias -file and the like open in the built-in editor
+
+Fixed
+  - shortcut, uninstall, brightness, calc %, regex -rm, cntcts -rm
+  - music controls other players when termwerk's own is off
+  - The editor's command line is no longer behind the keyboard
+  - Errors are one line instead of a page

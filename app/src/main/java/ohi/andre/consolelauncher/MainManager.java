@@ -163,7 +163,7 @@ public class MainManager {
 
         rssManager = new RssManager(mContext, client);
         musicManager2 = XMLPrefsManager.getBoolean(Behavior.enable_music) ? new MusicManager2(mContext) : null;
-        ChangelogManager.printLog(mContext, client);
+        ChangelogManager.tellOnce(mContext);
         htmlExtractManager = new HTMLExtractManager(mContext, client);
 
         if(XMLPrefsManager.getBoolean(Behavior.show_hints)) {
@@ -295,7 +295,8 @@ public class MainManager {
                 try {
                     r = trigger.trigger(mainPack, cmds[c]);
                 } catch (Exception e) {
-                    Utils.sendOutput(mContext, Utils.getStackTrace(e));
+                    Utils.sendOutput(mContext, Utils.describe(mContext, e));
+                    Utils.log(e);
                     break;
                 }
                 if (r) {
@@ -524,7 +525,7 @@ public class MainManager {
                             Utils.sendOutput(info, output, TerminalManager.CATEGORY_OUTPUT);
                         }
                     } catch (Exception e) {
-                        Utils.sendOutput(mContext, Utils.getStackTrace(e));
+                        Utils.sendOutput(mContext, Utils.describe(mContext, e));
                         Utils.log(e);
                     }
                 }

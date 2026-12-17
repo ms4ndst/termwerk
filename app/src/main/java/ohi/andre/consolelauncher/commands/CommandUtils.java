@@ -17,7 +17,6 @@ import ohi.andre.consolelauncher.managers.ContactManager;
 import ohi.andre.consolelauncher.managers.FileManager;
 import ohi.andre.consolelauncher.managers.FileManager.DirInfo;
 import ohi.andre.consolelauncher.managers.HTMLExtractManager;
-import ohi.andre.consolelauncher.managers.music.MusicManager2;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsRoot;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 import ohi.andre.consolelauncher.utils.SimpleMutableEntry;
@@ -139,10 +138,7 @@ public class CommandUtils {
         } else if (type == CommandAbstraction.TEXTLIST) {
             return textList(input);
         } else if (type == CommandAbstraction.SONG && info instanceof MainPack) {
-            MainPack pack = (MainPack) info;
-            if(pack.player == null) return null;
-
-            return song(input, pack.player);
+            return song(input);
         } else if (type == CommandAbstraction.COMMAND) {
             return command(input, info.commandGroup);
         } else if(type == CommandAbstraction.BOOLEAN) {
@@ -367,7 +363,7 @@ public class CommandUtils {
         return new ArgInfo(number, null, number != null, 1);
     }
 
-    private static ArgInfo song(String input, MusicManager2 music) {
+    private static ArgInfo song(String input) {
         return new ArgInfo(input, null, true, 1);
     }
 

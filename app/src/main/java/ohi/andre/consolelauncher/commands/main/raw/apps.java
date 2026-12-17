@@ -311,6 +311,7 @@ public class apps extends ParamCommand {
             @Override
             public String onNotArgEnough(ExecutePack pack, int n) {
                 if(n == 2) {
+                    pack.get();
                     String name = pack.getString();
                     return ((MainPack) pack).appsManager.groupBgColor(name, Utils.EMPTYSTRING);
                 }
@@ -338,6 +339,7 @@ public class apps extends ParamCommand {
             @Override
             public String onNotArgEnough(ExecutePack pack, int n) {
                 if(n == 2) {
+                    pack.get();
                     String name = pack.getString();
                     return ((MainPack) pack).appsManager.groupForeColor(name, Utils.EMPTYSTRING);
                 }
@@ -369,7 +371,7 @@ public class apps extends ParamCommand {
         addtogp {
             @Override
             public int[] args() {
-                return new int[] {CommandAbstraction.APP_GROUP, CommandAbstraction.NO_SPACE_STRING};
+                return new int[] {CommandAbstraction.APP_GROUP, CommandAbstraction.ALL_PACKAGES};
             }
 
             @Override
@@ -377,16 +379,9 @@ public class apps extends ParamCommand {
                 String groupName = pack.getString();
                 if (groupName == null) return pack.context.getString(R.string.output_groupnotfound);
                 
-                String appName = pack.getString();
-                if (appName == null) return pack.context.getString(R.string.output_appnotfound);
-                
-                AppsManager appsManager = ((MainPack) pack).appsManager;
-                
-                // Search in ALL apps (third parameter = ALL_APPS constant which is -1)
-                LaunchInfo app = appsManager.findLaunchInfoWithLabel(appName, -1);
-                
+                LaunchInfo app = pack.getLaunchInfo();
                 if (app == null) return pack.context.getString(R.string.output_appnotfound);
-                return appsManager.addAppToGroup(groupName, app);
+                return ((MainPack) pack).appsManager.addAppToGroup(groupName, app);
             }
         },
         rmfromgp {

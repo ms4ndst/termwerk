@@ -1,5 +1,7 @@
 package ohi.andre.consolelauncher.managers;
 
+import java.util.Map;
+import java.util.LinkedHashMap;
 import android.Manifest;
 import android.app.Activity;
 import android.content.BroadcastReceiver;
@@ -17,7 +19,6 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Iterator;
 import java.util.List;
 
 import it.andreuzzi.comparestring2.StringableObject;
@@ -31,7 +32,7 @@ public class ContactManager {
     public static String ACTION_REFRESH = BuildConfig.APPLICATION_ID + ".refresh_contacts";
 
     private Context context;
-    private List<Contact> contacts;
+    private volatile List<Contact> contacts = new ArrayList<>();
 
     private BroadcastReceiver receiver;
 
@@ -71,92 +72,84 @@ public class ContactManager {
             @Override
             public void run() {
                 super.run();
-
-                if(contacts == null) {
-                    contacts = new ArrayList<>();
-                } else {
-                    contacts.clear();
-                }
-                List<Contact> contacts = ContactManager.this.contacts;
-
-                Cursor phones = context.getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                        new String[] {ContactsContract.Contacts.DISPLAY_NAME, ContactsContract.Data.CONTACT_ID, ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.Data.IS_SUPER_PRIMARY,}, null, null,
-                        ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC");
-
-                if (phones != null) {
-
-                    int lastId = -1;
-                    List<String> lastNumbers = new ArrayList<>();
-                    List<String> nrml = new ArrayList<>();
-                    int defaultNumber = 0;
-                    String name = null, number;
-                    int id, prim;
-
-                    while (phones.moveToNext()) {
-                        id = phones.getInt(phones.getColumnIndex(ContactsContract.Data.CONTACT_ID));
-                        number = phones.getString(phones.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER));
-
-                        prim = phones.getInt(phones.getColumnIndex(ContactsContract.Data.IS_SUPER_PRIMARY));
-                        if(prim > 0) {
-                            defaultNumber = lastNumbers.size();
-                        }
-
-                        if(number == null || number.length() == 0) continue;
-
-                        if(phones.isFirst()) {
-                            lastId = id;
-                            name = phones.getString(phones.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME));
-                        } else if(id != lastId || phones.isLast()) {
-                            lastId = id;
-
-                            contacts.add(new Contact(name, lastNumbers, defaultNumber));
-
-                            lastNumbers = new ArrayList<>();
-                            nrml = new ArrayList<>();
-                            name = null;
-                            defaultNumber = 0;
-
-                            name = phones.getString(phones.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME));
-                        }
-
-                        String normalized = number.replaceAll(Utils.SPACE, Utils.EMPTYSTRING);
-                        if(!nrml.contains(normalized)) {
-                            nrml.add(normalized);
-                            lastNumbers.add(number);
-                        }
-
-                        if(name != null && phones.isLast()) {
-                            contacts.add(new Contact(name, lastNumbers, defaultNumber));
-                        }
-                    }
-                    phones.close();
-                }
-
-                Iterator<Contact> iterator = contacts.iterator();
-                while(iterator.hasNext()) {
-                    Contact c = iterator.next();
-                    if(c.numbers.size() == 0) iterator.remove();
-                }
-
-                Collections.sort(contacts);
+                load();
             }
         }.start();
     }
 
+//    reads them all, then replaces the list in one go, so nobody sees half of it or the same one twice
+    private void load() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return;
+
+        List<Row> rows = new ArrayList<>();
+        try (Cursor phones = context.getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                new String[] {ContactsContract.Data.CONTACT_ID, ContactsContract.Contacts.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.Data.IS_SUPER_PRIMARY},
+                null, null, null)) {
+            while (phones != null && phones.moveToNext()) {
+                rows.add(new Row(phones.getLong(0), phones.getString(1), phones.getString(2), phones.getInt(3) > 0));
+            }
+        }
+        contacts = group(rows);
+    }
+
+    static class Row {
+        final long id;
+        final String name, number;
+        final boolean isDefault;
+
+        Row(long id, String name, String number, boolean isDefault) {
+            this.id = id;
+            this.name = name;
+            this.number = number;
+            this.isDefault = isDefault;
+        }
+    }
+
+//    one contact per id, each number once
+    static List<Contact> group(List<Row> rows) {
+        Map<Long, Contact> found = new LinkedHashMap<>();
+
+        for (Row row : rows) {
+            if (row.number == null || row.number.isEmpty()) continue;
+
+            Contact contact = found.get(row.id);
+            if (contact == null) {
+                contact = new Contact(row.name == null ? row.number : row.name, new ArrayList<>(), 0);
+                found.put(row.id, contact);
+            }
+
+            int known = -1;
+            for (int c = 0; c < contact.numbers.size(); c++) {
+                if (bare(contact.numbers.get(c)).equals(bare(row.number))) known = c;
+            }
+            if (known == -1) {
+                contact.numbers.add(row.number);
+                known = contact.numbers.size() - 1;
+            }
+            if (row.isDefault) contact.setSelectedNumber(known);
+        }
+
+        List<Contact> list = new ArrayList<>(found.values());
+        Collections.sort(list);
+        return list;
+    }
+
+    private static String bare(String number) {
+        return number.replaceAll(Utils.SPACE, Utils.EMPTYSTRING);
+    }
+
     public List<Contact> getContacts() {
-        if(contacts == null || contacts.size() == 0) refreshContacts(context);
+        if(contacts.isEmpty()) refreshContacts(context);
 
         return new ArrayList<>(contacts);
     }
 
     public List<String> listNamesAndNumbers() {
-        if(contacts == null || contacts.size() == 0) refreshContacts(context);
+        if(contacts.isEmpty()) load();
 
         List<String> c = new ArrayList<>();
 
-        for(int count = 0; count < contacts.size(); count++) {
-            Contact cnt = contacts.get(count);
-
+        for(Contact cnt : contacts) {
             StringBuilder b = new StringBuilder();
             b.append(cnt.name);
 
@@ -248,10 +241,7 @@ public class ContactManager {
     }
 
     public String findNumber(String name) {
-        if(contacts == null) refreshContacts(context);
-
-        for(int count = 0; count < contacts.size(); count++) {
-            Contact c = contacts.get(count);
+        for(Contact c : contacts) {
             if(c.name.equalsIgnoreCase(name)) {
                 if(c.numbers.size() > 0) return c.numbers.get(0);
             }
@@ -261,35 +251,22 @@ public class ContactManager {
     }
 
     public boolean delete(String phone) {
-        return context.getContentResolver().delete(fromPhone(phone), null, null) > 0;
+        Uri contact = fromPhone(phone);
+        if(contact == null || context.getContentResolver().delete(contact, null, null) == 0) return false;
+
+        load();
+        return true;
     }
 
+//    null: nobody has this number
     public Uri fromPhone(String phone) {
-        Cursor mCursor = context.getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                new String[] {ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME},
+        try (Cursor cursor = context.getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                new String[] {ContactsContract.CommonDataKinds.Phone.CONTACT_ID, ContactsContract.CommonDataKinds.Phone.LOOKUP_KEY},
                 ContactsContract.CommonDataKinds.Phone.NUMBER + " = ?", new String[] {phone},
-                null);
-
-        if(mCursor == null || mCursor.getCount() == 0) return null;
-        mCursor.moveToNext();
-
-        String name = mCursor.getString(mCursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME));
-        mCursor.close();
-
-        mCursor = context.getContentResolver().query(ContactsContract.Contacts.CONTENT_URI,
-                new String[] {ContactsContract.Contacts.LOOKUP_KEY, ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME},
-                ContactsContract.Contacts.DISPLAY_NAME + " = ?", new String[] {name},
-                null);
-
-        if(mCursor == null || mCursor.getCount() == 0) return null;
-        mCursor.moveToNext();
-
-        String mCurrentLookupKey = mCursor.getString(mCursor.getColumnIndex(ContactsContract.Contacts.LOOKUP_KEY));
-        long mCurrentId = mCursor.getLong(mCursor.getColumnIndex(ContactsContract.Contacts._ID));
-
-        mCursor.close();
-
-        return ContactsContract.Contacts.getLookupUri(mCurrentId, mCurrentLookupKey);
+                null)) {
+            if(cursor == null || !cursor.moveToNext()) return null;
+            return ContactsContract.Contacts.getLookupUri(cursor.getLong(0), cursor.getString(1));
+        }
     }
 
     public static class Contact implements Comparable<Contact>, StringableObject {
@@ -328,10 +305,7 @@ public class ContactManager {
 
         @Override
         public int compareTo(@NonNull Contact o) {
-            char tf = name.toUpperCase().charAt(0);
-            char of = o.name.toUpperCase().charAt(0);
-
-            return tf - of;
+            return lowercaseName.compareTo(o.lowercaseName);
         }
     }
 }

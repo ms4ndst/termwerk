@@ -67,6 +67,7 @@ object Settings {
         // Positions in the status line can be in between, like 2.5.
         option.label().endsWith("_index") && value.toFloatOrNull() != null -> null
         option.type() == XMLPrefsSave.INTEGER && value.toIntOrNull() == null -> "${option.label()}: \"$value\" isn't a whole number"
+        option.choices()?.contains(value) == false -> "${option.label()}: should be ${option.choices()?.joinToString(", ")}"
         else -> null
     }
 

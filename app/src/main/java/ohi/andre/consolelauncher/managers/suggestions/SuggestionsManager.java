@@ -486,6 +486,16 @@ public class SuggestionsManager {
         String option = words[1].startsWith("-") ? words[1] : "-" + words[1];
         Param param = ((ParamCommand) cmd).getParam(pack, option).getValue();
         List<String> names = param == null ? null : param.completions();
+        if(names == null && words.length == 3 && param != null && cmd instanceof ohi.andre.consolelauncher.commands.main.raw.config && param.label().equals("-set")) {
+            XMLPrefsSave setting = XMLPrefsRoot.getByName().get(words[2].trim());
+            names = setting == null ? null : setting.choices();
+            if(names != null) {
+                for(String name : names) {
+                    if(name.startsWith(lastWord)) suggestions.add(new Suggestion(Tuils.toPlanString(words, Tuils.SPACE), name, clickToLaunch, Suggestion.TYPE_BOOLEAN));
+                }
+                return true;
+            }
+        }
         if(names == null) return false;
 
         comparator.noInput = false;

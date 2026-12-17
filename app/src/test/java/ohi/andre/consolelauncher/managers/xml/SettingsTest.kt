@@ -66,8 +66,13 @@ class SettingsTest {
         assertEquals(null, Settings.problem(Notifications.show_notifications, "enabled"))
     }
 
+    @Test fun aSettingWithChoicesTakesOnlyThose() {
+        assertTrue("thin-still" in Settings.problem(Ui.cursor_style, "round")!!)
+        for (style in listOf("blink", "still", "thin", "thin-still")) assertEquals(null, Settings.problem(Ui.cursor_style, style))
+    }
+
     @Test fun everyDefaultFitsItsType() {
-        val typed = XMLPrefsRoot.options.filter { it.type() == XMLPrefsSave.BOOLEAN || it.type() == XMLPrefsSave.INTEGER }
+        val typed = XMLPrefsRoot.options.filter { it.type() == XMLPrefsSave.BOOLEAN || it.type() == XMLPrefsSave.INTEGER || it.choices() != null }
         assertEquals(emptyList<String>(), typed.mapNotNull { Settings.problem(it, it.defaultValue()) })
         assertEquals(null, Settings.problem(Ui.ram_index, "2.5"))
     }

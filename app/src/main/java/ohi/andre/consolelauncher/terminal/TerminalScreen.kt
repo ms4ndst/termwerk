@@ -349,8 +349,8 @@ private fun InputLine(state: TerminalState, style: TerminalStyle, prefix: () -> 
         keyboard?.show()
     }
     // Blinks while in use, then stays on: a launcher shouldn't keep redrawing while nobody types.
-    LaunchedEffect(focused, window.isWindowFocused) {
-        if (!focused || !window.isWindowFocused) { cursorOn = true; return@LaunchedEffect }
+    LaunchedEffect(focused, window.isWindowFocused, style.blinkingCursor) {
+        if (!focused || !window.isWindowFocused || !style.blinkingCursor) { cursorOn = true; return@LaunchedEffect }
         snapshotFlow { state.input.text to state.input.selection }.collectLatest {
             repeat(BLINKS) {
                 cursorOn = true; delay(BLINK_MS)
@@ -398,8 +398,12 @@ private fun InputLine(state: TerminalState, style: TerminalStyle, prefix: () -> 
                         }
                         val width = if (at < length && result.getCursorRect(at + 1).left > box.left) result.getCursorRect(at + 1).left - box.left else cell.toFloat()
                         val block = Size(width, box.height)
+                        val inUse = focused && window.isWindowFocused
                         when {
-                            !focused || !window.isWindowFocused -> drawRect(style.cursor, Offset(x, box.top), block, style = Stroke(1.dp.toPx()))
+                            style.thinCursor -> if (!inUse || cursorOn) {
+                                drawRect(style.cursor, Offset(x, box.top), Size(2.dp.toPx(), box.height), alpha = if (inUse) 1f else 0.45f)
+                            }
+                            !inUse -> drawRect(style.cursor, Offset(x, box.top), block, style = Stroke(1.dp.toPx()))
                             // Over a letter it's see-through, so the letter can still be read.
                             cursorOn -> drawRect(style.cursor, Offset(x, box.top), block, alpha = if (at < length || state.ghost.isNotEmpty()) 0.45f else 1f)
                         }

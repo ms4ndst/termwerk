@@ -23,6 +23,8 @@ Please don't send problems with this version there. See [LICENSE](LICENSE) for w
 - **`fastfetch`** greets you with a logo and facts about your phone. `config set show_fastfetch false` turns that off;
   `config set show_hints true` brings back the hints there used to be.
 - **The prompt** shows who and where you are. `session_info_format` changes it, `show_session_info` hides it.
+- **The cursor** is a blinking block. `config set cursor_style still` stops the blinking, `thin` makes it a line, and
+  `thin-still` does both.
 - **Completion** is fuzzy: `gmp` finds Google Maps. Tab takes the first suggestion, shown greyed out behind the cursor when
   it continues what you typed. It also knows theme and font names.
 - **The status line** has the device, battery and time, and above them the other labels you have switched on

@@ -39,6 +39,9 @@ class TerminalStyle(context: Context, private val groups: List<AppsManager.Group
     val input = Color(color(Theme.input_color))
     val muted = Color(color(Theme.session_info_color))
     val cursor = Color(color(Theme.cursor_color))
+    private val cursorStyle = XMLPrefsManager.get(Ui.cursor_style)
+    val thinCursor = cursorStyle.startsWith("thin")
+    val blinkingCursor = !cursorStyle.endsWith("still")
     val error = Color(ThemeEngine.currentErrorColor())
     val session = Color(color(Theme.device_color))
     val keys = Color(color(Theme.toolbar_color))
@@ -90,7 +93,7 @@ class TerminalStyle(context: Context, private val groups: List<AppsManager.Group
     companion object {
         /** The settings read here, which show as soon as they're changed. */
         val options: Set<XMLPrefsSave> = setOf(
-            Ui.input_output_size, Ui.input_bottom, Ui.show_enter_button, Ui.notes_max_lines, Ui.system_font,
+            Ui.cursor_style, Ui.input_output_size, Ui.input_bottom, Ui.show_enter_button, Ui.notes_max_lines, Ui.system_font,
             Toolbar.show_toolbar, Toolbar.hide_toolbar_no_input, Suggestions.suggestions_size, Suggestions.transparent_suggestions,
             Behavior.auto_show_keyboard, Behavior.auto_scroll, Behavior.long_click_duration,
         )

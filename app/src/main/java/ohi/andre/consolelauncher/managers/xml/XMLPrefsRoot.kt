@@ -34,7 +34,7 @@ enum class XMLPrefsRoot(options: Array<out XMLPrefsSave>, val hasData: Boolean =
 
     companion object {
         @JvmStatic val options: List<XMLPrefsSave> by lazy { entries.flatMap { it.enums } }
-        val byName: Map<String, XMLPrefsSave> by lazy { options.associateBy { it.label() } }
+        @JvmStatic val byName: Map<String, XMLPrefsSave> by lazy { options.associateBy { it.label() } }
         /** What people can open and edit, next to the palettes and fonts folders. */
         @JvmStatic val files = listOf("config.json", "alias.txt", "notifications.xml", "reply.xml", "rss.xml", "regex.xml", "htmlextract.xml", "notes.xml")
     }

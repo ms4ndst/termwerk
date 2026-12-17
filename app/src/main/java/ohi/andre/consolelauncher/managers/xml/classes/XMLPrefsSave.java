@@ -16,4 +16,9 @@ public interface XMLPrefsSave extends StringableObject {
     String info();
     XMLPrefsRoot parent();
     String label();
+
+    /** The only values it can have, or null if there's no such list. */
+    default java.util.List<String> choices() {
+        return null;
+    }
 }

@@ -668,6 +668,27 @@ public enum Ui implements XMLPrefsSave {
             return XMLPrefsSave.BOOLEAN;
         }
     },
+    cursor_style {
+        @Override
+        public String defaultValue() {
+            return "blink";
+        }
+
+        @Override
+        public String info() {
+            return "The cursor in the terminal: \"blink\" is a block that blinks, \"still\" a block that doesn't, \"thin\" a blinking line, \"thin-still\" a line that doesn't blink";
+        }
+
+        @Override
+        public String type() {
+            return XMLPrefsSave.TEXT;
+        }
+
+        @Override
+        public java.util.List<String> choices() {
+            return java.util.Arrays.asList("blink", "still", "thin", "thin-still");
+        }
+    },
     show_fastfetch {
         @Override
         public String defaultValue() {

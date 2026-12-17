@@ -7,7 +7,7 @@ import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.commands.CommandAbstraction;
 import ohi.andre.consolelauncher.commands.ExecutePack;
 import ohi.andre.consolelauncher.commands.main.MainPack;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 public class uninstall implements CommandAbstraction {
 
@@ -21,7 +21,7 @@ public class uninstall implements CommandAbstraction {
         Intent uninstallIntent = new Intent(Intent.ACTION_DELETE, packageURI);
         info.context.startActivity(uninstallIntent);
 
-        return Tuils.EMPTYSTRING;
+        return Utils.EMPTYSTRING;
     }
 
     @Override

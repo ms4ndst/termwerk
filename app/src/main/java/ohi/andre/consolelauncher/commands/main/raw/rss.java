@@ -15,7 +15,7 @@ import ohi.andre.consolelauncher.managers.RssManager;
 import ohi.andre.consolelauncher.managers.TimeManager;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Rss;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by francescoandreuzzi on 30/09/2017.
@@ -181,7 +181,7 @@ public class rss extends ParamCommand {
 
             @Override
             public String exec(ExecutePack pack) {
-                Node n = XMLPrefsManager.findNode(new File(Tuils.getFolder(), RssManager.PATH), RssManager.RSS_LABEL, new String[] {RssManager.ID_ATTRIBUTE}, new String[] {String.valueOf(pack.getInt())});
+                Node n = XMLPrefsManager.findNode(new File(Utils.getFolder(), RssManager.PATH), RssManager.RSS_LABEL, new String[] {RssManager.ID_ATTRIBUTE}, new String[] {String.valueOf(pack.getInt())});
                 if(n == null) return pack.context.getString(R.string.id_notfound);
 
                 Element el = (Element) n;
@@ -193,7 +193,7 @@ public class rss extends ParamCommand {
                     return TimeManager.instance.replace(XMLPrefsManager.get(Rss.rss_time_format), Long.parseLong(value),
                             Integer.MAX_VALUE).toString();
                 } catch (Exception e) {
-                    Tuils.log(e);
+                    Utils.log(e);
                     return pack.context.getString(R.string.output_error);
                 }
             }
@@ -325,7 +325,7 @@ public class rss extends ParamCommand {
         file {
             @Override
             public String exec(ExecutePack pack) {
-                pack.context.startActivity(Tuils.openFile(pack.context, new File(Tuils.getFolder(), RssManager.PATH)));
+                pack.context.startActivity(Utils.openFile(pack.context, new File(Utils.getFolder(), RssManager.PATH)));
                 return null;
             }
 
@@ -337,7 +337,7 @@ public class rss extends ParamCommand {
 
         @Override
         public String label() {
-            return Tuils.MINUS + name();
+            return Utils.MINUS + name();
         }
 
         static Param get(String p) {

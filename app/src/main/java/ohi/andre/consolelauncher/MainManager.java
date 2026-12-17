@@ -19,9 +19,8 @@ import java.util.regex.Pattern;
 import ohi.andre.consolelauncher.commands.Command;
 import ohi.andre.consolelauncher.commands.CommandGroup;
 import ohi.andre.consolelauncher.commands.CommandRegistry;
-import ohi.andre.consolelauncher.commands.CommandTuils;
+import ohi.andre.consolelauncher.commands.CommandUtils;
 import ohi.andre.consolelauncher.commands.main.MainPack;
-import ohi.andre.consolelauncher.commands.main.raw.location;
 import ohi.andre.consolelauncher.commands.main.specific.RedirectCommand;
 import ohi.andre.consolelauncher.managers.AliasManager;
 import ohi.andre.consolelauncher.managers.AppsManager;
@@ -34,21 +33,20 @@ import ohi.andre.consolelauncher.managers.MessagesManager;
 import ohi.andre.consolelauncher.managers.RssManager;
 import ohi.andre.consolelauncher.managers.TerminalManager;
 import ohi.andre.consolelauncher.managers.TimeManager;
-import ohi.andre.consolelauncher.managers.TuiLocationManager;
 import ohi.andre.consolelauncher.managers.music.MusicManager2;
 import ohi.andre.consolelauncher.managers.music.MusicService;
 import ohi.andre.consolelauncher.managers.notifications.KeeperService;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
 import ohi.andre.consolelauncher.managers.xml.options.Theme;
-import ohi.andre.consolelauncher.tuils.PrivateIOReceiver;
-import ohi.andre.consolelauncher.tuils.StoppableThread;
-import ohi.andre.consolelauncher.tuils.Tuils;
-import ohi.andre.consolelauncher.tuils.interfaces.CommandExecuter;
-import ohi.andre.consolelauncher.tuils.interfaces.OnRedirectionListener;
-import ohi.andre.consolelauncher.tuils.interfaces.Redirectator;
-import ohi.andre.consolelauncher.tuils.libsuperuser.Shell;
-import ohi.andre.consolelauncher.tuils.libsuperuser.ShellHolder;
+import ohi.andre.consolelauncher.utils.PrivateIOReceiver;
+import ohi.andre.consolelauncher.utils.StoppableThread;
+import ohi.andre.consolelauncher.utils.Utils;
+import ohi.andre.consolelauncher.utils.interfaces.CommandExecuter;
+import ohi.andre.consolelauncher.utils.interfaces.OnRedirectionListener;
+import ohi.andre.consolelauncher.utils.interfaces.Redirectator;
+import ohi.andre.consolelauncher.utils.libsuperuser.Shell;
+import ohi.andre.consolelauncher.utils.libsuperuser.ShellHolder;
 import okhttp3.Cache;
 import okhttp3.OkHttpClient;
 
@@ -105,7 +103,7 @@ public class MainManager {
     private CmdTrigger[] triggers = new CmdTrigger[] {
             new GroupTrigger(),
             new AliasTrigger(),
-            new TuiCommandTrigger(),
+            new BuiltInCommandTrigger(),
             new AppTrigger(),
             new ShellCommandTrigger()
     };
@@ -139,7 +137,7 @@ public class MainManager {
     protected MainManager(LauncherActivity c) {
         mContext = c;
 
-        keeperServiceRunning = XMLPrefsManager.getBoolean(Behavior.tui_notification);
+        keeperServiceRunning = XMLPrefsManager.getBoolean(Behavior.termwerk_notification);
 
         showAliasValue = XMLPrefsManager.getBoolean(Behavior.show_alias_content);
         showAppHistory = XMLPrefsManager.getBoolean(Behavior.show_launch_history);
@@ -152,7 +150,7 @@ public class MainManager {
         try {
             contactManager = new ContactManager(mContext);
         } catch (NullPointerException e) {
-            Tuils.log(e);
+            Utils.log(e);
         }
 
         appsManager = new AppsManager(mContext);
@@ -180,7 +178,6 @@ public class MainManager {
 
         IntentFilter filter = new IntentFilter();
         filter.addAction(ACTION_EXEC);
-        filter.addAction(location.ACTION_LOCATION_CMD_GOT);
 
         receiver = new BroadcastReceiver() {
             @Override
@@ -203,16 +200,13 @@ public class MainManager {
                     Parcelable p = intent.getParcelableExtra(PARCELABLE);
 
 //                    it wasn't typed at the prompt: print it as if it was
-                    if(needWriteInput) Tuils.sendOutput(context, cmd, TerminalManager.CATEGORY_INPUT);
+                    if(needWriteInput) Utils.sendOutput(context, cmd, TerminalManager.CATEGORY_INPUT);
 
                     if(p != null && p instanceof LaunchInfo) {
                         onCommand(cmd, (LaunchInfo) p, intent.getBooleanExtra(MainManager.MUSIC_SERVICE, false));
                     } else {
                         onCommand(cmd, aliasName, intent.getBooleanExtra(MainManager.MUSIC_SERVICE, false));
                     }
-                } else if(action.equals(location.ACTION_LOCATION_CMD_GOT)) {
-                    Tuils.sendOutput(context, "Lat: " + intent.getDoubleExtra(TuiLocationManager.LATITUDE, 0) + "; Long: " + intent.getDoubleExtra(TuiLocationManager.LONGITUDE, 0));
-                    TuiLocationManager.create(context).rm(location.ACTION_LOCATION_CMD_GOT);
                 }
             }
         };
@@ -243,7 +237,7 @@ public class MainManager {
 
         updateServices(input, wasMusicService);
 
-        if(launchInfo.unspacedLowercaseLabel.equals(Tuils.removeSpaces(input.toLowerCase()))) {
+        if(launchInfo.unspacedLowercaseLabel.equals(Utils.removeSpaces(input.toLowerCase()))) {
             performLaunch(mainPack, launchInfo, input);
         } else {
             onCommand(input, (String) null, wasMusicService);
@@ -254,7 +248,7 @@ public class MainManager {
 
 //    command manager
     public void onCommand(String input, String alias, boolean wasMusicService) {
-        input = Tuils.removeUnncesarySpaces(input);
+        input = Utils.removeUnncesarySpaces(input);
 
         if(alias == null) updateServices(input, wasMusicService);
 
@@ -263,13 +257,13 @@ public class MainManager {
                 redirect.afterObjects.add(input);
             }
             String output = redirect.onRedirect(mainPack);
-            Tuils.sendOutput(mContext, output);
+            Utils.sendOutput(mContext, output);
 
             return;
         }
 
         if(alias != null && showAliasValue) {
-           Tuils.sendOutput(aliasContentColor, mContext, aliasManager.formatLabel(alias, input));
+           Utils.sendOutput(aliasContentColor, mContext, aliasManager.formatLabel(alias, input));
         }
 
         String[] cmds;
@@ -301,7 +295,7 @@ public class MainManager {
                 try {
                     r = trigger.trigger(mainPack, cmds[c]);
                 } catch (Exception e) {
-                    Tuils.sendOutput(mContext, Tuils.getStackTrace(e));
+                    Utils.sendOutput(mContext, Utils.getStackTrace(e));
                     break;
                 }
                 if (r) {
@@ -313,7 +307,7 @@ public class MainManager {
     }
 
     public void onLongBack() {
-        Tuils.sendInput(mContext, Tuils.EMPTYSTRING);
+        Utils.sendInput(mContext, Utils.EMPTYSTRING);
     }
 
     public void sendPermissionNotGrantedWarning() {
@@ -326,7 +320,6 @@ public class MainManager {
 
     public void destroy() {
         mainPack.destroy();
-        TuiLocationManager.disposeStatic();
 
         if(messagesManager != null) messagesManager.onDestroy();
 
@@ -343,8 +336,8 @@ public class MainManager {
                     interactive.kill();
                     interactive.close();
                 } catch (Exception e) {
-                    Tuils.log(e);
-                    Tuils.toFile(e);
+                    Utils.log(e);
+                    Utils.toFile(e);
                 }
             }
         }.start();
@@ -386,13 +379,13 @@ public class MainManager {
             a = pa.matcher(a).replaceAll(Matcher.quoteReplacement(intent.getComponent().getClassName()));
             a = pp.matcher(a).replaceAll(Matcher.quoteReplacement(intent.getComponent().getPackageName()));
             a = pl.matcher(a).replaceAll(Matcher.quoteReplacement(i.publicLabel));
-            a = Tuils.patternNewline.matcher(a).replaceAll(Matcher.quoteReplacement(Tuils.NEWLINE));
+            a = Utils.patternNewline.matcher(a).replaceAll(Matcher.quoteReplacement(Utils.NEWLINE));
 
             SpannableString text = new SpannableString(a);
             text.setSpan(new ForegroundColorSpan(outputColor), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             CharSequence s = TimeManager.instance(mContext).replace(text);
 
-            Tuils.sendOutput(mainPack, s, TerminalManager.CATEGORY_OUTPUT);
+            Utils.sendOutput(mainPack, s, TerminalManager.CATEGORY_OUTPUT);
         }
 
         mainPack.context.startActivity(intent);
@@ -431,7 +424,7 @@ public class MainManager {
 
         @Override
         public boolean trigger(MainPack info, String input) throws Exception {
-            int index = input.indexOf(Tuils.SPACE);
+            int index = input.indexOf(Utils.SPACE);
             String name;
 
             if(index != -1) {
@@ -447,7 +440,7 @@ public class MainManager {
                 for(Group g : appGroups) {
                     if(name.equals(g.name())) {
                         if(input == null) {
-                            Tuils.sendOutput(mContext, AppUtils.printApps(AppUtils.labelList((List<LaunchInfo>) g.members(), false)));
+                            Utils.sendOutput(mContext, AppUtils.printApps(AppUtils.labelList((List<LaunchInfo>) g.members(), false)));
                             return true;
                         } else {
                             return g.use(mainPack, input);
@@ -510,12 +503,12 @@ public class MainManager {
         }
     }
 
-    private class TuiCommandTrigger implements CmdTrigger {
+    private class BuiltInCommandTrigger implements CmdTrigger {
 
         @Override
         public boolean trigger(final MainPack info, final String input) throws Exception {
 
-            final Command command = CommandTuils.parse(input, info);
+            final Command command = CommandUtils.parse(input, info);
             if(command == null) return false;
 
             mainPack.lastCommand = input;
@@ -528,11 +521,11 @@ public class MainManager {
                     try {
                         String output = command.exec(info);
                         if(output != null) {
-                            Tuils.sendOutput(info, output, TerminalManager.CATEGORY_OUTPUT);
+                            Utils.sendOutput(info, output, TerminalManager.CATEGORY_OUTPUT);
                         }
                     } catch (Exception e) {
-                        Tuils.sendOutput(mContext, Tuils.getStackTrace(e));
-                        Tuils.log(e);
+                        Utils.sendOutput(mContext, Utils.getStackTrace(e));
+                        Utils.log(e);
                     }
                 }
             }.start();

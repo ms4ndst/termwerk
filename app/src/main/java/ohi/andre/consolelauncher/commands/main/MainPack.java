@@ -19,8 +19,8 @@ import ohi.andre.consolelauncher.managers.flashlight.TorchManager;
 import ohi.andre.consolelauncher.managers.music.MusicManager2;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
-import ohi.andre.consolelauncher.tuils.interfaces.Redirectator;
-import ohi.andre.consolelauncher.tuils.libsuperuser.ShellHolder;
+import ohi.andre.consolelauncher.utils.interfaces.Redirectator;
+import ohi.andre.consolelauncher.utils.libsuperuser.ShellHolder;
 import okhttp3.OkHttpClient;
 
 /**

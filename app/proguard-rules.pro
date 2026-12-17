@@ -1,10 +1,10 @@
 -keep public class ohi.andre.consolelauncher.commands.main.raw.* { *; }
 -keep public abstract class ohi.andre.consolelauncher.commands.main.generals.* { public *; }
--keep public class ohi.andre.consolelauncher.commands.tuixt.raw.* { public *; }
+-keep public class ohi.andre.consolelauncher.commands.editor.raw.* { public *; }
 -keep public class ohi.andre.consolelauncher.managers.notifications.NotificationService { void <init>(); }
 -keep public class ohi.andre.consolelauncher.managers.notifications.KeeperService { void <init>(); }
 -keep public class ohi.andre.consolelauncher.managers.options.** { void <init>(); }
--keep class ohi.andre.consolelauncher.tuils.libsuperuser.** { void <init>(); }
+-keep class ohi.andre.consolelauncher.utils.libsuperuser.** { void <init>(); }
 -keep public class it.andreuzzi.comparestring2.** { void <init>(); }
 
 # Keep LaunchInfo and all its subclasses (including inner classes)
@@ -16,8 +16,8 @@
 -keep class ohi.andre.consolelauncher.commands.** { *; }
 -keep class ohi.andre.consolelauncher.commands.main.MainPack { *; }
 -keep class ohi.andre.consolelauncher.commands.ExecutePack { *; }
--keep class ohi.andre.consolelauncher.commands.CommandTuils { *; }
--keep class ohi.andre.consolelauncher.commands.CommandTuils$** { *; }
+-keep class ohi.andre.consolelauncher.commands.CommandUtils { *; }
+-keep class ohi.andre.consolelauncher.commands.CommandUtils$** { *; }
 
 -dontwarn ohi.andre.consolelauncher.commands.main.raw.**
 

@@ -17,7 +17,8 @@ import ohi.andre.consolelauncher.managers.AppsManager;
 import ohi.andre.consolelauncher.managers.LaunchInfo;
 import ohi.andre.consolelauncher.managers.AppUtils;
 import ohi.andre.consolelauncher.managers.xml.options.Apps;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Links;
+import ohi.andre.consolelauncher.utils.Utils;
 
 public class apps extends ParamCommand {
 
@@ -175,7 +176,7 @@ public class apps extends ParamCommand {
             
             private String exportAppList(ExecutePack pack, String filename) {
                 try {
-                    File outputFile = new File(Tuils.getFolder(), filename);
+                    File outputFile = new File(Utils.getFolder(), filename);
                     java.io.FileWriter writer = new java.io.FileWriter(outputFile);
                     java.io.BufferedWriter bufferedWriter = new java.io.BufferedWriter(writer);
                     
@@ -230,7 +231,7 @@ public class apps extends ParamCommand {
             
             private String readExportedFile(ExecutePack pack, String filename) {
                 try {
-                    File inputFile = new File(Tuils.getFolder(), filename);
+                    File inputFile = new File(Utils.getFolder(), filename);
                     
                     if (!inputFile.exists()) {
                         return "File not found: " + filename + "\nUse 'apps -export' to create it first.";
@@ -242,7 +243,7 @@ public class apps extends ParamCommand {
                     StringBuilder content = new StringBuilder();
                     String line;
                     while ((line = bufferedReader.readLine()) != null) {
-                        content.append(line).append(Tuils.NEWLINE);
+                        content.append(line).append(Utils.NEWLINE);
                     }
                     
                     bufferedReader.close();
@@ -311,7 +312,7 @@ public class apps extends ParamCommand {
             public String onNotArgEnough(ExecutePack pack, int n) {
                 if(n == 2) {
                     String name = pack.getString();
-                    return ((MainPack) pack).appsManager.groupBgColor(name, Tuils.EMPTYSTRING);
+                    return ((MainPack) pack).appsManager.groupBgColor(name, Utils.EMPTYSTRING);
                 }
                 return super.onNotArgEnough(pack, n);
             }
@@ -338,7 +339,7 @@ public class apps extends ParamCommand {
             public String onNotArgEnough(ExecutePack pack, int n) {
                 if(n == 2) {
                     String name = pack.getString();
-                    return ((MainPack) pack).appsManager.groupForeColor(name, Tuils.EMPTYSTRING);
+                    return ((MainPack) pack).appsManager.groupForeColor(name, Utils.EMPTYSTRING);
                 }
                 return super.onNotArgEnough(pack, n);
             }
@@ -411,7 +412,7 @@ public class apps extends ParamCommand {
 
             @Override
             public String exec(ExecutePack pack) {
-                pack.context.startActivity(Tuils.webPage("https://github.com/fandreuz/TUI-ConsoleLauncher/wiki/Apps"));
+                pack.context.startActivity(Utils.webPage(Links.WIKI + "Apps"));
                 return null;
             }
         };
@@ -438,7 +439,7 @@ public class apps extends ParamCommand {
 
         @Override
         public String label() {
-            return Tuils.MINUS + name();
+            return Utils.MINUS + name();
         }
 
         @Override
@@ -463,7 +464,7 @@ public class apps extends ParamCommand {
     }
 
     private static void openSettings(Context context, String packageName) {
-        Tuils.openSettingsPage(context, packageName);
+        Utils.openSettingsPage(context, packageName);
     }
 
     private static void openPlaystore(Context context, String packageName) {

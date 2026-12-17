@@ -18,7 +18,7 @@ import ohi.andre.consolelauncher.theming.LauncherConfig
 import ohi.andre.consolelauncher.theming.OptionColors
 import ohi.andre.consolelauncher.theming.TerminalFonts
 import ohi.andre.consolelauncher.theming.ThemeEngine
-import ohi.andre.consolelauncher.tuils.Tuils
+import ohi.andre.consolelauncher.utils.Utils
 import java.io.File
 
 /** `config set input_bottom false`, `config ls ui`, … The values live in [Settings]. */
@@ -81,7 +81,7 @@ class config : ParamCommand() {
         };
 
         override fun args() = types
-        override fun label() = Tuils.MINUS + name
+        override fun label() = Utils.MINUS + name
         override fun onNotArgEnough(pack: ExecutePack, n: Int): String? = pack.context.getString(R.string.help_config)
         override fun onArgNotFound(pack: ExecutePack, index: Int): String = pack.context.getString(R.string.output_invalidarg)
     }
@@ -135,26 +135,26 @@ class config : ParamCommand() {
         }
 
         private fun open(pack: ExecutePack, name: String): String? {
-            val file = File(Tuils.getFolder(), name)
+            val file = File(Utils.getFolder(), name)
             if (!file.exists()) return pack.context.getString(R.string.output_filenotfound)
             return try {
-                pack.context.startActivity(Tuils.openFile(pack.context, file))
+                pack.context.startActivity(Utils.openFile(pack.context, file))
                 null
             } catch (e: ActivityNotFoundException) {
-                "${pack.context.getString(R.string.config_no_editor)} \"tuixt ${file.absolutePath}\""
+                "${pack.context.getString(R.string.config_no_editor)} \"edit ${file.absolutePath}\""
             }
         }
 
-        /** Takes a file people made or got elsewhere: a font, a palette, or XML settings or a theme from an older t-ui. */
+        /** Takes a file people made or got elsewhere: a font, a palette, or XML settings or a theme from the original or an older version. */
         private fun apply(pack: ExecutePack, file: File): String {
-            val folder = Tuils.getFolder()
+            val folder = Utils.getFolder()
             val target = when {
                 TerminalFonts.accepts(file.name) -> File(folder, "fonts/${file.name}")
                 XMLPrefsRoot.entries.any { it.file.equals(file.name, ignoreCase = true) && !it.hasData } -> File(folder, file.name.lowercase())
                 else -> File(folder, file.name)
             }
             if (file.canonicalPath != target.canonicalPath) runCatching {
-                Tuils.insertOld(target) // if there's one already, it's kept in old/
+                Utils.insertOld(target) // if there's one already, it's kept in old/
                 file.copyTo(target, overwrite = true)
             }.onFailure { return it.toString() }
             if (target.parentFile != folder || target.extension != "xml") return target.absolutePath

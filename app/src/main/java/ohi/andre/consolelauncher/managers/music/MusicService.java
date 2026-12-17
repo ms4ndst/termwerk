@@ -24,9 +24,9 @@ import java.util.List;
 import ohi.andre.consolelauncher.LauncherActivity;
 import ohi.andre.consolelauncher.MainManager;
 import ohi.andre.consolelauncher.R;
-import ohi.andre.consolelauncher.tuils.PrivateIOReceiver;
-import ohi.andre.consolelauncher.tuils.PublicIOReceiver;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.PrivateIOReceiver;
+import ohi.andre.consolelauncher.utils.PublicIOReceiver;
+import ohi.andre.consolelauncher.utils.Utils;
 
 public class MusicService extends Service implements
         MediaPlayer.OnPreparedListener, MediaPlayer.OnErrorListener,
@@ -39,7 +39,7 @@ public class MusicService extends Service implements
     private List<Song> songs;
     private int songPosn;
     private final IBinder musicBind = new MusicBinder();
-    private String songTitle = Tuils.EMPTYSTRING;
+    private String songTitle = Utils.EMPTYSTRING;
     private boolean shuffle=false;
 
     private long lastNotificationChange;
@@ -105,7 +105,7 @@ public class MusicService extends Service implements
             player.reset();
         } catch (Exception e) {
 //            no need to log this error, as this will occur everytime
-            Tuils.log(e);
+            Utils.log(e);
         }
 
         Song playSong = songs.get(songPosn);
@@ -117,8 +117,8 @@ public class MusicService extends Service implements
             try {
                 player.setDataSource(path);
             } catch (IOException e) {
-                Tuils.log(e);
-                Tuils.toFile(e);
+                Utils.log(e);
+                Utils.toFile(e);
                 return null;
             }
         } else {
@@ -128,8 +128,8 @@ public class MusicService extends Service implements
                 player.setDataSource(getApplicationContext(), trackUri);
             }
             catch(Exception e) {
-                Tuils.log(e);
-                Tuils.toFile(e);
+                Utils.log(e);
+                Utils.toFile(e);
                 return null;
             }
         }
@@ -164,7 +164,7 @@ public class MusicService extends Service implements
             startForeground(NOTIFY_ID, buildNotification(getApplicationContext(), songTitle, player.isPlaying()));
         } catch (RuntimeException e) {
 //            Android can refuse, or the player is gone
-            Tuils.log(e);
+            Utils.log(e);
         }
     }
 

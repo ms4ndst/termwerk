@@ -12,7 +12,7 @@ class CommandParsingTest {
     private val group = CommandGroup(CommandRegistry.main(), 35)
     private val pack = MainPack(null, group)
 
-    private fun parse(line: String): Command? = CommandTuils.parse(line, pack)
+    private fun parse(line: String): Command? = CommandUtils.parse(line, pack)
     private fun param(c: Command?) = (c!!.mArgs[0] as Param).label()
 
     @Test fun unknownWordsAreNotCommands() {

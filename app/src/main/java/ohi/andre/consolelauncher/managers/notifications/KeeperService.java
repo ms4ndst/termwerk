@@ -22,9 +22,9 @@ import ohi.andre.consolelauncher.managers.TimeManager;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
 import ohi.andre.consolelauncher.managers.xml.options.Ui;
-import ohi.andre.consolelauncher.tuils.PrivateIOReceiver;
-import ohi.andre.consolelauncher.tuils.PublicIOReceiver;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.PrivateIOReceiver;
+import ohi.andre.consolelauncher.utils.PublicIOReceiver;
+import ohi.andre.consolelauncher.utils.Utils;
 
 import static ohi.andre.consolelauncher.managers.TerminalManager.FORMAT_INPUT;
 import static ohi.andre.consolelauncher.managers.TerminalManager.FORMAT_NEWLINE;
@@ -50,34 +50,34 @@ public class KeeperService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if(title == null) {
 
-            title = XMLPrefsManager.get(Behavior.tui_notification_title);
-            subtitle = XMLPrefsManager.get(Behavior.tui_notification_subtitle);
-            clickCmd = XMLPrefsManager.get(Behavior.tui_notification_click_cmd);
+            title = XMLPrefsManager.get(Behavior.termwerk_notification_title);
+            subtitle = XMLPrefsManager.get(Behavior.termwerk_notification_subtitle);
+            clickCmd = XMLPrefsManager.get(Behavior.termwerk_notification_click_cmd);
             inputFormat = XMLPrefsManager.get(Behavior.input_format);
-            showHome = XMLPrefsManager.getBoolean(Behavior.tui_notification_click_showhome);
-            inputColor = XMLPrefsManager.getColor(Behavior.tui_notification_input_color);
-            timeColor = XMLPrefsManager.getColor(Behavior.tui_notification_time_color);
+            showHome = XMLPrefsManager.getBoolean(Behavior.termwerk_notification_click_showhome);
+            inputColor = XMLPrefsManager.getColor(Behavior.termwerk_notification_input_color);
+            timeColor = XMLPrefsManager.getColor(Behavior.termwerk_notification_time_color);
             prefix = XMLPrefsManager.get(Ui.input_prefix);
-            upDown = XMLPrefsManager.getBoolean(Behavior.tui_notification_lastcmds_updown);
+            upDown = XMLPrefsManager.getBoolean(Behavior.termwerk_notification_lastcmds_updown);
             suPrefix = XMLPrefsManager.get(Ui.input_root_prefix);
 
-            priority = XMLPrefsManager.getInt(Behavior.tui_notification_priority);
+            priority = XMLPrefsManager.getInt(Behavior.termwerk_notification_priority);
             if(priority > 2) priority = 2;
             if(priority < -2) priority = -2;
 
             String path = intent != null ? intent.getStringExtra(PATH_KEY) : Environment.getExternalStorageDirectory().getAbsolutePath();
 
             try {
-                startForeground(ONGOING_NOTIFICATION_ID, buildNotification(getApplicationContext(), title, subtitle, Tuils.getHint(path),
+                startForeground(ONGOING_NOTIFICATION_ID, buildNotification(getApplicationContext(), title, subtitle, Utils.getHint(path),
                         clickCmd, showHome, lastCommands, upDown, priority));
             } catch (RuntimeException e) {
 //                Android can refuse. The launcher is worth more than its notification
-                Tuils.log(e);
+                Utils.log(e);
                 stopSelf();
                 return START_NOT_STICKY;
             }
 
-            int lastCmdSize = XMLPrefsManager.getInt(Behavior.tui_notification_lastcmds_size);
+            int lastCmdSize = XMLPrefsManager.getInt(Behavior.termwerk_notification_lastcmds_size);
             if(lastCmdSize > 0) {
                 lastCommands = new CharSequence[lastCmdSize];
             }
@@ -92,7 +92,7 @@ public class KeeperService extends Service {
             String path = intent != null ? intent.getStringExtra(PATH_KEY) : Environment.getExternalStorageDirectory().getAbsolutePath();
 
             NotificationManagerCompat.from(getApplicationContext()).notify(KeeperService.ONGOING_NOTIFICATION_ID,
-                    KeeperService.buildNotification(getApplicationContext(), title, subtitle, Tuils.getHint(path),
+                    KeeperService.buildNotification(getApplicationContext(), title, subtitle, Utils.getHint(path),
                             clickCmd, showHome, lastCommands, upDown, priority));
         }
 
@@ -115,7 +115,7 @@ public class KeeperService extends Service {
             System.arraycopy(lastCommands, 0, lastCommands, 1, toCopy);
             lastCommands[0] = formatInput(cmd, inputFormat, prefix, suPrefix, inputColor, timeColor);
         } catch (Exception e) {
-            Tuils.log(e);
+            Utils.log(e);
         }
     }
 
@@ -123,12 +123,12 @@ public class KeeperService extends Service {
         if(cmd == null) return null;
         boolean su = cmd.startsWith("su ");
 
-        SpannableString si = Tuils.span(inputFormat, inputColor);
+        SpannableString si = Utils.span(inputFormat, inputColor);
 
         CharSequence s = TimeManager.instance.replace(si, timeColor);
         s = TextUtils.replace(s,
                 new String[] {FORMAT_INPUT, FORMAT_PREFIX, FORMAT_NEWLINE, FORMAT_INPUT.toUpperCase(), FORMAT_PREFIX.toUpperCase(), FORMAT_NEWLINE.toUpperCase()},
-                new CharSequence[] {cmd, su ? suPrefix : prefix, Tuils.NEWLINE, cmd, su ? suPrefix : prefix, Tuils.NEWLINE});
+                new CharSequence[] {cmd, su ? suPrefix : prefix, Utils.NEWLINE, cmd, su ? suPrefix : prefix, Utils.NEWLINE});
 
         return s;
     }
@@ -166,7 +166,7 @@ public class KeeperService extends Service {
             pendingIntent = PendingIntent.getBroadcast(c, 0, cmdIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         }
 
-        int oPriority = Tuils.scale(new int[] {0, 4}, new int[] {2,4}, priority + 2);
+        int oPriority = Utils.scale(new int[] {0, 4}, new int[] {2,4}, priority + 2);
         if(oPriority < 2 || oPriority > 4) oPriority = NotificationManager.IMPORTANCE_DEFAULT;
 
         NotificationChannel notificationChannel = new NotificationChannel(BuildConfig.APPLICATION_ID, c.getString(R.string.app_name), oPriority);

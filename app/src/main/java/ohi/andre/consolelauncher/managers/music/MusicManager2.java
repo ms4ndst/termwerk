@@ -23,8 +23,8 @@ import java.util.List;
 
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
-import ohi.andre.consolelauncher.tuils.StoppableThread;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.StoppableThread;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by francescoandreuzzi on 17/08/2017.
@@ -101,7 +101,7 @@ public class MusicManager2 implements MediaController.MediaPlayerControl {
         try {
             mContext.getApplicationContext().unregisterReceiver(headsetBroadcast);
         } catch (Exception e) {
-            Tuils.log(e);
+            Utils.log(e);
         }
 
         musicBound = false;
@@ -174,10 +174,10 @@ public class MusicManager2 implements MediaController.MediaPlayerControl {
         }
 
         Collections.sort(ss);
-        Tuils.addPrefix(ss, Tuils.DOUBLE_SPACE);
-        Tuils.insertHeaders(ss, false);
+        Utils.addPrefix(ss, Utils.DOUBLE_SPACE);
+        Utils.insertHeaders(ss, false);
 
-        return Tuils.toPlanString(ss, Tuils.NEWLINE);
+        return Utils.toPlanString(ss, Utils.NEWLINE);
     }
 
     public void updateSongs() {
@@ -213,10 +213,10 @@ public class MusicManager2 implements MediaController.MediaPlayerControl {
                             file = new File(XMLPrefsManager.get(Behavior.home_path), path);
                         }
 
-                        if(file.exists() && file.isDirectory()) songs.addAll(Tuils.getSongsInFolder(file));
+                        if(file.exists() && file.isDirectory()) songs.addAll(Utils.getSongsInFolder(file));
                     }
                 } catch (Exception e) {
-                    Tuils.toFile(e);
+                    Utils.toFile(e);
                 }
 
                 if(XMLPrefsManager.getBoolean(Behavior.random_play)) Collections.shuffle(songs);

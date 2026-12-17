@@ -14,7 +14,7 @@ import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 import ohi.andre.consolelauncher.managers.xml.options.Cmd;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 public class search extends ParamCommand {
 
@@ -56,7 +56,7 @@ public class search extends ParamCommand {
             @Override
             public String exec(ExecutePack pack) {
                 List<String> args = pack.getList();
-                return url(Tuils.toPlanString(args, Tuils.SPACE), pack.context);
+                return url(Utils.toPlanString(args, Utils.SPACE), pack.context);
             }
         },
         dd {
@@ -94,7 +94,7 @@ public class search extends ParamCommand {
 
         @Override
         public String label() {
-            return Tuils.MINUS + name();
+            return Utils.MINUS + name();
         }
 
         @Override
@@ -131,25 +131,25 @@ public class search extends ParamCommand {
     private static String google(List<String> args, Context c) {
 
         try {
-            String toSearch = Tuils.toPlanString(args, " ");
+            String toSearch = Utils.toPlanString(args, " ");
 
             Intent intent = new Intent(Intent.ACTION_WEB_SEARCH);
             intent.setClassName(GOOGLE_PACKAGE, GOOGLE_PACKAGE + GOOGLE_ACTIVITY);
             intent.putExtra(SearchManager.QUERY, toSearch);
             c.startActivity(intent);
         } catch (Exception e) {
-            String toSearch = Tuils.toPlanString(args, "+");
+            String toSearch = Utils.toPlanString(args, "+");
 
             Uri uri = Uri.parse(GOOGLE_PREFIX + toSearch);
             Intent intent = new Intent(Intent.ACTION_VIEW, uri);
             c.startActivity(intent);
         }
 
-        return Tuils.EMPTYSTRING;
+        return Utils.EMPTYSTRING;
     }
 
     private static String playstore(List<String> args, Context c) {
-        String toSearch = Tuils.toPlanString(args, "%20");
+        String toSearch = Utils.toPlanString(args, "%20");
 
         try {
             c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PLAYSTORE_PREFIX + toSearch)));
@@ -157,7 +157,7 @@ public class search extends ParamCommand {
             c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PLAYSTORE_BROWSER_PREFIX + toSearch)));
         }
 
-        return Tuils.EMPTYSTRING;
+        return Utils.EMPTYSTRING;
     }
 
     private static String url(String url, Context c) {
@@ -169,42 +169,42 @@ public class search extends ParamCommand {
         Intent intent = new Intent(Intent.ACTION_VIEW, uri);
         c.startActivity(intent);
 
-        return Tuils.EMPTYSTRING;
+        return Utils.EMPTYSTRING;
     }
 
     private static String duckDuck(List<String> args, Context c) {
         try {
-            String toSearch = Tuils.toPlanString(args, " ");
+            String toSearch = Utils.toPlanString(args, " ");
 
             Intent intent = new Intent(Intent.ACTION_WEB_SEARCH);
             intent.setClassName(DUCKDUCKGO_PACKAGE, DUCKDUCKGO_PACKAGE + DUCKDUCKGO_ACTIVITY);
             intent.putExtra(SearchManager.QUERY, toSearch);
             c.startActivity(intent);
         } catch (Exception e) {
-            String toSearch = Tuils.toPlanString(args, "+");
+            String toSearch = Utils.toPlanString(args, "+");
 
             Uri uri = Uri.parse(DUCKDUCKGO_PREFIX + toSearch);
             Intent intent = new Intent(Intent.ACTION_VIEW, uri);
             c.startActivity(intent);
         }
-        return Tuils.EMPTYSTRING;
+        return Utils.EMPTYSTRING;
     }
 
     private static String youTube(List<String> args, Context c) {
         try {
-            String toSearch = Tuils.toPlanString(args, " ");
+            String toSearch = Utils.toPlanString(args, " ");
             Intent intent = new Intent(Intent.ACTION_SEARCH);
             intent.setPackage(YOUTUBE_PACKAGE);
             intent.putExtra("query", toSearch);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             c.startActivity(intent);
         } catch (Exception e) {
-            String toSearch = Tuils.toPlanString(args, "+");
+            String toSearch = Utils.toPlanString(args, "+");
             Uri uri = Uri.parse(YOUTUBE_PREFIX + toSearch);
             Intent intent = new Intent(Intent.ACTION_VIEW, uri);
             c.startActivity(intent);
         }
-        return Tuils.EMPTYSTRING;
+        return Utils.EMPTYSTRING;
     }
 
     @Override

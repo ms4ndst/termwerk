@@ -9,7 +9,8 @@ import ohi.andre.consolelauncher.commands.ExecutePack;
 import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
 import ohi.andre.consolelauncher.managers.NotesManager;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Links;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by francescoandreuzzi on 12/02/2018.
@@ -129,7 +130,7 @@ public class notes extends ParamCommand {
 
             @Override
             public String exec(ExecutePack pack) {
-                pack.context.startActivity(Tuils.webPage("https://github.com/fandreuz/TUI-ConsoleLauncher/wiki/Notes"));
+                pack.context.startActivity(Utils.webPage(Links.WIKI + "Notes"));
                 return null;
             }
         };
@@ -161,7 +162,7 @@ public class notes extends ParamCommand {
 
         @Override
         public String label() {
-            return Tuils.MINUS + name();
+            return Utils.MINUS + name();
         }
 
         @Override

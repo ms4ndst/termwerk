@@ -11,7 +11,7 @@ import ohi.andre.consolelauncher.terminal.Picker
 import ohi.andre.consolelauncher.terminal.PickerHost
 import ohi.andre.consolelauncher.theming.LauncherConfig
 import ohi.andre.consolelauncher.theming.ThemeEngine
-import ohi.andre.consolelauncher.tuils.Tuils
+import ohi.andre.consolelauncher.utils.Utils
 
 /** `font list`, `font set fira code`; `font set theme` goes back to the theme's own. */
 class font : ParamCommand() {
@@ -29,7 +29,7 @@ class font : ParamCommand() {
         };
 
         override fun args() = types
-        override fun label() = Tuils.MINUS + name
+        override fun label() = Utils.MINUS + name
         override fun onNotArgEnough(pack: ExecutePack, n: Int): String = pack.context.getString(R.string.help_font)
         override fun onArgNotFound(pack: ExecutePack, index: Int): String = pack.context.getString(R.string.help_font)
     }

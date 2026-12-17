@@ -12,7 +12,8 @@ import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
 import ohi.andre.consolelauncher.managers.HTMLExtractManager;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Links;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by francescoandreuzzi on 29/03/2018.
@@ -158,7 +159,7 @@ public class htmlextract extends ParamCommand {
 
             @Override
             public String exec(ExecutePack pack) {
-                pack.context.startActivity(Tuils.webPage("https://github.com/fandreuz/TUI-ConsoleLauncher/wiki/HTMLExtract"));
+                pack.context.startActivity(Utils.webPage(Links.WIKI + "HTMLExtract"));
                 return null;
             }
         },
@@ -170,8 +171,8 @@ public class htmlextract extends ParamCommand {
 
             @Override
             public String exec(ExecutePack pack) {
-                File file = new File(Tuils.getFolder(), HTMLExtractManager.PATH);
-                pack.context.startActivity(Tuils.openFile(pack.context, file));
+                File file = new File(Utils.getFolder(), HTMLExtractManager.PATH);
+                pack.context.startActivity(Utils.openFile(pack.context, file));
                 return null;
             }
         };
@@ -196,7 +197,7 @@ public class htmlextract extends ParamCommand {
 
         @Override
         public String label() {
-            return Tuils.MINUS + name();
+            return Utils.MINUS + name();
         }
 
         @Override

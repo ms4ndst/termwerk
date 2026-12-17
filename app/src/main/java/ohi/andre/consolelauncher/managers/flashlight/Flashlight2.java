@@ -26,7 +26,7 @@ import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
-import ohi.andre.consolelauncher.tuils.PrivateIOReceiver;
+import ohi.andre.consolelauncher.utils.PrivateIOReceiver;
 
 /**
  * Created by I327891 on 04-Feb-17.

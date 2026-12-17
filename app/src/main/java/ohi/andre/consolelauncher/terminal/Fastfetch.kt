@@ -11,7 +11,7 @@ import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager
 import ohi.andre.consolelauncher.managers.xml.options.Ui
 import ohi.andre.consolelauncher.theming.LauncherConfig
 import ohi.andre.consolelauncher.theming.ThemeEngine
-import ohi.andre.consolelauncher.tuils.Tuils
+import ohi.andre.consolelauncher.utils.Utils
 import java.util.Locale
 
 /** What the phone is, next to a logo, like the program of the same name. Coloured with escape codes, so it follows the theme. */
@@ -99,7 +99,7 @@ object Fastfetch {
     private fun columns(context: Context): Int {
         val metrics = context.resources.displayMetrics
         val paint = Paint().apply {
-            typeface = Tuils.getTypeface(context)
+            typeface = Utils.getTypeface(context)
             textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, XMLPrefsManager.getInt(Ui.input_output_size).toFloat(), metrics)
         }
         return ((metrics.widthPixels - 3 * GUTTER.value * metrics.density) / paint.measureText("0")).toInt()

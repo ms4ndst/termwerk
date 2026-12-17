@@ -15,7 +15,7 @@ import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.specific.APICommand;
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
 import ohi.andre.consolelauncher.managers.LaunchInfo;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by francescoandreuzzi on 24/03/2018.
@@ -110,7 +110,7 @@ public class shortcut extends ParamCommand implements APICommand {
                 if(li.shortcuts == null || li.shortcuts.size() == 0) return "[]";
 
                 StringBuilder builder = new StringBuilder();
-                append(builder, li.shortcuts, Tuils.EMPTYSTRING);
+                append(builder, li.shortcuts, Utils.EMPTYSTRING);
 
                 return builder.toString();
             }
@@ -123,8 +123,8 @@ public class shortcut extends ParamCommand implements APICommand {
                 for(LaunchInfo l : infos) {
                     if(l.shortcuts == null || l.shortcuts.size() == 0) continue;
 
-                    builder.append(l.publicLabel).append(Tuils.NEWLINE);
-                    append(builder, l.shortcuts, Tuils.DOUBLE_SPACE);
+                    builder.append(l.publicLabel).append(Utils.NEWLINE);
+                    append(builder, l.shortcuts, Utils.DOUBLE_SPACE);
                 }
 
                 String s = builder.toString().trim();
@@ -156,7 +156,7 @@ public class shortcut extends ParamCommand implements APICommand {
 
         @Override
         public String label() {
-            return Tuils.MINUS + name();
+            return Utils.MINUS + name();
         }
 
         @Override
@@ -171,7 +171,7 @@ public class shortcut extends ParamCommand implements APICommand {
 
         private static void append(StringBuilder builder, List<ShortcutInfo> shortcuts, final String prefix) {
             for(ShortcutInfo i : shortcuts) {
-                builder.append(prefix).append("- ").append(i.getShortLabel()).append(" (ID: ").append(i.getId()).append(")").append(Tuils.NEWLINE);
+                builder.append(prefix).append("- ").append(i.getShortLabel()).append(" (ID: ").append(i.getId()).append(")").append(Utils.NEWLINE);
             }
         }
     }

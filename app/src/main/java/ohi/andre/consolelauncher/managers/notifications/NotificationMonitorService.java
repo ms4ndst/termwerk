@@ -10,7 +10,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.IBinder;
 
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 
 public class NotificationMonitorService extends Service {
@@ -27,7 +27,7 @@ public class NotificationMonitorService extends Service {
     }
 
     private void ensureCollectorRunning() {
-        if(Tuils.notificationServiceIsRunning(this)) toggleNotificationListenerService();
+        if(Utils.notificationServiceIsRunning(this)) toggleNotificationListenerService();
     }
 
     private void toggleNotificationListenerService() {

@@ -1,0 +1,203 @@
+package ohi.andre.consolelauncher.commands.main.raw;
+
+import android.app.admin.DevicePolicyManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
+
+
+import ohi.andre.consolelauncher.BuildConfig;
+import ohi.andre.consolelauncher.LauncherActivity;
+import ohi.andre.consolelauncher.R;
+import ohi.andre.consolelauncher.UIManager;
+import ohi.andre.consolelauncher.commands.CommandAbstraction;
+import ohi.andre.consolelauncher.commands.CommandsPreferences;
+import ohi.andre.consolelauncher.commands.ExecutePack;
+import ohi.andre.consolelauncher.commands.main.MainPack;
+import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
+import ohi.andre.consolelauncher.managers.xml.Settings;
+import ohi.andre.consolelauncher.utils.Links;
+import ohi.andre.consolelauncher.utils.Utils;
+import ohi.andre.consolelauncher.utils.interfaces.Reloadable;
+import ohi.andre.consolelauncher.utils.stuff.PolicyReceiver;
+
+/**
+ * Created by francescoandreuzzi on 10/06/2017.
+ */
+
+public class termwerk extends ParamCommand {
+
+    private enum Param implements ohi.andre.consolelauncher.commands.main.Param {
+
+        rm {
+            @Override
+            public String exec(ExecutePack pack) {
+                MainPack info = (MainPack) pack;
+
+                DevicePolicyManager policy = (DevicePolicyManager) info.context.getSystemService(Context.DEVICE_POLICY_SERVICE);
+                ComponentName name = new ComponentName(info.context, PolicyReceiver.class);
+                policy.removeActiveAdmin(name);
+
+                Uri packageURI = Uri.parse("package:" + BuildConfig.APPLICATION_ID);
+                Intent uninstallIntent = new Intent(Intent.ACTION_DELETE, packageURI);
+                info.context.startActivity(uninstallIntent);
+
+                return null;
+            }
+        },
+        about {
+            @Override
+            public String exec(ExecutePack pack) {
+                MainPack info = (MainPack) pack;
+                return "Version:" + Utils.SPACE + BuildConfig.VERSION_NAME + " (code: " + BuildConfig.VERSION_CODE + ")" +
+                        (BuildConfig.DEBUG ? Utils.NEWLINE + BuildConfig.BUILD_TYPE : Utils.EMPTYSTRING) +
+                        Utils.NEWLINE + Utils.NEWLINE + info.res.getString(R.string.output_about);
+            }
+        },
+        log {
+            @Override
+            public int[] args() {
+                return new int[] {CommandAbstraction.PLAIN_TEXT};
+            }
+
+            @Override
+            public String exec(ExecutePack pack) {
+                Intent i = new Intent(UIManager.ACTION_LOGTOFILE);
+                i.putExtra(UIManager.FILE_NAME, pack.getString());
+                LocalBroadcastManager.getInstance(pack.context.getApplicationContext()).sendBroadcast(i);
+
+                return null;
+            }
+
+            @Override
+            public String onNotArgEnough(ExecutePack pack, int n) {
+                return pack.context.getString(R.string.help_termwerk);
+            }
+        },
+        priority {
+            @Override
+            public int[] args() {
+                return new int[] {CommandAbstraction.COMMAND, CommandAbstraction.INT};
+            }
+
+            @Override
+            public String exec(ExecutePack pack) {
+                String command = pack.get().getClass().getSimpleName();
+                boolean saved = Settings.set(command + CommandsPreferences.PRIORITY_SUFFIX, pack.getInt());
+                return pack.context.getString(saved ? R.string.config_needs_restart : R.string.config_not_saved);
+            }
+
+            @Override
+            public String onNotArgEnough(ExecutePack pack, int n) {
+                return pack.context.getString(R.string.help_termwerk);
+            }
+
+            @Override
+            public String onArgNotFound(ExecutePack pack, int index) {
+                return pack.context.getString(R.string.output_invalidarg);
+            }
+        },
+        sourcecode {
+            @Override
+            public String exec(ExecutePack pack) {
+                pack.context.startActivity(Utils.webPage(Links.SOURCE));
+                return null;
+            }
+        },
+        reset {
+            @Override
+            public String exec(ExecutePack pack) {
+                Utils.deleteContentOnly(Utils.getFolder());
+
+                ((LauncherActivity) pack.context).addMessage(pack.context.getString(R.string.reset_done), null);
+                ((Reloadable) pack.context).reload();
+                return null;
+            }
+        },
+        folder {
+            @Override
+            public String exec(ExecutePack pack) {
+
+                Uri selectedUri = Uri.parse(Utils.getFolder().getAbsolutePath());
+                Intent intent = new Intent(Intent.ACTION_VIEW);
+                intent.setDataAndType(selectedUri, "resource/folder");
+
+                if (intent.resolveActivityInfo(pack.context.getPackageManager(), 0) != null) {
+                    pack.context.startActivity(intent);
+                } else {
+                    return Utils.getFolder().getAbsolutePath();
+                }
+
+                return null;
+            }
+        }
+        ;
+
+        @Override
+        public int[] args() {
+            return new int[0];
+        }
+
+        static Param get(String p) {
+            p = p.toLowerCase();
+            Param[] ps = values();
+            for (Param p1 : ps)
+                if (p.endsWith(p1.label()))
+                    return p1;
+            return null;
+        }
+
+        static String[] labels() {
+            Param[] ps = values();
+            String[] ss = new String[ps.length];
+
+            for(int count = 0; count < ps.length; count++) {
+                ss[count] = ps[count].label();
+            }
+
+            return ss;
+        }
+
+        @Override
+        public String label() {
+            return Utils.MINUS + name();
+        }
+
+        @Override
+        public String onArgNotFound(ExecutePack pack, int index) {
+            return null;
+        }
+
+        @Override
+        public String onNotArgEnough(ExecutePack pack, int n) {
+            return null;
+        }
+    }
+
+    @Override
+    protected ohi.andre.consolelauncher.commands.main.Param paramForString(MainPack pack, String param) {
+        return Param.get(param);
+    }
+
+    @Override
+    protected String doThings(ExecutePack pack) {
+        return null;
+    }
+
+    @Override
+    public String[] params() {
+        return Param.labels();
+    }
+
+    @Override
+    public int priority() {
+        return 4;
+    }
+
+    @Override
+    public int helpRes() {
+        return R.string.help_termwerk;
+    }
+}

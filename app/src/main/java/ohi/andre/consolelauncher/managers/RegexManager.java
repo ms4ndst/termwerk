@@ -20,8 +20,8 @@ import java.util.regex.Pattern;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Theme;
-import ohi.andre.consolelauncher.tuils.StoppableThread;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.StoppableThread;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by francescoandreuzzi on 04/10/2017.
@@ -47,9 +47,9 @@ public class RegexManager {
                 super.run();
 
                 try {
-                    File root = Tuils.getFolder();
+                    File root = Utils.getFolder();
                     if(root == null) {
-                        Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.tuinotfound_rss);
+                        Utils.sendOutput(ThemeEngine.errorColor(), context, R.string.foldernotfound_rss);
                         return;
                     }
 
@@ -63,14 +63,14 @@ public class RegexManager {
                     try {
                         o = XMLPrefsManager.buildDocument(file, ROOT);
                         if(o == null) {
-                            Tuils.sendXMLParseError(context, PATH);
+                            Utils.sendXMLParseError(context, PATH);
                             return;
                         }
                     } catch (SAXParseException e) {
-                        Tuils.sendXMLParseError(context, PATH, e);
+                        Utils.sendXMLParseError(context, PATH, e);
                         return;
                     } catch (Exception e) {
-                        Tuils.log(e);
+                        Utils.log(e);
                         return;
                     }
 
@@ -105,8 +105,8 @@ public class RegexManager {
                         }
                     }
                 } catch (Exception e) {
-                    Tuils.log(e);
-                    Tuils.toFile(e);
+                    Utils.log(e);
+                    Utils.toFile(e);
                     return;
                 }
             }
@@ -137,12 +137,12 @@ public class RegexManager {
 //    "": used id
     public String add(int id, String value) {
         for(int c = 0; c < regexes.size(); c++) {
-            if(regexes.get(c).id == id) return Tuils.EMPTYSTRING;
+            if(regexes.get(c).id == id) return Utils.EMPTYSTRING;
         }
 
         regexes.add(new Regex(value, id));
 
-        File file = new File(Tuils.getFolder(), PATH);
+        File file = new File(Utils.getFolder(), PATH);
 
         return XMLPrefsManager.add(file, REGEX_LABEL, new String[] {ID_ATTRIBUTE, XMLPrefsManager.VALUE_ATTRIBUTE}, new String[] {String.valueOf(id), value});
     }
@@ -151,7 +151,7 @@ public class RegexManager {
 //    "": not found
     public String rm(int id) {
         try {
-            File file = new File(Tuils.getFolder(), PATH);
+            File file = new File(Utils.getFolder(), PATH);
 
             Object[] o = XMLPrefsManager.buildDocument(file, null);
             if(o == null) {
@@ -185,7 +185,7 @@ public class RegexManager {
                 rmFromList(id);
                 return null;
             }
-            else return Tuils.EMPTYSTRING;
+            else return Utils.EMPTYSTRING;
         } catch (Exception e) {
             return e.toString();
         }
@@ -193,7 +193,7 @@ public class RegexManager {
 
     public CharSequence test(int id, String test) {
         Regex regex = get(id);
-        if(regex == null) return Tuils.EMPTYSTRING;
+        if(regex == null) return Utils.EMPTYSTRING;
 
         if(regex.regex == null) return "null";
         Matcher m = regex.regex.matcher(test);
@@ -202,14 +202,14 @@ public class RegexManager {
         int outputColor = XMLPrefsManager.getColor(Theme.output_color);
 
         if(m.matches()) {
-            return Tuils.span(color, outputColor, test);
+            return Utils.span(color, outputColor, test);
         }
 
         int last = 0;
-        SpannableString s = Tuils.span(test, outputColor);
+        SpannableString s = Utils.span(test, outputColor);
         while(m.find()) {
             String g0 = m.group(0);
-            last = Tuils.span(color, s, g0, last);
+            last = Utils.span(color, s, g0, last);
         }
 
         return s;

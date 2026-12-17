@@ -7,7 +7,7 @@ import ohi.andre.consolelauncher.commands.CommandAbstraction;
 import ohi.andre.consolelauncher.commands.ExecutePack;
 import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.managers.FileManager;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 public class open implements CommandAbstraction {
 
@@ -21,7 +21,7 @@ public class open implements CommandAbstraction {
         if (result == FileManager.ISDIRECTORY) return info.res.getString(R.string.output_isdirectory);
         if (result == FileManager.IOERROR) return info.res.getString(R.string.output_error);
 
-        return Tuils.EMPTYSTRING;
+        return Utils.EMPTYSTRING;
     }
 
     @Override

@@ -34,12 +34,12 @@ import java.util.Queue;
 import java.util.Set;
 
 import ohi.andre.consolelauncher.commands.main.MainPack;
-import ohi.andre.consolelauncher.commands.tuixt.TuixtActivity;
+import ohi.andre.consolelauncher.commands.editor.EditorActivity;
 import ohi.andre.consolelauncher.managers.ContactManager;
 import ohi.andre.consolelauncher.managers.RegexManager;
 import ohi.andre.consolelauncher.managers.TerminalManager;
 import ohi.andre.consolelauncher.managers.TimeManager;
-import ohi.andre.consolelauncher.managers.TuiLocationManager;
+import ohi.andre.consolelauncher.managers.Whereabouts;
 import ohi.andre.consolelauncher.managers.music.MusicManager2;
 import ohi.andre.consolelauncher.managers.notifications.KeeperService;
 import ohi.andre.consolelauncher.managers.notifications.NotificationManager;
@@ -54,15 +54,15 @@ import ohi.andre.consolelauncher.managers.xml.options.Behavior;
 import ohi.andre.consolelauncher.managers.xml.options.Notifications;
 import ohi.andre.consolelauncher.managers.xml.options.Theme;
 import ohi.andre.consolelauncher.managers.xml.options.Ui;
-import ohi.andre.consolelauncher.tuils.CustomExceptionHandler;
-import ohi.andre.consolelauncher.tuils.LongClickableSpan;
-import ohi.andre.consolelauncher.tuils.PrivateIOReceiver;
-import ohi.andre.consolelauncher.tuils.PublicIOReceiver;
-import ohi.andre.consolelauncher.tuils.SimpleMutableEntry;
-import ohi.andre.consolelauncher.tuils.Tuils;
-import ohi.andre.consolelauncher.tuils.interfaces.Inputable;
-import ohi.andre.consolelauncher.tuils.interfaces.Outputable;
-import ohi.andre.consolelauncher.tuils.interfaces.Reloadable;
+import ohi.andre.consolelauncher.utils.CustomExceptionHandler;
+import ohi.andre.consolelauncher.utils.LongClickableSpan;
+import ohi.andre.consolelauncher.utils.PrivateIOReceiver;
+import ohi.andre.consolelauncher.utils.PublicIOReceiver;
+import ohi.andre.consolelauncher.utils.SimpleMutableEntry;
+import ohi.andre.consolelauncher.utils.Utils;
+import ohi.andre.consolelauncher.utils.interfaces.Inputable;
+import ohi.andre.consolelauncher.utils.interfaces.Outputable;
+import ohi.andre.consolelauncher.utils.interfaces.Reloadable;
 
 public class LauncherActivity extends AppCompatActivity implements Reloadable, PickerHost {
 
@@ -76,7 +76,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
     public static final String OWN_INTENT = BuildConfig.APPLICATION_ID + ".own_intent";
     public static final String OWN_INTENT_KEY = UUID.randomUUID().toString();
 
-    public static final int TUIXT_REQUEST = 10;
+    public static final int EDITOR_REQUEST = 10;
 
     private UIManager ui;
     private MainManager main;
@@ -98,10 +98,10 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
         if(!getSystemService(RoleManager.class).isRoleHeld(RoleManager.ROLE_HOME)) startMain.setClass(this, LauncherActivity.class);
         startMain.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
-        CharSequence reloadMessage = Tuils.EMPTYSTRING;
+        CharSequence reloadMessage = Utils.EMPTYSTRING;
         if (categories != null && !categories.isEmpty()) {
             for (ReloadMessageCategory c : categories) {
-                reloadMessage = TextUtils.concat(reloadMessage, Tuils.NEWLINE, c.text());
+                reloadMessage = TextUtils.concat(reloadMessage, Utils.NEWLINE, c.text());
             }
         }
         startMain.putExtra(Reloadable.MESSAGE, reloadMessage);
@@ -215,8 +215,8 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
             return;
         }
 
-        // Initialize Tuils folder with context for proper storage access
-        Tuils.initFolder(this);
+        // Initialize Utils folder with context for proper storage access
+        Utils.initFolder(this);
         
         // Storage permissions are not required with app-scoped storage.
         // Proceed directly to initialization.
@@ -261,7 +261,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
 
         backButtonEnabled = XMLPrefsManager.getBoolean(Behavior.back_button_enabled);
 
-        boolean showNotification = XMLPrefsManager.getBoolean(Behavior.tui_notification);
+        boolean showNotification = XMLPrefsManager.getBoolean(Behavior.termwerk_notification);
         Intent keeperIntent = new Intent(this, KeeperService.class);
         if (showNotification) {
             keeperIntent.putExtra(KeeperService.PATH_KEY, XMLPrefsManager.get(Behavior.home_path));
@@ -295,7 +295,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
         try {
             NotificationManager.create(this);
         } catch (Exception e) {
-            Tuils.toFile(e);
+            Utils.toFile(e);
         }
 
         boolean notifications = XMLPrefsManager.getBoolean(Notifications.show_notifications) || XMLPrefsManager.get(Notifications.show_notifications).equalsIgnoreCase("enabled");
@@ -306,7 +306,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
                     PackageManager pm = getPackageManager();
                     pm.setComponentEnabledSetting(notificationComponent, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
 
-                    if (!Tuils.hasNotificationAccess(this)) {
+                    if (!Utils.hasNotificationAccess(this)) {
                         Intent i = new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS");
                         if (i.resolveActivity(getPackageManager()) == null) {
                             Toast.makeText(this, R.string.no_notification_access, Toast.LENGTH_LONG).show();
@@ -322,10 +322,10 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
                     startService(notificationIntent);
                 } catch (NoClassDefFoundError er) {
                     Intent intent = new Intent(PrivateIOReceiver.ACTION_OUTPUT);
-                    intent.putExtra(PrivateIOReceiver.TEXT, getString(R.string.output_notification_error) + Tuils.SPACE + er.toString());
+                    intent.putExtra(PrivateIOReceiver.TEXT, getString(R.string.output_notification_error) + Utils.SPACE + er.toString());
                 }
             } else {
-                Tuils.sendOutput(ThemeEngine.errorColor(), this, R.string.notification_low_api);
+                Utils.sendOutput(ThemeEngine.errorColor(), this, R.string.notification_low_api);
             }
         }
 
@@ -345,7 +345,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
 
         if(XMLPrefsManager.getBoolean(Ui.show_restart_message)) {
             CharSequence s = getIntent().getCharSequenceExtra(Reloadable.MESSAGE);
-            if(s != null) out.onOutput(Tuils.span(s, XMLPrefsManager.getColor(Theme.restart_message_color)));
+            if(s != null) out.onOutput(Utils.span(s, XMLPrefsManager.getColor(Theme.restart_message_color)));
         }
 
     //        categories already initialized at declaration
@@ -361,13 +361,13 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
         main.setRedirectionListener(ui.buildRedirectionListener());
         ui.pack = main.getMainPack();
 
-        in.in(Tuils.EMPTYSTRING);
+        in.in(Utils.EMPTYSTRING);
         ui.focusTerminal();
 
         if(XMLPrefsManager.getBoolean(Ui.show_fastfetch)) out.onOutput(Fastfetch.text(this));
 
         List<String> imported = ThemeEngine.takeImported();
-        if(!imported.isEmpty()) out.onOutput(getString(R.string.config_imported) + Tuils.SPACE + TextUtils.join(", ", imported));
+        if(!imported.isEmpty()) out.onOutput(getString(R.string.config_imported) + Utils.SPACE + TextUtils.join(", ", imported));
         for(String error : ThemeEngine.errors()) out.onOutput(ThemeEngine.errorColor(), error);
         themeWatch = ThemeEngine.watch(this, () -> {
             colorSystemBars();
@@ -448,7 +448,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
         try {
             if(themeWatch != null) themeWatch.close();
         } catch (Exception e) {
-            Tuils.log(e);
+            Utils.log(e);
         }
 
         try {
@@ -464,13 +464,13 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
             try {
                 stopService(new Intent(this, NotificationMonitorService.class));
             } catch (NoClassDefFoundError | Exception e) {
-                Tuils.log(e);
+                Utils.log(e);
             }
 
             try {
                 stopService(new Intent(this, KeeperService.class));
             } catch (NoClassDefFoundError | Exception e) {
-                Tuils.log(e);
+                Utils.log(e);
             }
 
             try {
@@ -478,7 +478,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
                 notificationIntent.putExtra(NotificationService.DESTROY, true);
                 startService(notificationIntent);
             } catch (Throwable e) {
-                Tuils.log(e);
+                Utils.log(e);
             }
         }
 
@@ -526,7 +526,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
     @Override
     public void addMessage(String header, String message) {
         for(ReloadMessageCategory cs : categories) {
-            Tuils.log(cs.header, header);
+            Utils.log(cs.header, header);
             if(cs.header.equals(header)) {
                 cs.lines.add(message);
                 return;
@@ -571,7 +571,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
                 ContactManager.Contact contact = (ContactManager.Contact) suggestion.object;
                 contact.setSelectedNumber(item.getItemId());
 
-                Tuils.sendInput(this, suggestion.getText());
+                Utils.sendInput(this, suggestion.getText());
 
                 return true;
             }
@@ -584,11 +584,11 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
-        if(requestCode == TUIXT_REQUEST && resultCode != 0) {
-            if(resultCode == TuixtActivity.BACK_PRESSED) {
-                Tuils.sendOutput(this, R.string.tuixt_back_pressed);
+        if(requestCode == EDITOR_REQUEST && resultCode != 0) {
+            if(resultCode == EditorActivity.BACK_PRESSED) {
+                Utils.sendOutput(this, R.string.editor_back_pressed);
             } else {
-                Tuils.sendOutput(this, data.getStringExtra(TuixtActivity.ERROR_KEY));
+                Utils.sendOutput(this, data.getStringExtra(EditorActivity.ERROR_KEY));
             }
         }
     }
@@ -646,18 +646,14 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
                         if(permissions[c].equals(MusicManager2.PERMISSION)) {
                             MusicManager2 player = main.getMainPack().player;
                             if(player != null) player.updateSongs();
-                        } else if(XMLPrefsManager.getBoolean(Behavior.tui_notification)) {
+                        } else if(XMLPrefsManager.getBoolean(Behavior.termwerk_notification)) {
 //                            Android dropped the first one, show it now
                             startService(new Intent(this, KeeperService.class).putExtra(KeeperService.PATH_KEY, XMLPrefsManager.get(Behavior.home_path)));
                         }
                     }
                     break;
                 case LOCATION_REQUEST_PERMISSION:
-
-                    Intent i = new Intent(TuiLocationManager.ACTION_GOT_PERMISSION);
-                    i.putExtra(XMLPrefsManager.VALUE_ATTRIBUTE, grantResults[0]);
-                    LocalBroadcastManager.getInstance(this.getApplicationContext()).sendBroadcast(i);
-
+                    Whereabouts.answered();
                     break;
             }
         } catch (Exception e) {}

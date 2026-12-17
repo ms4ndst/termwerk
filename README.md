@@ -53,7 +53,7 @@ they were. With a hardware keyboard: ↑ ↓, Tab for dark or light, Enter, Esc.
 
 `config set input_color #ff00ff` changes one colour on top of the theme; `config reset input_color` undoes it.
 
-Everything is saved in `config.json`, in `Android/data/ohi.andre.consolelauncher/files/t-ui/`. Edits to its theme show up
+Everything is saved in `config.json`, in `Android/data/ohi.andre.consolelauncher/files/termwerk/`. Edits to its theme show up
 right away. If it has a mistake, the last good theme stays and the mistake is shown in the terminal.
 
 **Your own themes** go in `palettes/` next to it: Noctalia colour schemes (the files scrollwerk uses), base16 / base24
@@ -79,56 +79,34 @@ away; for the rest, `config set` tells you to `restart`.
 `config.json` the first time it starts, and the originals are kept in `imported/`. Your aliases, notes, feeds,
 notification filters and replies stay in the files they were in.
 
+**Updating from before the new names?** The folder `t-ui` becomes `termwerk` and the settings `tui_notification…` become
+`termwerk_notification…` by themselves. The commands `tui`, `tuiweather` and `tuixt` are now `termwerk`, `weather` and `edit`, so
+change them in your aliases.
+
 ## Weather and network
 
 - **Wi-Fi Status Display**: Fixed Wi-Fi detection using NetworkCapabilities API with legacy fallback for older devices. Now correctly shows connected Wi-Fi SSID instead of "no internet connection"
 
-- **Weather command (`tuiweather`)**
-  - Enable/disable the weather label:
-    - `tuiweather -enable` - Show weather in status bar
-    - `tuiweather -disable` - Hide weather from status bar
-  - Set location:
-    - `tuiweather -location <value>` - Set weather location
-      - **Coordinates required**: `tuiweather -location 59.33,18.06` (lat,lon for Stockholm)
-      - Automatically reverse-geocodes coordinates to display city name
-      - Falls back to showing coordinates if geocoding is unavailable
-  - Manual refresh:
-    - `tuiweather -update` - Force immediate weather update
-  - Automatic updates:
-    - `tuiweather -auto true` - Enable periodic weather updates (default)
-    - `tuiweather -auto false` - Disable periodic updates (manual only)
-  - Tutorial/Documentation:
-    - `tuiweather -tutorial` - Opens SMHI weather data information page
-  
-  **Weather Data Source:**
-  - Uses **SMHI** (Swedish Meteorological Institute) - Official Swedish weather service
-  - Free API with no authentication required
-  - Accurate forecasts for Sweden and surrounding areas
-  - API endpoint: `opendata-download-metfcst.smhi.se/api/category/snow1g/version/1`
-  - Requires coordinates in `lat,lon` format
-  - Configure location via command or `config set weather_location 59.33,18.06`
-  
-  **Display Format:**
-  - Default format: `%name: %main %temp°C`
-  - Format variables:
-    - `%name` - Location name (auto-geocoded from coordinates, e.g., "Stockholm")
-    - `%main` - Weather condition (e.g., "Clear sky", "Overcast")
-    - `%temp` - Temperature in Celsius
-  - Example output: `Stockholm: Overcast -0.8°C`
-  - The status line has a short version, `5° Halfclear sky`, unless you set a format of your own
-  - Configure with `config set weather_format`
-  
-  **Location Detection:**
-  - Automatically converts coordinates to city names using Android Geocoder
-  - Tries: Locality (city) → Sub-admin area (county) → Admin area (state/province)
-  - Falls back to coordinates if geocoding fails or is unavailable
-  - Requires network access for geocoding functionality
-  
-  **Technical Details:**
-  - HTTPS API calls for security compliance
-  - Weather symbol codes (1-27) automatically converted to readable text
-  - Configurable auto-update interval via `weather_update_time` (seconds)
-  - Update control via `weather_auto_update` boolean setting
+### Weather
+
+`weather` opens a list of places, like the list of themes. The first row is your current location, which it looks up when the
+list opens, and the forecast shows up beside each place as you go through them. Pick one and its weather is in the status line.
+
+| Command | What it does |
+|---|---|
+| `weather` | pick a place from the list |
+| `weather location kiruna` | any place by name; the last five you looked up are kept in the list |
+| `weather location 59.33,18.06` | a position: latitude, longitude |
+| `weather location current location` | wherever the phone is |
+| `weather enable`, `weather disable` | show or hide it |
+| `weather update` | update now |
+| `weather auto true`, `weather auto false` | update by itself, every `weather_update_time` seconds |
+
+The forecasts come from [SMHI](https://www.smhi.se/data), the Swedish weather service, which needs no key and covers the Nordic
+countries and those around them. Android looks up the names of places, so that needs a network.
+
+`config set weather_format` changes the line in the terminal: `%name` is the place, `%main` the sky and `%temp` the temperature in
+Celsius. The status line has a short version, `5° Halfclear sky`, unless you set a format of your own.
 
 ### Build System
 - Updated ProGuard rules for R8 compatibility with explicit constructor patterns
@@ -144,8 +122,8 @@ notification filters and replies stay in the files they were in.
 
 **Clone the repository:**
 ```bash
-git clone https://github.com/ms4ndst/TUI-ConsoleLauncher.git
-cd TUI-ConsoleLauncher
+git clone https://github.com/ms4ndst/termwerk.git
+cd termwerk
 ```
 
 **Build debug APK:**
@@ -181,7 +159,7 @@ Without them, debug builds use Android's debug key and release builds aren't sig
 Make a key (this asks for a password), then copy `keystore.properties.example` to `keystore.properties` and put the
 password there:
 ```bash
-keytool -genkeypair -v -keystore release.keystore -alias tui-launcher -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -v -keystore release.keystore -alias termwerk -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 `tools/change_signing_password.sh` changes the password of a key you have and updates `keystore.properties`. The key stays

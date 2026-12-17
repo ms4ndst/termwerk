@@ -16,9 +16,9 @@ import ohi.andre.consolelauncher.managers.xml.options.Ui
 import ohi.andre.consolelauncher.terminal.TerminalState
 import ohi.andre.consolelauncher.terminal.TerminalText
 import ohi.andre.consolelauncher.theming.ThemeEngine
-import ohi.andre.consolelauncher.tuils.LongClickableSpan
-import ohi.andre.consolelauncher.tuils.Tuils
-import ohi.andre.consolelauncher.tuils.interfaces.CommandExecuter
+import ohi.andre.consolelauncher.utils.LongClickableSpan
+import ohi.andre.consolelauncher.utils.Utils
+import ohi.andre.consolelauncher.utils.interfaces.CommandExecuter
 
 /** The prompt and what's printed: runs what's typed, formats output, keeps the command history. */
 class TerminalManager(
@@ -74,7 +74,7 @@ class TerminalManager(
     val promptPrefix: String get() = if (state.isRoot) rootPrefix else prefix
 
     fun updatePrompt() {
-        state.segments = Tuils.getPromptSegments(mainPack.currentDirectory.absolutePath)
+        state.segments = Utils.getPromptSegments(mainPack.currentDirectory.absolutePath)
     }
 
     fun setHint(hint: String?) { state.hint = hint }
@@ -136,7 +136,7 @@ class TerminalManager(
     }
 
     fun paste() {
-        val text = Tuils.getTextFromClipboard(mContext)
+        val text = Utils.getTextFromClipboard(mContext)
         if (!text.isNullOrEmpty()) input += text
     }
 

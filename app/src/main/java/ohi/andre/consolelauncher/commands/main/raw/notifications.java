@@ -11,7 +11,8 @@ import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.specific.APICommand;
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
 import ohi.andre.consolelauncher.managers.notifications.NotificationManager;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Links;
+import ohi.andre.consolelauncher.utils.Utils;
 
 import static android.os.Build.VERSION_CODES.JELLY_BEAN_MR2;
 
@@ -188,7 +189,7 @@ public class notifications extends ParamCommand implements APICommand {
 
             @Override
             public String exec(ExecutePack pack) {
-                pack.context.startActivity(Tuils.openFile(pack.context, new File(Tuils.getFolder(), NotificationManager.PATH)));
+                pack.context.startActivity(Utils.openFile(pack.context, new File(Utils.getFolder(), NotificationManager.PATH)));
                 return null;
             }
         },
@@ -216,7 +217,7 @@ public class notifications extends ParamCommand implements APICommand {
 
             @Override
             public String exec(ExecutePack pack) {
-                pack.context.startActivity(Tuils.webPage("https://github.com/fandreuz/TUI-ConsoleLauncher/wiki/Notifications"));
+                pack.context.startActivity(Utils.webPage(Links.WIKI + "Notifications"));
                 return null;
             }
         };
@@ -243,7 +244,7 @@ public class notifications extends ParamCommand implements APICommand {
 
         @Override
         public String label() {
-            return Tuils.MINUS + name();
+            return Utils.MINUS + name();
         }
 
         @Override

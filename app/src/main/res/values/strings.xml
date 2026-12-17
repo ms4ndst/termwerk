@@ -11,13 +11,19 @@
     <string name="output_rate">Thank you!</string>
     <string name="start_notification">termwerk started</string>
     <string name="admin_permission">Lock the screen on double tap</string>
-    <string name="tui_reset">termwerk reset to default settings</string>
+    <string name="reset_done">termwerk reset to default settings</string>
     <string name="copied">Copied:</string>
     <string name="donate">Do you like this? You can offer Francesco Andreuzzi, who made the original, a coffee (cmd: $ donate)</string>
 
     <!-- weather -->
     <string name="weather_unreadable">The weather service sent something termwerk can\'t read</string>
     <string name="weather_error">The weather API is busy. Trying again at:</string>
+    <string name="weather_outside">SMHI has no forecasts for there. They cover the Nordic countries and those around them</string>
+    <string name="weather_no_place">Couldn\'t find</string>
+    <string name="weather_place">Weather for:</string>
+    <string name="weather_locating">looking for it…</string>
+    <string name="location_off">Location is turned off</string>
+    <string name="location_not_allowed">No access to your location</string>
     <string name="weather_disabled">Weather is not enabled</string>
 
     <!-- shortcuts -->
@@ -68,10 +74,10 @@
     <!-- helps texts -->
     <string name="permissions_toast">You have to grant Storage permission</string>
 
-    <!-- tui folder not found -->
-    <string name="tuinotfound_rss">Your rss preferences couldn\'t be loaded because your \"t-ui\" folder is not readable at the moment (you should try to use the command \"restart\")</string>
-    <string name="tuinotfound_notifications">Your notifications preferences couldn\'t be loaded because your \"t-ui\" folder is not readable at the moment (you should try to use the command \"restart\")</string>
-    <string name="tuinotfound_xmlprefs">Your xml preferences couldn\'t be loaded because your \"t-ui\" folder is not readable at the moment (you should try to use the command \"restart\")</string>
+    <!-- the folder wasn't found -->
+    <string name="foldernotfound_rss">Your rss preferences couldn\'t be loaded because your \"termwerk\" folder is not readable at the moment (you should try to use the command \"restart\")</string>
+    <string name="foldernotfound_notifications">Your notifications preferences couldn\'t be loaded because your \"termwerk\" folder is not readable at the moment (you should try to use the command \"restart\")</string>
+    <string name="foldernotfound_xmlprefs">Your xml preferences couldn\'t be loaded because your \"termwerk\" folder is not readable at the moment (you should try to use the command \"restart\")</string>
 
     <!-- hints -->
 
@@ -154,20 +160,20 @@
     <string name="output_notaddingalias2">is equal to its value. This may lead to bad behaviors, so it has been excluded. You should edit the name to use it</string>
     <string name="output_notaddingalias3">is equal to the part of its value before the first space (i.e. aliasName=play ; aliasValue = play store). This may lead to crashes and freezes, so it has been excluded. You should edit the name to use it</string>
 
-    <!-- tuixt -->
-    <string name="help_tuixt_help">Print the list of commands, or info about a command
+    <!-- editor -->
+    <string name="help_editor_help">Print the list of commands, or info about a command
         \n\nUsage:
         \nhelp [command]
         \n\nExample:
         \n$ help exit
     </string>
-    <string name="help_tuixt_exit">Exit from tuixt</string>
-    <string name="help_tuixt_save">Save changes</string>
-    <string name="tuixt_back_pressed">You pressed the back key</string>
-    <string name="tuixt_saved">Saved</string>
-    <string name="tuixt_reading">Reading</string>
-    <string name="tuixt_label">TUIXT</string>
-    <string name="tuixt_error">This file is too big, consider opening it with an other text editor</string>
+    <string name="help_editor_exit">Exit from the editor</string>
+    <string name="help_editor_save">Save changes</string>
+    <string name="editor_back_pressed">You pressed the back key</string>
+    <string name="editor_saved">Saved</string>
+    <string name="editor_reading">Reading</string>
+    <string name="editor_label">termwerk editor</string>
+    <string name="editor_error">This file is too big, consider opening it with an other text editor</string>
 
     <!-- phone -->
     <string name="output_wifi">WiFi active:</string>
@@ -246,7 +252,7 @@
         \n-fontsize [value] -> change the global font size
         \n-reset [option] -> reset the value of an option
         \n-info [option] -> request info about the given option
-        \n-apply [file] -> use a font, or settings or a theme from T-UI or an older version (ui.xml, theme.xml, ...)
+        \n-apply [file] -> use a font, or settings or a theme from the original or an older version (ui.xml, theme.xml, ...)
         \n\nSettings are saved in config.json, next to the palettes and fonts folders
     </string>
     <string name="help_devutils">There\'s nothing interesting there</string>
@@ -322,19 +328,17 @@
     <string name="help_time">Print the current time with the given format
         \n\nUsage:
         \n$ time [index] (index means the index of the desired time_format</string>
-    <string name="help_tuixt">Open the text editor.
+    <string name="help_edit">Open the text editor.
         \n\nUsage:
-        \n$ tuixt [textFile]
+        \n$ edit [textFile]
     </string>
-    <string name="help_tui">-rm -> uninstall termwerk
+    <string name="help_termwerk">-rm -> uninstall termwerk
         \n-about -> show info about the developer and the current version
-        \n-reset -> removes the t-ui folder and resets default settings (restart required)
+        \n-reset -> removes the termwerk folder and resets default settings (restart required)
         \n-log [fileName] -> log the text on screen to the file
         \n-priority [command] [int] -> set the priority of the selected command
-        \n-twitter -> open the Twitter page of T-UI, which this app comes from
-        \n-telegram -> open T-UI\'s official Telegram group
-        \n-sourcecode -> open the original\'s GitHub page
-        \n-folder -> print the path of the t-ui folder</string>
+        \n-sourcecode -> open the GitHub page
+        \n-folder -> print the path of the termwerk folder</string>
     <string name="help_tutorial">Open the tutorial page on GitHub</string>
     <string name="help_uninstall">Uninstall an application
         \n\nUsage:
@@ -362,10 +366,12 @@
         \n\t* silent -> 0
         \n\t* vibrate -> 1
         \n\t* normal -> 2</string>
-    <string name="help_weather">- update -> perform a manual update
-        \n-enable -> enable weather
-        \n-disable -> disable weather
-        \n-auto [true/false] -> toggle auto update (default: false, interval: 1h)
+    <string name="help_weather">\"weather\" alone opens a list of places to pick from, with your current location first
+        \n-location [place] -> e.g. \"weather location kiruna\", \"weather location 59.33,18.06\" or \"weather location current location\"
+        \n-update -> perform a manual update
+        \n-enable -> show the weather
+        \n-disable -> hide the weather
+        \n-auto [true/false] -> update by itself (every hour, unless \"weather_update_time\" is changed)
         \n-tutorial -> open the SMHI data page</string>
     <string name="help_beep">Emit a \"beep\".
         \n\nUsage:

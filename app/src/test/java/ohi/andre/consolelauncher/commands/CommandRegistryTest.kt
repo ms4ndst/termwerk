@@ -15,7 +15,7 @@ class CommandRegistryTest {
 
     @Test fun everyCommandClassIsRegisteredOnce() {
         assertEquals(sources("main").toList(), names(CommandRegistry.main()).sorted())
-        assertEquals(sources("tuixt").toList(), names(CommandRegistry.tuixt()).sorted())
+        assertEquals(sources("editor").toList(), names(CommandRegistry.editor()).sorted())
     }
 
     @Test fun everyCommandWorksOnTheOldestSupportedAndroid() {

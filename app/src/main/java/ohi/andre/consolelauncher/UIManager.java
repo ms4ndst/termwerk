@@ -42,28 +42,30 @@ import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.specific.RedirectCommand;
 import ohi.andre.consolelauncher.managers.HTMLExtractManager;
 import ohi.andre.consolelauncher.managers.NotesManager;
+import ohi.andre.consolelauncher.managers.Position;
+import ohi.andre.consolelauncher.managers.Places;
 import ohi.andre.consolelauncher.managers.Smhi;
+import ohi.andre.consolelauncher.managers.Whereabouts;
 import ohi.andre.consolelauncher.managers.TerminalManager;
 import ohi.andre.consolelauncher.managers.TimeManager;
-import ohi.andre.consolelauncher.managers.TuiLocationManager;
 import ohi.andre.consolelauncher.managers.suggestions.SuggestionsManager;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
 import ohi.andre.consolelauncher.managers.xml.options.Suggestions;
 import ohi.andre.consolelauncher.managers.xml.options.Theme;
 import ohi.andre.consolelauncher.managers.xml.options.Ui;
-import ohi.andre.consolelauncher.tuils.NetworkUtils;
-import ohi.andre.consolelauncher.tuils.Tuils;
-import ohi.andre.consolelauncher.tuils.interfaces.CommandExecuter;
-import ohi.andre.consolelauncher.tuils.interfaces.OnBatteryUpdate;
-import ohi.andre.consolelauncher.tuils.interfaces.OnRedirectionListener;
-import ohi.andre.consolelauncher.tuils.stuff.PolicyReceiver;
+import ohi.andre.consolelauncher.utils.NetworkUtils;
+import ohi.andre.consolelauncher.utils.Utils;
+import ohi.andre.consolelauncher.utils.interfaces.CommandExecuter;
+import ohi.andre.consolelauncher.utils.interfaces.OnBatteryUpdate;
+import ohi.andre.consolelauncher.utils.interfaces.OnRedirectionListener;
+import ohi.andre.consolelauncher.utils.stuff.PolicyReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.text.style.ClickableSpan;
 import android.widget.Toast;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
-import ohi.andre.consolelauncher.tuils.LongClickableSpan;
+import ohi.andre.consolelauncher.utils.LongClickableSpan;
 import ohi.andre.consolelauncher.terminal.Entry;
 import ohi.andre.consolelauncher.terminal.Place;
 import ohi.andre.consolelauncher.terminal.TerminalActions;
@@ -83,7 +85,6 @@ public class UIManager {
     public static String ACTION_CLEAR = BuildConfig.APPLICATION_ID + "ui_clear";
     public static String ACTION_WEATHER = BuildConfig.APPLICATION_ID + "ui_weather";
     public static final String WEATHER_SHORT = "short";
-    public static String ACTION_WEATHER_GOT_LOCATION = BuildConfig.APPLICATION_ID + "ui_weather_location";
     public static String ACTION_WEATHER_DELAY = BuildConfig.APPLICATION_ID + "ui_weather_delay";
     public static String ACTION_WEATHER_MANUAL_UPDATE = BuildConfig.APPLICATION_ID + "ui_weather_update";
 
@@ -144,8 +145,8 @@ public class UIManager {
                 if(notesManager.hasChanged) {
                     CharSequence text = notesManager.getNotes();
 //                    no room for "No notes", unless someone wrote their own text for it
-                    if(notesManager.isEmpty() && XMLPrefsManager.get(Ui.notes_header).equals(Ui.notes_header.defaultValue())) text = Tuils.EMPTYSTRING;
-                    UIManager.this.updateText(Label.notes, Tuils.span(mContext, labelSizes[Label.notes.ordinal()], text));
+                    if(notesManager.isEmpty() && XMLPrefsManager.get(Ui.notes_header).equals(Ui.notes_header.defaultValue())) text = Utils.EMPTYSTRING;
+                    UIManager.this.updateText(Label.notes, Utils.span(mContext, labelSizes[Label.notes.ordinal()], text));
                 }
 
                 handler.postDelayed(this, updateTime);
@@ -212,13 +213,13 @@ public class UIManager {
 
             Matcher m = optionalCharging.matcher(cp);
             while (m.find()) {
-                cp = cp.replace(m.group(0), m.groupCount() == 2 ? m.group(charging ? 1 : 2) : Tuils.EMPTYSTRING);
+                cp = cp.replace(m.group(0), m.groupCount() == 2 ? m.group(charging ? 1 : 2) : Utils.EMPTYSTRING);
             }
 
             cp = value.matcher(cp).replaceAll(String.valueOf(percentage));
-            cp = Tuils.patternNewline.matcher(cp).replaceAll(Tuils.NEWLINE);
+            cp = Utils.patternNewline.matcher(cp).replaceAll(Utils.NEWLINE);
             
-            UIManager.this.updateText(Label.battery, Tuils.span(mContext, cp, color, labelSizes[Label.battery.ordinal()]));
+            UIManager.this.updateText(Label.battery, Utils.span(mContext, cp, color, labelSizes[Label.battery.ordinal()]));
         }
 
         @Override
@@ -283,7 +284,7 @@ public class UIManager {
                 storagePatterns.add(Pattern.compile(EXT_TOT + "kb", Pattern.CASE_INSENSITIVE | Pattern.LITERAL));
                 storagePatterns.add(Pattern.compile(EXT_TOT + "b", Pattern.CASE_INSENSITIVE | Pattern.LITERAL));
 
-                storagePatterns.add(Tuils.patternNewline);
+                storagePatterns.add(Utils.patternNewline);
 
                 storagePatterns.add(Pattern.compile(INT_AV, Pattern.CASE_INSENSITIVE | Pattern.LITERAL));
                 storagePatterns.add(Pattern.compile(INT_TOT, Pattern.CASE_INSENSITIVE | Pattern.LITERAL));
@@ -291,47 +292,47 @@ public class UIManager {
                 storagePatterns.add(Pattern.compile(EXT_TOT, Pattern.CASE_INSENSITIVE | Pattern.LITERAL));
             }
 
-            double iav = Tuils.getAvailableInternalMemorySize(Tuils.BYTE);
-            double itot = Tuils.getTotalInternalMemorySize(Tuils.BYTE);
-            double eav = Tuils.getAvailableExternalMemorySize(Tuils.BYTE);
-            double etot = Tuils.getTotalExternalMemorySize(Tuils.BYTE);
+            double iav = Utils.getAvailableInternalMemorySize(Utils.BYTE);
+            double itot = Utils.getTotalInternalMemorySize(Utils.BYTE);
+            double eav = Utils.getAvailableExternalMemorySize(Utils.BYTE);
+            double etot = Utils.getTotalExternalMemorySize(Utils.BYTE);
 
             String copy = storageFormat;
 
-            copy = storagePatterns.get(0).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) iav, Tuils.TERA))));
-            copy = storagePatterns.get(1).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) iav, Tuils.GIGA))));
-            copy = storagePatterns.get(2).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) iav, Tuils.MEGA))));
-            copy = storagePatterns.get(3).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) iav, Tuils.KILO))));
-            copy = storagePatterns.get(4).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) iav, Tuils.BYTE))));
-            copy = storagePatterns.get(5).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.percentage(iav, itot))));
+            copy = storagePatterns.get(0).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) iav, Utils.TERA))));
+            copy = storagePatterns.get(1).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) iav, Utils.GIGA))));
+            copy = storagePatterns.get(2).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) iav, Utils.MEGA))));
+            copy = storagePatterns.get(3).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) iav, Utils.KILO))));
+            copy = storagePatterns.get(4).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) iav, Utils.BYTE))));
+            copy = storagePatterns.get(5).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.percentage(iav, itot))));
 
-            copy = storagePatterns.get(6).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) itot, Tuils.TERA))));
-            copy = storagePatterns.get(7).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) itot, Tuils.GIGA))));
-            copy = storagePatterns.get(8).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) itot, Tuils.MEGA))));
-            copy = storagePatterns.get(9).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) itot, Tuils.KILO))));
-            copy = storagePatterns.get(10).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) itot, Tuils.BYTE))));
+            copy = storagePatterns.get(6).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) itot, Utils.TERA))));
+            copy = storagePatterns.get(7).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) itot, Utils.GIGA))));
+            copy = storagePatterns.get(8).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) itot, Utils.MEGA))));
+            copy = storagePatterns.get(9).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) itot, Utils.KILO))));
+            copy = storagePatterns.get(10).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) itot, Utils.BYTE))));
 
-            copy = storagePatterns.get(11).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) eav, Tuils.TERA))));
-            copy = storagePatterns.get(12).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) eav, Tuils.GIGA))));
-            copy = storagePatterns.get(13).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) eav, Tuils.MEGA))));
-            copy = storagePatterns.get(14).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) eav, Tuils.KILO))));
-            copy = storagePatterns.get(15).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) eav, Tuils.BYTE))));
-            copy = storagePatterns.get(16).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.percentage(eav, etot))));
+            copy = storagePatterns.get(11).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) eav, Utils.TERA))));
+            copy = storagePatterns.get(12).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) eav, Utils.GIGA))));
+            copy = storagePatterns.get(13).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) eav, Utils.MEGA))));
+            copy = storagePatterns.get(14).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) eav, Utils.KILO))));
+            copy = storagePatterns.get(15).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) eav, Utils.BYTE))));
+            copy = storagePatterns.get(16).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.percentage(eav, etot))));
 
-            copy = storagePatterns.get(17).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) etot, Tuils.TERA))));
-            copy = storagePatterns.get(18).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) etot, Tuils.GIGA))));
-            copy = storagePatterns.get(19).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) etot, Tuils.MEGA))));
-            copy = storagePatterns.get(20).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) etot, Tuils.KILO))));
-            copy = storagePatterns.get(21).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) etot, Tuils.BYTE))));
+            copy = storagePatterns.get(17).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) etot, Utils.TERA))));
+            copy = storagePatterns.get(18).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) etot, Utils.GIGA))));
+            copy = storagePatterns.get(19).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) etot, Utils.MEGA))));
+            copy = storagePatterns.get(20).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) etot, Utils.KILO))));
+            copy = storagePatterns.get(21).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) etot, Utils.BYTE))));
 
-            copy = storagePatterns.get(22).matcher(copy).replaceAll(Matcher.quoteReplacement(Tuils.NEWLINE));
+            copy = storagePatterns.get(22).matcher(copy).replaceAll(Matcher.quoteReplacement(Utils.NEWLINE));
 
-            copy = storagePatterns.get(23).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) iav, Tuils.GIGA))));
-            copy = storagePatterns.get(24).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) itot, Tuils.GIGA))));
-            copy = storagePatterns.get(25).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) eav, Tuils.GIGA))));
-            copy = storagePatterns.get(26).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) etot, Tuils.GIGA))));
+            copy = storagePatterns.get(23).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) iav, Utils.GIGA))));
+            copy = storagePatterns.get(24).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) itot, Utils.GIGA))));
+            copy = storagePatterns.get(25).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) eav, Utils.GIGA))));
+            copy = storagePatterns.get(26).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) etot, Utils.GIGA))));
 
-            updateText(Label.storage, Tuils.span(mContext, copy, color, labelSizes[Label.storage.ordinal()]));
+            updateText(Label.storage, Utils.span(mContext, copy, color, labelSizes[Label.storage.ordinal()]));
 
             handler.postDelayed(this, STORAGE_DELAY);
         }
@@ -390,30 +391,30 @@ public class UIManager {
                 ramPatterns.add(Pattern.compile(TOT + "kb", Pattern.CASE_INSENSITIVE | Pattern.LITERAL));
                 ramPatterns.add(Pattern.compile(TOT + "b", Pattern.CASE_INSENSITIVE | Pattern.LITERAL));
 
-                ramPatterns.add(Tuils.patternNewline);
+                ramPatterns.add(Utils.patternNewline);
             }
 
             String copy = ramFormat;
 
-            double av = Tuils.freeRam(activityManager, memory);
-            double tot = Tuils.totalRam() * 1024L;
+            double av = Utils.freeRam(activityManager, memory);
+            double tot = Utils.totalRam() * 1024L;
 
-            copy = ramPatterns.get(0).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) av, Tuils.TERA))));
-            copy = ramPatterns.get(1).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) av, Tuils.GIGA))));
-            copy = ramPatterns.get(2).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) av, Tuils.MEGA))));
-            copy = ramPatterns.get(3).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) av, Tuils.KILO))));
-            copy = ramPatterns.get(4).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) av, Tuils.BYTE))));
-            copy = ramPatterns.get(5).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.percentage(av, tot))));
+            copy = ramPatterns.get(0).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) av, Utils.TERA))));
+            copy = ramPatterns.get(1).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) av, Utils.GIGA))));
+            copy = ramPatterns.get(2).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) av, Utils.MEGA))));
+            copy = ramPatterns.get(3).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) av, Utils.KILO))));
+            copy = ramPatterns.get(4).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) av, Utils.BYTE))));
+            copy = ramPatterns.get(5).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.percentage(av, tot))));
 
-            copy = ramPatterns.get(6).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) tot, Tuils.TERA))));
-            copy = ramPatterns.get(7).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) tot, Tuils.GIGA))));
-            copy = ramPatterns.get(8).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) tot, Tuils.MEGA))));
-            copy = ramPatterns.get(9).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) tot, Tuils.KILO))));
-            copy = ramPatterns.get(10).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Tuils.formatSize((long) tot, Tuils.BYTE))));
+            copy = ramPatterns.get(6).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) tot, Utils.TERA))));
+            copy = ramPatterns.get(7).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) tot, Utils.GIGA))));
+            copy = ramPatterns.get(8).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) tot, Utils.MEGA))));
+            copy = ramPatterns.get(9).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) tot, Utils.KILO))));
+            copy = ramPatterns.get(10).matcher(copy).replaceAll(Matcher.quoteReplacement(String.valueOf(Utils.formatSize((long) tot, Utils.BYTE))));
 
-            copy = ramPatterns.get(11).matcher(copy).replaceAll(Matcher.quoteReplacement(Tuils.NEWLINE));
+            copy = ramPatterns.get(11).matcher(copy).replaceAll(Matcher.quoteReplacement(Utils.NEWLINE));
 
-            updateText(Label.ram, Tuils.span(mContext, copy, color, labelSizes[Label.ram.ordinal()]));
+            updateText(Label.ram, Utils.span(mContext, copy, color, labelSizes[Label.ram.ordinal()]));
 
             handler.postDelayed(this, RAM_DELAY);
         }
@@ -544,7 +545,7 @@ public class UIManager {
 
             String mobileType = null;
             if (mobileOn) {
-                mobileType = Tuils.getNetworkType(mContext);
+                mobileType = Utils.getNetworkType(mContext);
             } else {
                 mobileType = "unknown";
             }
@@ -567,7 +568,7 @@ public class UIManager {
             copy = w4.matcher(copy).replaceAll(wifiOn ? TRUE : FALSE);
             //            Android only tells the name to apps that may know the location
             boolean nameKnown = wifiName != null && !wifiName.equals(WifiManager.UNKNOWN_SSID);
-            copy = wn.matcher(copy).replaceAll(nameKnown ? Matcher.quoteReplacement(wifiName.replaceAll("\"", Tuils.EMPTYSTRING)) : Tuils.EMPTYSTRING);
+            copy = wn.matcher(copy).replaceAll(nameKnown ? Matcher.quoteReplacement(wifiName.replaceAll("\"", Utils.EMPTYSTRING)) : Utils.EMPTYSTRING);
             copy = d0.matcher(copy).replaceAll(mobileOn ? one : zero);
             copy = d1.matcher(copy).replaceAll(mobileOn ? on : off);
             copy = d2.matcher(copy).replaceAll(mobileOn ? ON : OFF);
@@ -581,9 +582,9 @@ public class UIManager {
             copy = ip4.matcher(copy).replaceAll(NetworkUtils.getIPAddress(true));
             copy = ip6.matcher(copy).replaceAll(NetworkUtils.getIPAddress(false));
             copy = dt.matcher(copy).replaceAll(mobileType);
-            copy = Tuils.patternNewline.matcher(copy).replaceAll(Tuils.NEWLINE);
+            copy = Utils.patternNewline.matcher(copy).replaceAll(Utils.NEWLINE);
 
-            updateText(Label.network, Tuils.span(mContext, copy, color, labelSizes[Label.network.ordinal()]));
+            updateText(Label.network, Utils.span(mContext, copy, color, labelSizes[Label.network.ordinal()]));
             handler.postDelayed(this, updateTime);
         }
 
@@ -594,7 +595,7 @@ public class UIManager {
             Matcher m = ps[0].matcher(s);
             while (m.find()) {
                 if(m.groupCount() < 2) {
-                    s = s.replace(m.group(0), Tuils.EMPTYSTRING);
+                    s = s.replace(m.group(0), Utils.EMPTYSTRING);
                     continue;
                 }
 
@@ -632,77 +633,50 @@ public class UIManager {
         }
     }
 
-    private int weatherDelay;
-
-    private double lastLatitude, lastLongitude;
-    private String location;
-    private boolean fixedLocation = false;
-
-    private boolean weatherPerformedStartupRun = false;
     private WeatherRunnable weatherRunnable;
     private int weatherColor;
     boolean showWeatherUpdate;
 
+//    where the phone was last; it can't be asked while something else is on screen
+    private static Position lastPlace;
+
     private class WeatherRunnable implements Runnable {
-
-        String url;
-
-        public WeatherRunnable() {
-
-            // SMHI uses a fixed update interval
-            weatherDelay = XMLPrefsManager.getInt(Behavior.weather_update_time);
-            weatherDelay *= 1000;
-
-            String where = XMLPrefsManager.get(Behavior.weather_location);
-            if(where == null || where.length() == 0 || (!Tuils.isNumber(where) && !where.contains(","))) {
-                TuiLocationManager l = TuiLocationManager.instance(mContext);
-                l.add(ACTION_WEATHER_GOT_LOCATION);
-
-            } else {
-                fixedLocation = true;
-
-                if(where.contains(",")) {
-                    String[] split = where.split(",");
-                    lastLatitude = Double.parseDouble(split[0]);
-                    lastLongitude = Double.parseDouble(split[1]);
-                    location = Tuils.locationName(mContext, lastLatitude, lastLongitude);
-                    // Fallback to coordinates if geocoding fails
-                    if(location == null || location.trim().length() == 0) {
-                        location = String.format(java.util.Locale.US, "%.2f, %.2f", lastLatitude, lastLongitude);
-                    }
-                    setUrl(lastLatitude, lastLongitude);
-                } else {
-                    // SMHI requires lat,lon coordinates, not city IDs
-                    Tuils.sendOutput(mContext, "Warning: SMHI requires lat,lon coordinates, not city IDs. Please use 'tuiweather -location lat,lon' format.");
-                    updateText(Label.weather, Tuils.span(mContext, "Invalid location format", XMLPrefsManager.getColor(Theme.weather_color), labelSizes[Label.weather.ordinal()]));
-                }
-            }
-        }
+        private static final int RETRY = 5 * 60;
 
         @Override
         public void run() {
-            weatherPerformedStartupRun = true;
-            if(!fixedLocation) setUrl(lastLatitude, lastLongitude);
+            again(XMLPrefsManager.getInt(Behavior.weather_update_time));
 
-            send();
+            Position chosen = Places.INSTANCE.getChosen();
+            if(chosen != null) new Thread(() -> ask(chosen)).start();
+            else Whereabouts.find((Activity) mContext, (place, problem) -> {
+                if(place != null) lastPlace = place;
 
-            if(handler != null && XMLPrefsManager.getBoolean(Behavior.weather_auto_update)) {
-                handler.postDelayed(this, weatherDelay);
-            }
+                if(lastPlace != null) ask(lastPlace);
+                else {
+                    LocalBroadcastManager.getInstance(mContext.getApplicationContext())
+                            .sendBroadcast(new Intent(ACTION_WEATHER).putExtra(XMLPrefsManager.VALUE_ATTRIBUTE, mContext.getString(problem)));
+                    again(RETRY);
+                }
+            });
         }
 
-        private void send() {
-            if(url == null) return;
+        private void again(int seconds) {
+            Handler h = handler;
+            if(h == null) return;
+
+            h.removeCallbacks(this);
+            if(XMLPrefsManager.getBoolean(Behavior.weather_auto_update)) h.postDelayed(this, Math.max(seconds, 60) * 1000L);
+        }
+
+        private void ask(Position place) {
+            place = Places.named(mContext, place);
 
             Intent i = new Intent(HTMLExtractManager.ACTION_WEATHER);
-            i.putExtra(XMLPrefsManager.VALUE_ATTRIBUTE, url);
+            i.putExtra(XMLPrefsManager.VALUE_ATTRIBUTE, Smhi.url(place.getLatitude(), place.getLongitude()));
             i.putExtra(HTMLExtractManager.BROADCAST_COUNT, HTMLExtractManager.broadcastCount);
-            if(location != null) i.putExtra("location", location);
+            i.putExtra("location", place.getLabel());
             LocalBroadcastManager.getInstance(mContext.getApplicationContext()).sendBroadcast(i);
-        }
-
-        private void setUrl(double latitude, double longitude) {
-            url = Smhi.url(latitude, longitude);
         }
     }
 
@@ -716,7 +690,7 @@ public class UIManager {
         }
 
 //        a status line is one line
-        while(place != Place.Notes && TextUtils.indexOf(s, Tuils.NEWLINE) != -1) s = TextUtils.replace(s, new String[] {Tuils.NEWLINE}, new CharSequence[] {"  "});
+        while(place != Place.Notes && TextUtils.indexOf(s, Utils.NEWLINE) != -1) s = TextUtils.replace(s, new String[] {Utils.NEWLINE}, new CharSequence[] {"  "});
 
         state.setStatus(l.name(), place, labelIndexes[l.ordinal()], s);
     }
@@ -742,7 +716,6 @@ public class UIManager {
         filter.addAction(ACTION_LOGTOFILE);
         filter.addAction(ACTION_CLEAR);
         filter.addAction(ACTION_WEATHER);
-        filter.addAction(ACTION_WEATHER_GOT_LOCATION);
         filter.addAction(ACTION_WEATHER_DELAY);
         filter.addAction(ACTION_WEATHER_MANUAL_UPDATE);
 
@@ -763,7 +736,7 @@ public class UIManager {
                     String fileName = intent.getStringExtra(FILE_NAME);
                     if(fileName == null || fileName.contains(File.separator)) return;
 
-                    File file = new File(Tuils.getFolder(), fileName);
+                    File file = new File(Utils.getFolder(), fileName);
                     if(file.exists()) file.delete();
 
                     try {
@@ -772,9 +745,9 @@ public class UIManager {
                         FileOutputStream fos = new FileOutputStream(file);
                         fos.write(mTerminalAdapter.getTerminalText().getBytes());
 
-                        Tuils.sendOutput(context, "Logged to " + file.getAbsolutePath());
+                        Utils.sendOutput(context, "Logged to " + file.getAbsolutePath());
                     } catch (Exception e) {
-                        Tuils.sendOutput(ThemeEngine.errorColor(), context, e.toString());
+                        Utils.sendOutput(ThemeEngine.errorColor(), context, e.toString());
                     }
                 } else if(action.equals(ACTION_CLEAR)) {
                     mTerminalAdapter.clear();
@@ -787,49 +760,29 @@ public class UIManager {
                     if(s == null) s = intent.getStringExtra(XMLPrefsManager.VALUE_ATTRIBUTE);
                     if(s == null) return;
 
-                    s = Tuils.span(context, s, weatherColor, labelSizes[Label.weather.ordinal()]);
+                    s = Utils.span(context, s, weatherColor, labelSizes[Label.weather.ordinal()]);
 
                     String compact = intent.getStringExtra(WEATHER_SHORT);
-                    updateText(Label.weather, compact == null ? s : Tuils.span(context, compact, weatherColor, labelSizes[Label.weather.ordinal()]));
+                    updateText(Label.weather, compact == null ? s : Utils.span(context, compact, weatherColor, labelSizes[Label.weather.ordinal()]));
 
                     if(showWeatherUpdate) {
                         // Output only the formatted weather line (location + condition + temperature)
-                        Tuils.sendOutput(context, s.toString(), TerminalManager.CATEGORY_OUTPUT);
-                    }
-                } else if(action.equals(ACTION_WEATHER_GOT_LOCATION)) {
-
-                    if(intent.getBooleanExtra(TuiLocationManager.FAIL, false)) {
-                        handler.removeCallbacks(weatherRunnable);
-                        weatherRunnable = null;
-
-                        CharSequence s = Tuils.span(context, context.getString(R.string.location_error), weatherColor, labelSizes[Label.weather.ordinal()]);
-
-                        updateText(Label.weather, s);
-                    } else {
-                        lastLatitude = intent.getDoubleExtra(TuiLocationManager.LATITUDE, 0);
-                        lastLongitude = intent.getDoubleExtra(TuiLocationManager.LONGITUDE, 0);
-
-                        location = Tuils.locationName(context, lastLatitude, lastLongitude);
-
-                        if(!weatherPerformedStartupRun) {
-                            handler.removeCallbacks(weatherRunnable);
-                            handler.post(weatherRunnable);
-                        }
+                        Utils.sendOutput(context, s.toString(), TerminalManager.CATEGORY_OUTPUT);
                     }
                 } else if(action.equals(ACTION_WEATHER_DELAY)) {
                     Calendar c = Calendar.getInstance();
                     c.setTimeInMillis(System.currentTimeMillis() + 1000 * 10);
 
                     if(showWeatherUpdate) {
-                        String message = context.getString(R.string.weather_error) + Tuils.SPACE + c.get(Calendar.HOUR_OF_DAY) + "." + c.get(Calendar.MINUTE);
-                        Tuils.sendOutput(context, message, TerminalManager.CATEGORY_OUTPUT);
+                        String message = context.getString(R.string.weather_error) + Utils.SPACE + c.get(Calendar.HOUR_OF_DAY) + "." + c.get(Calendar.MINUTE);
+                        Utils.sendOutput(context, message, TerminalManager.CATEGORY_OUTPUT);
                     }
 
+                    if(weatherRunnable == null) return;
                     handler.removeCallbacks(weatherRunnable);
                     handler.postDelayed(weatherRunnable, 1000 * 60);
                 } else if(action.equals(ACTION_WEATHER_MANUAL_UPDATE)) {
-                    handler.removeCallbacks(weatherRunnable);
-                    handler.post(weatherRunnable);
+                    if(weatherRunnable != null) handler.post(weatherRunnable);
                 }
             }
         };
@@ -857,7 +810,7 @@ public class UIManager {
         doubleTapCmd = XMLPrefsManager.get(Behavior.double_tap_cmd);
         int[] displayMargins = getListOfIntValues(XMLPrefsManager.get(Ui.display_margin_mm), 4, 0);
         DisplayMetrics metrics = mContext.getResources().getDisplayMetrics();
-        rootView.setPadding(Tuils.mmToPx(metrics, displayMargins[0]), Tuils.mmToPx(metrics, displayMargins[1]), Tuils.mmToPx(metrics, displayMargins[2]), Tuils.mmToPx(metrics, displayMargins[3]));
+        rootView.setPadding(Utils.mmToPx(metrics, displayMargins[0]), Utils.mmToPx(metrics, displayMargins[1]), Utils.mmToPx(metrics, displayMargins[2]), Utils.mmToPx(metrics, displayMargins[3]));
 
         labelSizes[Label.time.ordinal()] = XMLPrefsManager.getInt(Ui.time_size);
         labelSizes[Label.ram.ordinal()] = XMLPrefsManager.getInt(Ui.ram_size);
@@ -917,9 +870,9 @@ public class UIManager {
 
             deviceFormat = USERNAME.matcher(deviceFormat).replaceAll(Matcher.quoteReplacement(username != null ? username : "null"));
             deviceFormat = DV.matcher(deviceFormat).replaceAll(Matcher.quoteReplacement(deviceName));
-            deviceFormat = Tuils.patternNewline.matcher(deviceFormat).replaceAll(Matcher.quoteReplacement(Tuils.NEWLINE));
+            deviceFormat = Utils.patternNewline.matcher(deviceFormat).replaceAll(Matcher.quoteReplacement(Utils.NEWLINE));
 
-            updateText(Label.device, Tuils.span(mContext, deviceFormat, XMLPrefsManager.getColor(Theme.device_color), labelSizes[Label.device.ordinal()]));
+            updateText(Label.device, Utils.span(mContext, deviceFormat, XMLPrefsManager.getColor(Theme.device_color), labelSizes[Label.device.ordinal()]));
         }
 
         if(show[Label.time.ordinal()]) {
@@ -933,7 +886,7 @@ public class UIManager {
             mediumPercentage = XMLPrefsManager.getInt(Behavior.battery_medium);
             lowPercentage = XMLPrefsManager.getInt(Behavior.battery_low);
 
-            batteryReceiver = Tuils.registerBatteryReceiver(context, batteryUpdate);
+            batteryReceiver = Utils.registerBatteryReceiver(context, batteryUpdate);
         } else {
             batteryUpdate = null;
         }
@@ -954,10 +907,8 @@ public class UIManager {
 
             weatherColor = XMLPrefsManager.getColor(Theme.weather_color);
 
-            String where = XMLPrefsManager.get(Behavior.weather_location);
-            if(where.contains(",") || Tuils.isNumber(where)) handler.post(weatherRunnable);
-
             showWeatherUpdate = XMLPrefsManager.getBoolean(Behavior.show_weather_updates);
+            handler.post(weatherRunnable);
         }
 
         if(show[Label.unlock.ordinal()]) {
@@ -967,7 +918,7 @@ public class UIManager {
             unlockFormat = statusFormat(Behavior.unlock_counter_format, "unlocked %cx");
             notAvailableText = XMLPrefsManager.get(Behavior.not_available_text);
             unlockTimeDivider = XMLPrefsManager.get(Behavior.unlock_time_divider);
-            unlockTimeDivider = Tuils.patternNewline.matcher(unlockTimeDivider).replaceAll(Tuils.NEWLINE);
+            unlockTimeDivider = Utils.patternNewline.matcher(unlockTimeDivider).replaceAll(Utils.NEWLINE);
 
             String start = XMLPrefsManager.get(Behavior.unlock_counter_cycle_start);
             Pattern p = Pattern.compile("(\\d{1,2}).(\\d{1,2})");
@@ -1014,7 +965,7 @@ public class UIManager {
 
 //    the theme changed
     public void restyle() {
-        Tuils.cancelFont();
+        Utils.cancelFont();
         rootView.setBackgroundColor(XMLPrefsManager.getCurrentColor(backgroundOption));
         mTerminalAdapter.updatePrompt();
         state.restyle();
@@ -1051,7 +1002,7 @@ public class UIManager {
         @Override public void previousCommand() { mTerminalAdapter.onBackPressed(); }
         @Override public void nextCommand() { mTerminalAdapter.onNextPressed(); }
         @Override public void paste() { mTerminalAdapter.paste(); }
-        @Override public void clearInput() { mTerminalAdapter.setInput(Tuils.EMPTYSTRING); }
+        @Override public void clearInput() { mTerminalAdapter.setInput(Utils.EMPTYSTRING); }
         @Override public void clearScreen() { mTerminalAdapter.clear(); }
 
         @Override
@@ -1131,7 +1082,7 @@ public class UIManager {
 
         if(lockOnDbTap) {
             if(policy.isAdminActive(component)) policy.lockNow();
-            else mContext.startActivity(Tuils.requestAdmin(component, mContext.getString(R.string.admin_permission)));
+            else mContext.startActivity(Utils.requestAdmin(component, mContext.getString(R.string.admin_permission)));
         }
     }
 
@@ -1154,7 +1105,7 @@ public class UIManager {
 
     private static Pattern sbPattern = Pattern.compile("[\\[\\]\\s]");
     private static String removeSquareBrackets(String s) {
-        return sbPattern.matcher(s).replaceAll(Tuils.EMPTYSTRING);
+        return sbPattern.matcher(s).replaceAll(Utils.EMPTYSTRING);
     }
 
     public void dispose() {
@@ -1169,7 +1120,7 @@ public class UIManager {
         LocalBroadcastManager.getInstance(mContext.getApplicationContext()).unregisterReceiver(receiver);
         if(batteryReceiver != null) mContext.unregisterReceiver(batteryReceiver);
 
-        Tuils.cancelFont();
+        Utils.cancelFont();
 
         unregisterLockReceiver();
     }
@@ -1373,7 +1324,7 @@ public class UIManager {
         String cp = new String(unlockFormat);
 
         cp = unlockCount.matcher(cp).replaceAll(String.valueOf(unlockTimes));
-        cp = Tuils.patternNewline.matcher(cp).replaceAll(Tuils.NEWLINE);
+        cp = Utils.patternNewline.matcher(cp).replaceAll(Utils.NEWLINE);
 
         Matcher m = advancement.matcher(cp);
         if(m.find()) {
@@ -1388,7 +1339,7 @@ public class UIManager {
             cp = m.replaceAll(numerator + divider + denominator);
         }
 
-        CharSequence s = Tuils.span(mContext, cp, unlockColor, labelSizes[Label.unlock.ordinal()]);
+        CharSequence s = Utils.span(mContext, cp, unlockColor, labelSizes[Label.unlock.ordinal()]);
 
         Matcher timeMatcher = timePattern.matcher(cp);
         if(timeMatcher.find()) {
@@ -1396,7 +1347,7 @@ public class UIManager {
             String text = timeMatcher.group(2);
             if(text == null) text = whenPattern;
 
-            CharSequence cs = Tuils.EMPTYSTRING;
+            CharSequence cs = Utils.EMPTYSTRING;
 
             int c, change;
             if(unlockTimeOrder == UP_DOWN) {

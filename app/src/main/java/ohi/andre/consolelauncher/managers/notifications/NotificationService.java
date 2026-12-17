@@ -36,8 +36,8 @@ import ohi.andre.consolelauncher.managers.notifications.reply.ReplyManager;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
 import ohi.andre.consolelauncher.managers.xml.options.Notifications;
-import ohi.andre.consolelauncher.tuils.StoppableThread;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.StoppableThread;
+import ohi.andre.consolelauncher.utils.Utils;
 
 @TargetApi(Build.VERSION_CODES.JELLY_BEAN_MR2)
 public class NotificationService extends NotificationListenerService {
@@ -78,7 +78,7 @@ public class NotificationService extends NotificationListenerService {
 
     private void init() {
         // Check if app folder is ready before loading XML files
-        java.io.File folder = Tuils.getFolder();
+        java.io.File folder = Utils.getFolder();
         if(folder == null || !folder.exists()) {
             // Folder not ready yet, skip initialization
             return;
@@ -88,7 +88,7 @@ public class NotificationService extends NotificationListenerService {
             notificationManager = NotificationManager.create(this);
             XMLPrefsManager.loadCommons(this);
         } catch (Exception e) {
-            Tuils.log(e);
+            Utils.log(e);
             return;
         }
 
@@ -144,7 +144,7 @@ public class NotificationService extends NotificationListenerService {
                             if(nApp != null && nApp.color != null) textColor = Color.parseColor(nApp.color);
                             else textColor = color;
 
-                            CharSequence s = Tuils.span(f, textColor);
+                            CharSequence s = Utils.span(f, textColor);
 
                             Bundle bundle = NotificationCompat.getExtras(notification);
 
@@ -173,7 +173,7 @@ public class NotificationService extends NotificationListenerService {
                                         if(value.endsWith(":")) {
                                             split = new String[temp.length + 1];
                                             System.arraycopy(temp, 0, split, 0, temp.length);
-                                            split[split.length - 1] = Tuils.EMPTYSTRING;
+                                            split[split.length - 1] = Utils.EMPTYSTRING;
                                         } else split = temp;
 
 //                                    because the last one is the default text, but only if there is more than one label
@@ -187,7 +187,7 @@ public class NotificationService extends NotificationListenerService {
                                                 if(array != null) {
                                                     for(CharSequence c : array) {
                                                         if(text == null) text = c;
-                                                        else text = TextUtils.concat(text, Tuils.NEWLINE, c);
+                                                        else text = TextUtils.concat(text, Utils.NEWLINE, c);
                                                     }
                                                 }
                                             } else {
@@ -209,7 +209,7 @@ public class NotificationService extends NotificationListenerService {
                                         } catch (Exception e) {}
 
                                         try {
-                                            text = Tuils.span(stringed, Color.parseColor(color));
+                                            text = Utils.span(stringed, Color.parseColor(color));
                                         } catch (Exception e) {
                                             text = stringed;
                                         }
@@ -238,22 +238,22 @@ public class NotificationService extends NotificationListenerService {
                                 pastNotifications.get(pack).add(n);
                             }
 
-                            s = TextUtils.replace(s, new String[]{PKG, APP, NEWLINE}, new CharSequence[]{pack, appName, Tuils.NEWLINE});
+                            s = TextUtils.replace(s, new String[]{PKG, APP, NEWLINE}, new CharSequence[]{pack, appName, Utils.NEWLINE});
                             String st = s.toString();
                             while (st.contains(NEWLINE)) {
                                 s = TextUtils.replace(s,
                                         new String[]{NEWLINE},
-                                        new CharSequence[]{Tuils.NEWLINE});
+                                        new CharSequence[]{Utils.NEWLINE});
                                 st = s.toString();
                             }
 
                             try {
                                 s = TimeManager.instance.replace(s);
                             } catch (Exception e) {
-                                Tuils.log(e);
+                                Utils.log(e);
                             }
 
-                            Tuils.sendOutput(NotificationService.this.getApplicationContext(), s, TerminalManager.CATEGORY_NO_COLOR, click ? notification.contentIntent : null, longClick ? n : null);
+                            Utils.sendOutput(NotificationService.this.getApplicationContext(), s, TerminalManager.CATEGORY_NO_COLOR, click ? notification.contentIntent : null, longClick ? n : null);
 
                             if(replyManager != null) replyManager.onNotification(sbn, s);
                         }
@@ -262,7 +262,7 @@ public class NotificationService extends NotificationListenerService {
                     try {
                         sleep(UPDATE_TIME);
                     } catch (InterruptedException e) {
-                        Tuils.log(e);
+                        Utils.log(e);
                         return;
                     }
                 }

@@ -21,7 +21,7 @@ import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.managers.RegexManager;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Notifications;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 import static ohi.andre.consolelauncher.managers.xml.XMLPrefsManager.VALUE_ATTRIBUTE;
 import static ohi.andre.consolelauncher.managers.xml.XMLPrefsManager.resetFile;
@@ -64,9 +64,9 @@ public class NotificationManager {
         formats = new ArrayList<>();
 
         try {
-            File r = Tuils.getFolder();
+            File r = Utils.getFolder();
             if(r == null) {
-                Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.tuinotfound_notifications);
+                Utils.sendOutput(ThemeEngine.errorColor(), context, R.string.foldernotfound_notifications);
                 return;
             }
 
@@ -79,14 +79,14 @@ public class NotificationManager {
             try {
                 o = XMLPrefsManager.buildDocument(file, NAME);
                 if(o == null) {
-                    Tuils.sendXMLParseError(context, PATH);
+                    Utils.sendXMLParseError(context, PATH);
                     return;
                 }
             } catch (SAXParseException e) {
-                Tuils.sendXMLParseError(context, PATH, e);
+                Utils.sendXMLParseError(context, PATH, e);
                 return;
             } catch (Exception e) {
-                Tuils.log(e);
+                Utils.log(e);
                 return;
             }
 
@@ -153,8 +153,8 @@ public class NotificationManager {
             }
 
         } catch (Exception e) {
-            Tuils.log(e);
-            Tuils.toFile(e);
+            Utils.log(e);
+            Utils.toFile(e);
         }
 
         for(NotificatedApp app : apps) {
@@ -195,31 +195,31 @@ public class NotificationManager {
     }
 
     public static String setState(String pkg, boolean state) {
-        return XMLPrefsManager.set(new File(Tuils.getFolder(), PATH), pkg, new String[] {ENABLED_ATTRIBUTE}, new String[] {String.valueOf(state)});
+        return XMLPrefsManager.set(new File(Utils.getFolder(), PATH), pkg, new String[] {ENABLED_ATTRIBUTE}, new String[] {String.valueOf(state)});
     }
 
     public static String setColor(String pkg, String color) {
-        return XMLPrefsManager.set(new File(Tuils.getFolder(), PATH), pkg, new String[] {ENABLED_ATTRIBUTE, COLOR_ATTRIBUTE}, new String[] {String.valueOf(true), color});
+        return XMLPrefsManager.set(new File(Utils.getFolder(), PATH), pkg, new String[] {ENABLED_ATTRIBUTE, COLOR_ATTRIBUTE}, new String[] {String.valueOf(true), color});
     }
 
     public static String setFormat(String pkg, String format) {
-        return XMLPrefsManager.set(new File(Tuils.getFolder(), PATH), pkg, new String[] {FORMAT_ATTRIBUTE}, new String[] {format});
+        return XMLPrefsManager.set(new File(Utils.getFolder(), PATH), pkg, new String[] {FORMAT_ATTRIBUTE}, new String[] {format});
     }
 
     public static String addFilter(String pattern, int id) {
-        return XMLPrefsManager.add(new File(Tuils.getFolder(), PATH), FILTER_ATTRIBUTE, new String[] {ID_ATTRIBUTE, VALUE_ATTRIBUTE}, new String[] {String.valueOf(id), pattern});
+        return XMLPrefsManager.add(new File(Utils.getFolder(), PATH), FILTER_ATTRIBUTE, new String[] {ID_ATTRIBUTE, VALUE_ATTRIBUTE}, new String[] {String.valueOf(id), pattern});
     }
 
     public static String addFormat(String format, int id) {
-        return XMLPrefsManager.add(new File(Tuils.getFolder(), PATH), FORMAT_ATTRIBUTE, new String[] {ID_ATTRIBUTE, VALUE_ATTRIBUTE}, new String[] {String.valueOf(id), format});
+        return XMLPrefsManager.add(new File(Utils.getFolder(), PATH), FORMAT_ATTRIBUTE, new String[] {ID_ATTRIBUTE, VALUE_ATTRIBUTE}, new String[] {String.valueOf(id), format});
     }
 
     public static String rmFilter(int id) {
-        return XMLPrefsManager.removeNode(new File(Tuils.getFolder(), PATH), FILTER_ATTRIBUTE, new String[] {ID_ATTRIBUTE}, new String[] {String.valueOf(id)});
+        return XMLPrefsManager.removeNode(new File(Utils.getFolder(), PATH), FILTER_ATTRIBUTE, new String[] {ID_ATTRIBUTE}, new String[] {String.valueOf(id)});
     }
 
     public static String rmFormat(int id) {
-        return XMLPrefsManager.removeNode(new File(Tuils.getFolder(), PATH), FORMAT_ATTRIBUTE, new String[] {ID_ATTRIBUTE}, new String[] {String.valueOf(id)});
+        return XMLPrefsManager.removeNode(new File(Utils.getFolder(), PATH), FORMAT_ATTRIBUTE, new String[] {ID_ATTRIBUTE}, new String[] {String.valueOf(id)});
     }
 
     public boolean match(String text) {
@@ -240,7 +240,7 @@ public class NotificationManager {
     }
 
     public NotificatedApp getAppState(String pkg) {
-        int index = Tuils.find(pkg, apps);
+        int index = Utils.find(pkg, apps);
         if(index == -1) return null;
         return apps.get(index);
 

@@ -6,8 +6,8 @@ import ohi.andre.consolelauncher.commands.ExecutePack;
 import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.Param;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
-import ohi.andre.consolelauncher.tuils.SimpleMutableEntry;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.SimpleMutableEntry;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by francescoandreuzzi on 01/05/2017.
@@ -43,7 +43,7 @@ public abstract class ParamCommand implements CommandAbstraction {
 
         @Override
         public String label() {
-            return Tuils.MINUS + name();
+            return Utils.MINUS + name();
         }
 
         @Override
@@ -76,7 +76,7 @@ public abstract class ParamCommand implements CommandAbstraction {
             Object o1 = pack.get(Object.class, 0);
 
             if(o1 == null || o1.toString().length() == 0) return pack.context.getString(helpRes());
-            else return pack.context.getString(R.string.output_invalid_param) + Tuils.SPACE + o1.toString();
+            else return pack.context.getString(R.string.output_invalid_param) + Utils.SPACE + o1.toString();
         }
         return param.exec(pack);
     }
@@ -107,12 +107,12 @@ public abstract class ParamCommand implements CommandAbstraction {
 
     @Override
     public String onArgNotFound(ExecutePack pack, int indexNotFound) {
-        Tuils.log("inf", indexNotFound);
+        Utils.log("inf", indexNotFound);
         if(indexNotFound == 0) {
             try {
-                Tuils.log("last");
+                Utils.log("last");
                 String param = pack.get(String.class, 0);
-                return pack.context.getString(R.string.output_invalid_param) + Tuils.SPACE + param;
+                return pack.context.getString(R.string.output_invalid_param) + Utils.SPACE + param;
             } catch (Exception e) {}
         }
 

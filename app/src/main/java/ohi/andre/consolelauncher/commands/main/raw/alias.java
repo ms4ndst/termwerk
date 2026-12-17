@@ -9,7 +9,8 @@ import ohi.andre.consolelauncher.commands.ExecutePack;
 import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
 import ohi.andre.consolelauncher.managers.AliasManager;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Links;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by andre on 15/11/15.
@@ -24,7 +25,7 @@ public class alias extends ParamCommand {
                 ArrayList<String> args = pack.getList();
                 if(args.size() < 2) return pack.context.getString(R.string.output_lessarg);
 
-                ((MainPack) pack).aliasManager.add(pack.context, args.remove(0), Tuils.toPlanString(args, Tuils.SPACE));
+                ((MainPack) pack).aliasManager.add(pack.context, args.remove(0), Utils.toPlanString(args, Utils.SPACE));
                 return null;
             }
 
@@ -50,7 +51,7 @@ public class alias extends ParamCommand {
         file {
             @Override
             public String exec(ExecutePack pack) {
-                pack.context.startActivity(Tuils.openFile(pack.context, new File(Tuils.getFolder(), AliasManager.PATH)));
+                pack.context.startActivity(Utils.openFile(pack.context, new File(Utils.getFolder(), AliasManager.PATH)));
                 return null;
             }
 
@@ -78,7 +79,7 @@ public class alias extends ParamCommand {
 
             @Override
             public String exec(ExecutePack pack) {
-                pack.context.startActivity(Tuils.webPage("https://github.com/fandreuz/TUI-ConsoleLauncher/wiki/Alias"));
+                pack.context.startActivity(Utils.webPage(Links.WIKI + "Alias"));
                 return null;
             }
         };
@@ -105,7 +106,7 @@ public class alias extends ParamCommand {
 
         @Override
         public String label() {
-            return Tuils.MINUS + name();
+            return Utils.MINUS + name();
         }
 
         @Override

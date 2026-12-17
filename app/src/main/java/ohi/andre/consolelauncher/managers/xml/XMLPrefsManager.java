@@ -24,7 +24,7 @@ import javax.xml.transform.stream.StreamResult;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 import ohi.andre.consolelauncher.theming.ThemeEngine;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Reads settings, whose values are in {@link Settings}, and reads and writes the XML files that still hold data: notes,
@@ -56,9 +56,9 @@ public class XMLPrefsManager {
         if(commonsLoaded) return;
         commonsLoaded = true;
 
-        File folder = Tuils.getFolder();
+        File folder = Utils.getFolder();
         if(folder == null) {
-            Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.tuinotfound_xmlprefs);
+            Utils.sendOutput(ThemeEngine.errorColor(), context, R.string.foldernotfound_xmlprefs);
             return;
         }
 
@@ -83,7 +83,7 @@ public class XMLPrefsManager {
             return file;
         }
 
-        return Tuils.getDefaultValue(c);
+        return Utils.getDefaultValue(c);
     }
 
     public static float getFloat(XMLPrefsSave prefsSave) {
@@ -124,7 +124,7 @@ public class XMLPrefsManager {
                 return (T) transform(value, c);
             } catch (Exception e) {}
         }
-        return Tuils.getDefaultValue(c);
+        return Utils.getDefaultValue(c);
     }
 
     public static String get(XMLPrefsSave prefsSave) {
@@ -134,8 +134,8 @@ public class XMLPrefsManager {
 
     static final Pattern p1 = Pattern.compile(">");
     static final Pattern p3 = Pattern.compile("\n\n");
-    static final String p1s = ">" + Tuils.NEWLINE;
-    static final String p3s = Tuils.NEWLINE;
+    static final String p1s = ">" + Utils.NEWLINE;
+    static final String p3s = Utils.NEWLINE;
 
     public static String fixNewlines(String s) {
         s = p1.matcher(s).replaceAll(p1s);
@@ -155,9 +155,9 @@ public class XMLPrefsManager {
         try {
             d = builder.parse(file);
         } catch (Exception e) {
-            Tuils.log(e);
+            Utils.log(e);
 
-            int nOfBytes = Tuils.nOfBytes(file);
+            int nOfBytes = Utils.nOfBytes(file);
             if(nOfBytes == 0 && rootName != null) {
                 XMLPrefsManager.resetFile(file, rootName);
                 d = builder.parse(file);
@@ -186,7 +186,7 @@ public class XMLPrefsManager {
             stream.flush();
             stream.close();
         } catch (Exception e) {
-            Tuils.log(e);
+            Utils.log(e);
         }
     }
 
@@ -196,9 +196,9 @@ public class XMLPrefsManager {
             Object[] o;
             try {
                 o = buildDocument(file, null);
-                if(o == null) return Tuils.EMPTYSTRING;
+                if(o == null) return Utils.EMPTYSTRING;
             } catch (Exception e) {
-                Tuils.log(e);
+                Utils.log(e);
                 return e.toString();
             }
 
@@ -214,7 +214,7 @@ public class XMLPrefsManager {
 
             writeTo(d, file);
         } catch (Exception e) {
-            Tuils.log(e);
+            Utils.log(e);
             return e.toString();
         }
         return null;
@@ -240,9 +240,9 @@ public class XMLPrefsManager {
             Object[] o;
             try {
                 o = buildDocument(file, null);
-                if(o == null) return Tuils.EMPTYSTRING;
+                if(o == null) return Utils.EMPTYSTRING;
             } catch (Exception e) {
-                Tuils.log(e);
+                Utils.log(e);
                 return e.toString();
             }
 
@@ -250,7 +250,7 @@ public class XMLPrefsManager {
             Element root = (Element) o[1];
 
             if(d == null || root == null) {
-                return Tuils.EMPTYSTRING;
+                return Utils.EMPTYSTRING;
             }
 
             int nFound = 0;
@@ -299,11 +299,11 @@ public class XMLPrefsManager {
 
             writeTo(d, file);
 
-            if(nFound == 0) return Tuils.EMPTYSTRING;
+            if(nFound == 0) return Utils.EMPTYSTRING;
             return null;
         } catch (Exception e) {
-            Tuils.log(e);
-            Tuils.toFile(e);
+            Utils.log(e);
+            Utils.toFile(e);
             return e.toString();
         }
     }
@@ -318,7 +318,7 @@ public class XMLPrefsManager {
             Object[] o;
             try {
                 o = buildDocument(file, null);
-                if(o == null) return Tuils.EMPTYSTRING;
+                if(o == null) return Utils.EMPTYSTRING;
             } catch (Exception e) {
                 return e.toString();
             }
@@ -327,7 +327,7 @@ public class XMLPrefsManager {
             Element root = (Element) o[1];
 
             Node n = findNode(root, nodeName, thatHasThose, forValues);
-            if(n == null) return Tuils.EMPTYSTRING;
+            if(n == null) return Utils.EMPTYSTRING;
 
             root.removeChild(n);
             writeTo(d, file);
@@ -347,7 +347,7 @@ public class XMLPrefsManager {
             Object[] o;
             try {
                 o = buildDocument(file, null);
-                if(o == null) return Tuils.EMPTYSTRING;
+                if(o == null) return Utils.EMPTYSTRING;
             } catch (Exception e) {
                 return e.toString();
             }
@@ -374,7 +374,7 @@ public class XMLPrefsManager {
 
             writeTo(d, file);
 
-            return check ? null : Tuils.EMPTYSTRING;
+            return check ? null : Utils.EMPTYSTRING;
         } catch (Exception e) {
             return e.toString();
         }

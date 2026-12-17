@@ -23,8 +23,8 @@ import java.util.List;
 import it.andreuzzi.comparestring2.StringableObject;
 import ohi.andre.consolelauncher.BuildConfig;
 import ohi.andre.consolelauncher.LauncherActivity;
-import ohi.andre.consolelauncher.tuils.StoppableThread;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.StoppableThread;
+import ohi.andre.consolelauncher.utils.Utils;
 
 public class ContactManager {
 
@@ -119,7 +119,7 @@ public class ContactManager {
                             name = phones.getString(phones.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME));
                         }
 
-                        String normalized = number.replaceAll(Tuils.SPACE, Tuils.EMPTYSTRING);
+                        String normalized = number.replaceAll(Utils.SPACE, Utils.EMPTYSTRING);
                         if(!nrml.contains(normalized)) {
                             nrml.add(normalized);
                             lastNumbers.add(number);
@@ -161,7 +161,7 @@ public class ContactManager {
             b.append(cnt.name);
 
             for(String n : cnt.numbers) {
-                b.append(Tuils.NEWLINE);
+                b.append(Utils.NEWLINE);
                 b.append("\t");
                 b.append(n);
             }
@@ -204,7 +204,7 @@ public class ContactManager {
         mCursor.moveToNext();
 
         about[NAME] = mCursor.getString(mCursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME));
-        about[NUMBERS] = new String(Tuils.EMPTYSTRING);
+        about[NUMBERS] = new String(Utils.EMPTYSTRING);
 
         int timesContacted = -1;
         long lastContacted = Long.MAX_VALUE;
@@ -216,7 +216,7 @@ public class ContactManager {
             if(tempL > 0) lastContacted = tempL < lastContacted ? tempL : lastContacted;
 
             String n = mCursor.getString(mCursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER));
-            about[NUMBERS] = (about[NUMBERS].length() > 0 ? about[NUMBERS] + Tuils.NEWLINE : Tuils.EMPTYSTRING) + n;
+            about[NUMBERS] = (about[NUMBERS].length() > 0 ? about[NUMBERS] + Utils.NEWLINE : Utils.EMPTYSTRING) + n;
         } while (mCursor.moveToNext());
 
         about[TIME_CONTACTED] = String.valueOf(timesContacted);

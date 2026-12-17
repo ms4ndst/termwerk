@@ -6,6 +6,10 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import ohi.andre.consolelauncher.R
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.util.Locale
@@ -23,6 +27,21 @@ object Smhi {
     fun url(latitude: Double, longitude: Double): String = String.format(
         Locale.US, "https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/point/lon/%.4f/lat/%.4f/data.json", longitude, latitude,
     )
+
+    /** The weather at a place, or the text that says why there isn't any. */
+    class Forecast(val weather: Weather?, val problem: Int)
+
+    fun fetch(client: OkHttpClient, place: Position): Forecast = try {
+        client.newCall(Request.Builder().url(url(place.latitude, place.longitude)).build()).execute().use { response ->
+            val weather = if (response.isSuccessful) parse(response.body!!.string()) else null
+            Forecast(weather, if (weather != null) 0 else if (response.code == OUTSIDE) R.string.weather_outside else R.string.weather_unreadable)
+        }
+    } catch (_: IOException) {
+        Forecast(null, R.string.no_internet)
+    }
+
+    /** The response for a place they have no forecasts for. */
+    const val OUTSIDE = 404
 
     @JvmStatic fun isFor(url: String) = "smhi.se" in url
 

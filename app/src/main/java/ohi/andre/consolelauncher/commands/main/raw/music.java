@@ -7,8 +7,8 @@ import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
 import ohi.andre.consolelauncher.managers.music.MusicManager2;
 import ohi.andre.consolelauncher.managers.music.Song;
-import ohi.andre.consolelauncher.tuils.Tuils;
-import ohi.andre.consolelauncher.tuils.libsuperuser.Shell;
+import ohi.andre.consolelauncher.utils.Utils;
+import ohi.andre.consolelauncher.utils.libsuperuser.Shell;
 
 public class music extends ParamCommand {
 
@@ -23,7 +23,7 @@ public class music extends ParamCommand {
                 }
 
                 String title = ((MainPack) pack).player.playNext();
-                if(title != null) return pack.context.getString(R.string.output_playing) + Tuils.SPACE + title;
+                if(title != null) return pack.context.getString(R.string.output_playing) + Utils.SPACE + title;
                 return null;
             }
         },
@@ -37,7 +37,7 @@ public class music extends ParamCommand {
                 }
 
                 String title = ((MainPack) pack).player.playPrev();
-                if(title != null) return pack.context.getString(R.string.output_playing) + Tuils.SPACE + title;
+                if(title != null) return pack.context.getString(R.string.output_playing) + Utils.SPACE + title;
                 return null;
             }
         },
@@ -61,7 +61,7 @@ public class music extends ParamCommand {
 
                 String title = ((MainPack) pack).player.play();
                 if(title == null) return null;
-                return pack.context.getString(R.string.output_playing) + Tuils.SPACE + title;
+                return pack.context.getString(R.string.output_playing) + Utils.SPACE + title;
             }
         },
         stop {
@@ -109,9 +109,9 @@ public class music extends ParamCommand {
                 Song song = m.get(m.getSongIndex());
                 if(song == null) return pack.context.getString(R.string.output_songnotfound);
 
-                builder.append("Name: ").append(song.getTitle()).append(Tuils.NEWLINE);
-                if(song.getID() == -1) builder.append("Path: ").append(song.getPath()).append(Tuils.NEWLINE);
-                builder.append(Tuils.NEWLINE);
+                builder.append("Name: ").append(song.getTitle()).append(Utils.NEWLINE);
+                if(song.getID() == -1) builder.append("Path: ").append(song.getPath()).append(Utils.NEWLINE);
+                builder.append(Utils.NEWLINE);
 
                 int curS = m.getCurrentPosition() / 1000;
                 int curMin = 0;
@@ -127,7 +127,7 @@ public class music extends ParamCommand {
                     s = s % 60;
                 }
 
-                builder.append(curMin > 0 ? curMin + "." + curS : curS + "s").append(" of ").append(min > 0 ? min + "." + s : s + "s").append(" (").append(Tuils.percentage(m.getCurrentPosition(), m.getDuration())).append("%)");
+                builder.append(curMin > 0 ? curMin + "." + curS : curS + "s").append(" of ").append(min > 0 ? min + "." + s : s + "s").append(" (").append(Utils.percentage(m.getCurrentPosition(), m.getDuration())).append("%)");
                 return builder.toString();
             }
         },
@@ -173,7 +173,7 @@ public class music extends ParamCommand {
 
         @Override
         public String label() {
-            return Tuils.MINUS + name();
+            return Utils.MINUS + name();
         }
 
         @Override

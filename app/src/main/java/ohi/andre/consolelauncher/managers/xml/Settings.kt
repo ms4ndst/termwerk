@@ -10,6 +10,7 @@ import ohi.andre.consolelauncher.theming.Argb
 import ohi.andre.consolelauncher.theming.LauncherConfig
 import ohi.andre.consolelauncher.theming.OptionColors
 import ohi.andre.consolelauncher.theming.ThemeEngine
+import ohi.andre.consolelauncher.utils.OldNames
 import org.w3c.dom.Element
 import org.w3c.dom.Text
 import java.io.File
@@ -74,8 +75,7 @@ object Settings {
     /** In the XML files every setting was written down, so these don't mean someone chose them. */
     private val OLD_DEFAULTS = mapOf<XMLPrefsSave, String>(
         Ui.weather_index to "7", Behavior.show_hints to "true",
-        Behavior.tui_notification_title to "T-UI", Behavior.tui_notification_subtitle to "T-UI is running",
-    )
+    ) + OldNames.defaults
 
     private val BOOLEANS = setOf("true", "false", "enabled") // show_notifications also takes "enabled"
 
@@ -110,14 +110,14 @@ object Settings {
             }
             val nodes = document.documentElement.childNodes.let { all -> (0 until all.length).map(all::item) }.filterIsInstance<Element>()
             val found = nodes.filter { node ->
-                node.hasAttribute(XMLPrefsManager.VALUE_ATTRIBUTE) && (root.enums.any { it.label() == node.tagName } || isPriority(root, node.tagName))
+                node.hasAttribute(XMLPrefsManager.VALUE_ATTRIBUTE) && (root.enums.any { it.label() == OldNames.setting(node.tagName) } || isPriority(root, OldNames.setting(node.tagName)))
             }
             if (found.isEmpty() && root.hasData) continue
             for (node in found) {
                 val value = node.getAttribute(XMLPrefsManager.VALUE_ATTRIBUTE)
-                val option = root.enums.firstOrNull { it.label() == node.tagName }
+                val option = root.enums.firstOrNull { it.label() == OldNames.setting(node.tagName) }
                 when {
-                    option == null -> value.toIntOrNull()?.let { settings = settings + (node.tagName to JsonPrimitive(it)) }
+                    option == null -> value.toIntOrNull()?.let { settings = settings + (OldNames.setting(node.tagName) to JsonPrimitive(it)) }
                     // These were the default for another weather service.
                     option == Behavior.weather_format && ("Weather:" in value || "Temp:" in value) -> Unit
                     OLD_DEFAULTS[option] == value -> Unit

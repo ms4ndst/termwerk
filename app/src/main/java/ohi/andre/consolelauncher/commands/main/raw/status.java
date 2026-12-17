@@ -16,7 +16,7 @@ import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.commands.CommandAbstraction;
 import ohi.andre.consolelauncher.commands.ExecutePack;
 import ohi.andre.consolelauncher.commands.main.MainPack;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 import static android.provider.Settings.System.SCREEN_BRIGHTNESS;
 import static android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE;
@@ -92,12 +92,12 @@ public class status implements CommandAbstraction {
 
         StringBuilder builder = new StringBuilder();
         builder
-                .append(info.res.getString(R.string.battery_label)).append(Tuils.SPACE).append(level).append("%").append(Tuils.NEWLINE)
-                .append(info.res.getString(R.string.wifi_label)).append(Tuils.SPACE).append(wifiConnected).append(Tuils.NEWLINE)
-                .append(info.res.getString(R.string.mobile_data_label)).append(Tuils.SPACE).append(mobileOn).append(Tuils.NEWLINE)
-                .append(info.res.getString(R.string.bluetooth_label)).append(Tuils.SPACE).append(bluetoothOn).append(Tuils.NEWLINE)
-                .append(info.res.getString(R.string.location_label)).append(Tuils.SPACE).append(gps_enabled || network_enabled).append(Tuils.NEWLINE)
-                .append(info.res.getString(R.string.brightness_label)).append(Tuils.SPACE).append(autobrightnessState == SCREEN_BRIGHTNESS_MODE_AUTOMATIC ? "(auto) " : Tuils.EMPTYSTRING).append(b).append("%");
+                .append(info.res.getString(R.string.battery_label)).append(Utils.SPACE).append(level).append("%").append(Utils.NEWLINE)
+                .append(info.res.getString(R.string.wifi_label)).append(Utils.SPACE).append(wifiConnected).append(Utils.NEWLINE)
+                .append(info.res.getString(R.string.mobile_data_label)).append(Utils.SPACE).append(mobileOn).append(Utils.NEWLINE)
+                .append(info.res.getString(R.string.bluetooth_label)).append(Utils.SPACE).append(bluetoothOn).append(Utils.NEWLINE)
+                .append(info.res.getString(R.string.location_label)).append(Utils.SPACE).append(gps_enabled || network_enabled).append(Utils.NEWLINE)
+                .append(info.res.getString(R.string.brightness_label)).append(Utils.SPACE).append(autobrightnessState == SCREEN_BRIGHTNESS_MODE_AUTOMATIC ? "(auto) " : Utils.EMPTYSTRING).append(b).append("%");
 
         return builder.toString();
     }

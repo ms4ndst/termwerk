@@ -31,9 +31,9 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import ohi.andre.consolelauncher.MainManager;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
-import ohi.andre.consolelauncher.tuils.StoppableThread;
-import ohi.andre.consolelauncher.tuils.Tuils;
-import ohi.andre.consolelauncher.tuils.html_escape.HtmlEscape;
+import ohi.andre.consolelauncher.utils.StoppableThread;
+import ohi.andre.consolelauncher.utils.Utils;
+import ohi.andre.consolelauncher.utils.html_escape.HtmlEscape;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -105,11 +105,11 @@ public class RssManager {
 
         connectivityManager = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
 
-        root = new File(Tuils.getFolder(), RSS_FOLDER);
-        rssIndexFile = new File(Tuils.getFolder(), PATH);
+        root = new File(Utils.getFolder(), RSS_FOLDER);
+        rssIndexFile = new File(Utils.getFolder(), PATH);
 
         // Copy default RSS file from assets if it doesn't exist
-        Tuils.copyAssetFileIfNeeded(context, PATH, rssIndexFile);
+        Utils.copyAssetFileIfNeeded(context, PATH, rssIndexFile);
 
         this.client = client;
 
@@ -142,14 +142,14 @@ public class RssManager {
                 try {
                     o = XMLPrefsManager.buildDocument(rssIndexFile, NAME);
                     if(o == null) {
-                        Tuils.sendXMLParseError(context, PATH);
+                        Utils.sendXMLParseError(context, PATH);
                         return;
                     }
                 } catch (SAXParseException e) {
-                    Tuils.sendXMLParseError(context, PATH, e);
+                    Utils.sendXMLParseError(context, PATH, e);
                     return;
                 } catch (Exception e) {
-                    Tuils.log(e);
+                    Utils.log(e);
                     return;
                 }
 
@@ -207,8 +207,8 @@ public class RssManager {
                     }
 
                 } catch (Exception e) {
-                    Tuils.log(e);
-                    Tuils.toFile(e);
+                    Utils.log(e);
+                    Utils.toFile(e);
                 }
 
                 click = XMLPrefsManager.getBoolean(ohi.andre.consolelauncher.managers.xml.options.Rss.click_rss);
@@ -232,12 +232,12 @@ public class RssManager {
                     downloadMessageColor = XMLPrefsManager.getColor(ohi.andre.consolelauncher.managers.xml.options.Rss.rss_download_message_color);
                 }
 
-                String hiddenTags = XMLPrefsManager.get(ohi.andre.consolelauncher.managers.xml.options.Rss.rss_hidden_tags).replaceAll(Tuils.SPACE, Tuils.EMPTYSTRING);
+                String hiddenTags = XMLPrefsManager.get(ohi.andre.consolelauncher.managers.xml.options.Rss.rss_hidden_tags).replaceAll(Utils.SPACE, Utils.EMPTYSTRING);
                 String[] split = null;
                 for(int c = 0; c < hiddenTags.length(); c++) {
                     char ch = hiddenTags.charAt(c);
                     if(Character.isLetter(ch)) continue;
-                    split = hiddenTags.split(ch + Tuils.EMPTYSTRING);
+                    split = hiddenTags.split(ch + Utils.EMPTYSTRING);
                 }
                 if(split == null) {
                     split = new String[] {hiddenTags};
@@ -265,7 +265,7 @@ public class RssManager {
                         try {
                             rg.regex = Pattern.compile(rg.literalPattern);
                         } catch (Exception e) {
-                            Tuils.sendOutput(ThemeEngine.errorColor(), context, context.getString(R.string.invalid_regex) + Tuils.SPACE + rg.literalPattern);
+                            Utils.sendOutput(ThemeEngine.errorColor(), context, context.getString(R.string.invalid_regex) + Utils.SPACE + rg.literalPattern);
                             rg.regex = null;
                         }
                     }
@@ -294,7 +294,7 @@ public class RssManager {
                 updateRss(r, true);
                 feeds.add(r);
             } catch (Exception e) {
-                Tuils.log(e);
+                Utils.log(e);
                 return e.toString();
             }
 
@@ -340,7 +340,7 @@ public class RssManager {
     public String list() {
         StringBuilder builder = new StringBuilder();
         for(Rss r : feeds) {
-            builder.append(Rss.ID_LABEL).append(":").append(Tuils.SPACE).append(r.id).append(Tuils.NEWLINE).append(r.url).append(Tuils.NEWLINE);
+            builder.append(Rss.ID_LABEL).append(":").append(Utils.SPACE).append(r.id).append(Utils.NEWLINE).append(r.url).append(Utils.NEWLINE);
         }
 
         String output = builder.toString().trim();
@@ -355,8 +355,8 @@ public class RssManager {
                     parse(feed, false);
                     return null;
                 } catch (Exception e) {
-                    Tuils.log(e);
-                    Tuils.toFile(e);
+                    Utils.log(e);
+                    Utils.toFile(e);
                     return e.toString();
                 }
             }
@@ -560,8 +560,8 @@ public class RssManager {
             public void run() {
                 super.run();
 
-                if(!Tuils.hasInternetAccess()) {
-                    if(force) Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.no_internet);
+                if(!Utils.hasInternetAccess()) {
+                    if(force) Utils.sendOutput(ThemeEngine.errorColor(), context, R.string.no_internet);
                     return;
                 }
 
@@ -576,18 +576,18 @@ public class RssManager {
                         ResponseBody body = response.body();
 
                         long bytes = 0;
-                        if(body != null) bytes = Tuils.download(new BufferedInputStream(body.byteStream()), new File(root, RSS_LABEL + feed.id + ".xml"));
+                        if(body != null) bytes = Utils.download(new BufferedInputStream(body.byteStream()), new File(root, RSS_LABEL + feed.id + ".xml"));
 
                         if(showDownloadMessage) {
-                            CharSequence c = Tuils.span(downloadFormat, downloadMessageColor);
+                            CharSequence c = Utils.span(downloadFormat, downloadMessageColor);
 
                             double kb = (double) bytes / (double) 1024;
                             double mb = kb / (double) 1024;
                             double gb = mb / (double) 1024;
 
-                            kb = Tuils.round(kb, 2);
-                            mb = Tuils.round(mb, 2);
-                            gb = Tuils.round(gb, 2);
+                            kb = Utils.round(kb, 2);
+                            mb = Utils.round(mb, 2);
+                            gb = Utils.round(gb, 2);
 
                             c = urlPattern.matcher(c).replaceAll(feed.url);
                             c = idPattern.matcher(c).replaceAll(String.valueOf(feed.id));
@@ -598,11 +598,11 @@ public class RssManager {
 
                             c = TimeManager.instance(context).replace(c);
 
-                            Tuils.sendOutput(downloadMessageColor, context, c);
+                            Utils.sendOutput(downloadMessageColor, context, c);
                         }
 
                         if(bytes == 0) {
-                            Tuils.sendOutput(ThemeEngine.errorColor(), context, context.getString(R.string.rss_invalid_empty) + Tuils.SPACE + feed.id);
+                            Utils.sendOutput(ThemeEngine.errorColor(), context, context.getString(R.string.rss_invalid_empty) + Utils.SPACE + feed.id);
                             return;
                         }
 
@@ -617,8 +617,8 @@ public class RssManager {
                     feed.updateFile(rssIndexFile);
 
                 } catch (Exception e) {
-                    Tuils.log(e);
-                    Tuils.toFile(e);
+                    Utils.log(e);
+                    Utils.toFile(e);
                 }
             }
         }.start();
@@ -637,7 +637,7 @@ public class RssManager {
         try {
             doc = dBuilder.parse(rssFile);
         } catch (SAXParseException e) {
-            Tuils.sendXMLParseError(context, PATH, e);
+            Utils.sendXMLParseError(context, PATH, e);
             return false;
         }
 
@@ -651,7 +651,7 @@ public class RssManager {
 
         NodeList list = doc.getElementsByTagName(entryTag);
         if(list.getLength() == 0) {
-            Tuils.sendOutput(ThemeEngine.errorColor(), context, context.getString(R.string.rss_invalid_entry_tag) + Tuils.SPACE + (entryTag));
+            Utils.sendOutput(ThemeEngine.errorColor(), context, context.getString(R.string.rss_invalid_entry_tag) + Utils.SPACE + (entryTag));
             return false;
         }
 
@@ -674,7 +674,7 @@ public class RssManager {
                 try {
                     d = feed.timeFormat != null ? feed.timeFormat.parse(date) : defaultRSSDateFormat.parse(date);
                 } catch (Exception e) {
-                    Tuils.sendOutput(ThemeEngine.errorColor(), context, rssFile.getName() + ": " + context.getString(R.string.rss_invalid_timeformat));
+                    Utils.sendOutput(ThemeEngine.errorColor(), context, rssFile.getName() + ": " + context.getString(R.string.rss_invalid_timeformat));
                     return false;
                 }
 
@@ -693,7 +693,7 @@ public class RssManager {
         }
 
         if(time && !foundOneDateAtLeast) {
-            Tuils.sendOutput(ThemeEngine.errorColor(), context, context.getString(R.string.rss_invalid_date) + Tuils.SPACE + (dateTag));
+            Utils.sendOutput(ThemeEngine.errorColor(), context, context.getString(R.string.rss_invalid_date) + Utils.SPACE + (dateTag));
         } else if(greatestTime != -1) {
             feed.lastShownItem = greatestTime;
             feed.updateLastShownItem(rssIndexFile);
@@ -714,9 +714,9 @@ public class RssManager {
         if(item == null) return;
 
         String cp = feed.format != null ? feed.format : defaultFormat;
-        cp = Tuils.patternNewline.matcher(cp).replaceAll(Tuils.NEWLINE);
+        cp = Utils.patternNewline.matcher(cp).replaceAll(Utils.NEWLINE);
 
-        CharSequence s = Tuils.span(cp, feed.color);
+        CharSequence s = Utils.span(cp, feed.color);
 
         String dateTag = feed.dateTag == null ? PUBDATE_CHILD : feed.dateTag;
 
@@ -731,18 +731,18 @@ public class RssManager {
                 int cl = feed.color;
 
                 NodeList ls = item.getElementsByTagName(tag);
-                if(ls.getLength() == 0) value = Tuils.EMPTYSTRING;
+                if(ls.getLength() == 0) value = Utils.EMPTYSTRING;
                 else {
                     value = ls.item(0).getTextContent();
                     if(value != null) value = value.trim();
-                    else value = Tuils.EMPTYSTRING;
+                    else value = Utils.EMPTYSTRING;
 
                     if(tag.equals(dateTag)) {
                         Date d;
                         try {
                             d = feed.timeFormat != null ? feed.timeFormat.parse(value) : defaultRSSDateFormat.parse(value);
                         } catch (ParseException e) {
-                            Tuils.log(e);
+                            Utils.log(e);
                             continue;
                         }
 
@@ -752,10 +752,10 @@ public class RssManager {
                         value = HtmlEscape.unescapeHtml(value);
 
                         for(Pattern p : hideTagPatterns) {
-                            value = p.matcher(value).replaceAll(Tuils.EMPTYSTRING);
+                            value = p.matcher(value).replaceAll(Utils.EMPTYSTRING);
                         }
 
-                        value = removeTags.matcher(value).replaceAll(Tuils.EMPTYSTRING);
+                        value = removeTags.matcher(value).replaceAll(Utils.EMPTYSTRING);
 
                         try {
                             int l = Integer.parseInt(length);
@@ -773,7 +773,7 @@ public class RssManager {
 
                 CharSequence replace;
                 if(cl != feed.color && value.length() > 0) {
-                    replace = Tuils.span(value, cl);
+                    replace = Utils.span(value, cl);
                 } else {
                     replace = value;
                 }
@@ -790,7 +790,7 @@ public class RssManager {
 
         if(!userRequested) {
             for(CmdableRegex r : cmdRegexes) {
-                if(r.regex == null || !Tuils.arrayContains(r.on, feed.id)) continue;
+                if(r.regex == null || !Utils.arrayContains(r.on, feed.id)) continue;
 
                 String cmd = r.cmd;
 
@@ -825,7 +825,7 @@ public class RssManager {
         if(url == null || url.length() == 0) action = null;
         else action = OPEN_URL + url;
 
-        Tuils.sendOutput(context, s, TerminalManager.CATEGORY_NO_COLOR, click ? action : null);
+        Utils.sendOutput(context, s, TerminalManager.CATEGORY_NO_COLOR, click ? action : null);
     }
 
     public static class Rss {
@@ -1012,10 +1012,10 @@ public class RssManager {
         @Override
         public String toString() {
             String dots = ":";
-            return new StringBuilder().append(ID_LABEL).append(dots).append(Tuils.SPACE).append(id).append(Tuils.SPACE)
-                    .append(URL_LABEL).append(dots).append(Tuils.SPACE).append(url).append(Tuils.SPACE)
-                    .append(UPDATE_TIME_LABEL).append(dots).append(Tuils.SPACE).append(updateTimeSeconds).append(Tuils.SPACE)
-                    .append(SHOW_LABEL).append(dots).append(Tuils.SPACE).append(show)
+            return new StringBuilder().append(ID_LABEL).append(dots).append(Utils.SPACE).append(id).append(Utils.SPACE)
+                    .append(URL_LABEL).append(dots).append(Utils.SPACE).append(url).append(Utils.SPACE)
+                    .append(UPDATE_TIME_LABEL).append(dots).append(Utils.SPACE).append(updateTimeSeconds).append(Utils.SPACE)
+                    .append(SHOW_LABEL).append(dots).append(Utils.SPACE).append(show)
                     .toString();
         }
     }
@@ -1072,30 +1072,30 @@ public class RssManager {
             this.literalPattern = regex;
             this.cmd = cmd;
 
-            char separator = Tuils.firstNonDigit(on);
+            char separator = Utils.firstNonDigit(on);
             if(separator == 0) {
                 try {
                     this.on = new int[] {Integer.parseInt(on)};
                 } catch (Exception e) {
-                    Tuils.log(e);
+                    Utils.log(e);
                 }
             } else {
                 if(separator == ' ') {
-                    char s2 = Tuils.firstNonDigit(Tuils.removeSpaces(on));
+                    char s2 = Utils.firstNonDigit(Utils.removeSpaces(on));
                     if(s2 != 0) {
-                        on = Tuils.removeSpaces(on);
+                        on = Utils.removeSpaces(on);
                         separator = s2;
                     }
                 }
 
-                String[] split = on.split(Pattern.quote(separator + Tuils.EMPTYSTRING));
+                String[] split = on.split(Pattern.quote(separator + Utils.EMPTYSTRING));
                 this.on = new int[split.length];
 
                 for(int c = 0; c < split.length; c++) {
                     try {
                         this.on[c] = Integer.parseInt(split[c]);
                     } catch (Exception e) {
-                        Tuils.log(e);
+                        Utils.log(e);
                         this.on[c] = Integer.MAX_VALUE;
                     }
                 }

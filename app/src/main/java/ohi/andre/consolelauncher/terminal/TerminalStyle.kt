@@ -18,7 +18,7 @@ import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave
 import ohi.andre.consolelauncher.theming.Argb
 import ohi.andre.consolelauncher.theming.TerminalColors
 import ohi.andre.consolelauncher.theming.ThemeEngine
-import ohi.andre.consolelauncher.tuils.Tuils
+import ohi.andre.consolelauncher.utils.Utils
 
 /** The settings the terminal screen draws with, read once. Changing the theme or one of [options] makes a new one. */
 class TerminalStyle(context: Context, private val groups: List<AppsManager.Group>) {
@@ -56,7 +56,7 @@ class TerminalStyle(context: Context, private val groups: List<AppsManager.Group
         return if (Argb.contrast(c, backgroundInt) >= Argb.contrast(c, foregroundInt)) background else foreground
     }
 
-    private val font = FontFamily(Tuils.getTypeface(context))
+    private val font = FontFamily(Utils.getTypeface(context))
     val text = TextStyle(color = foreground, fontFamily = font, fontSize = XMLPrefsManager.getInt(Ui.input_output_size).sp)
     val suggestion = text.copy(fontSize = XMLPrefsManager.getInt(Suggestions.suggestions_size).sp)
     val statusText = text.copy(fontSize = XMLPrefsManager.getInt(Ui.device_size).sp)

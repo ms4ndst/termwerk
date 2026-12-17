@@ -43,8 +43,8 @@ import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
 import ohi.andre.consolelauncher.managers.xml.options.Theme;
 import ohi.andre.consolelauncher.managers.xml.options.Ui;
-import ohi.andre.consolelauncher.tuils.LongClickableSpan;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.LongClickableSpan;
+import ohi.andre.consolelauncher.utils.Utils;
 
 import static android.content.Context.CLIPBOARD_SERVICE;
 import static ohi.andre.consolelauncher.managers.xml.XMLPrefsManager.VALUE_ATTRIBUTE;
@@ -109,7 +109,7 @@ public class NotesManager {
         footer = XMLPrefsManager.get(Ui.notes_footer);
         header = XMLPrefsManager.get(Ui.notes_header);
         divider = XMLPrefsManager.get(Ui.notes_divider);
-        divider = Tuils.patternNewline.matcher(divider).replaceAll(Tuils.NEWLINE);
+        divider = Utils.patternNewline.matcher(divider).replaceAll(Utils.NEWLINE);
 
         allowLink = XMLPrefsManager.getBoolean(Behavior.notes_allow_link);
         if(allowLink) {
@@ -140,7 +140,7 @@ public class NotesManager {
                     if(text == null) return;
 
                     boolean lock = false;
-                    String[] split = text.split(Tuils.SPACE);
+                    String[] split = text.split(Utils.SPACE);
                     int startAt = 0;
 
                     String beforeSpace = split.length >= 2 ? split[0] : null;
@@ -152,7 +152,7 @@ public class NotesManager {
 
                         String[] ar = new String[split.length - startAt];
                         System.arraycopy(split, startAt, ar, 0, ar.length);
-                        text = Tuils.toPlanString(ar, Tuils.SPACE);
+                        text = Utils.toPlanString(ar, Utils.SPACE);
                     }
 
                     addNote(text, lock);
@@ -186,7 +186,7 @@ public class NotesManager {
         if(loadClasses) classes.clear();
         notes.clear();
 
-        File file = new File(Tuils.getFolder(), PATH);
+        File file = new File(Utils.getFolder(), PATH);
         if(!file.exists()) {
             resetFile(file, NAME);
         }
@@ -195,14 +195,14 @@ public class NotesManager {
         try {
             o = XMLPrefsManager.buildDocument(file, NAME);
             if(o == null) {
-                Tuils.sendXMLParseError(context, PATH);
+                Utils.sendXMLParseError(context, PATH);
                 return;
             }
         } catch (SAXParseException e) {
-            Tuils.sendXMLParseError(context, PATH, e);
+            Utils.sendXMLParseError(context, PATH, e);
             return;
         } catch (Exception e) {
-            Tuils.log(e);
+            Utils.log(e);
             return;
         }
 
@@ -258,18 +258,18 @@ public class NotesManager {
         String header = this.header;
         Matcher mh = optionalPattern.matcher(header);
         while(mh.find()) {
-            header = header.replace(mh.group(0), mh.groupCount() == 2 ? mh.group(notes.size() > 0 ? 1 : 2) : Tuils.EMPTYSTRING);
+            header = header.replace(mh.group(0), mh.groupCount() == 2 ? mh.group(notes.size() > 0 ? 1 : 2) : Utils.EMPTYSTRING);
         }
 
         if(header.length() > 0) {
             String h = countPattern.matcher(header).replaceAll(String.valueOf(notes.size()));
-            h = Tuils.patternNewline.matcher(h).replaceAll(Tuils.NEWLINE);
-            oldNotes = Tuils.span(h, this.color);
+            h = Utils.patternNewline.matcher(h).replaceAll(Utils.NEWLINE);
+            oldNotes = Utils.span(h, this.color);
         } else {
-            oldNotes = Tuils.EMPTYSTRING;
+            oldNotes = Utils.EMPTYSTRING;
         }
 
-        CharSequence ns = Tuils.EMPTYSTRING;
+        CharSequence ns = Utils.EMPTYSTRING;
         for(int j = 0; j < notes.size(); j++) {
             Note n = notes.get(j);
 
@@ -278,7 +278,7 @@ public class NotesManager {
             t = rowPattern.matcher(t).replaceAll(String.valueOf(j + 1));
             t = countPattern.matcher(t).replaceAll(String.valueOf(notes.size()));
 
-            t = Tuils.span(t, n.lock ? lockedColor : this.color);
+            t = Utils.span(t, n.lock ? lockedColor : this.color);
 
             t = TimeManager.instance.replace(t, n.creationTime);
 
@@ -303,7 +303,7 @@ public class NotesManager {
                 }
             }
 
-            ns = TextUtils.concat(ns, t, j != notes.size() - 1 ? divider : Tuils.EMPTYSTRING);
+            ns = TextUtils.concat(ns, t, j != notes.size() - 1 ? divider : Utils.EMPTYSTRING);
         }
 
         oldNotes = TextUtils.concat(oldNotes, ns);
@@ -311,13 +311,13 @@ public class NotesManager {
         String footer = this.footer;
         Matcher mf = optionalPattern.matcher(footer);
         while(mf.find()) {
-            footer = footer.replace(mf.group(0), mf.groupCount() == 2 ? mf.group(notes.size() > 0 ? 1 : 2) : Tuils.EMPTYSTRING);
+            footer = footer.replace(mf.group(0), mf.groupCount() == 2 ? mf.group(notes.size() > 0 ? 1 : 2) : Utils.EMPTYSTRING);
         }
 
         if(footer.length() > 0) {
             String h = countPattern.matcher(footer).replaceAll(String.valueOf(notes.size()));
-            h = Tuils.patternNewline.matcher(h).replaceAll(Tuils.NEWLINE);
-            oldNotes = TextUtils.concat(oldNotes, Tuils.span(h, this.color));
+            h = Utils.patternNewline.matcher(h).replaceAll(Utils.NEWLINE);
+            oldNotes = TextUtils.concat(oldNotes, Utils.span(h, this.color));
         } else {}
 
         Matcher m = colorPattern.matcher(oldNotes);
@@ -345,7 +345,7 @@ public class NotesManager {
                 }
             }
 
-            t = Tuils.span(t.toString(), color);
+            t = Utils.span(t.toString(), color);
             oldNotes = TextUtils.replace(oldNotes, new String[] {match}, new CharSequence[] {t});
         }
 
@@ -367,15 +367,15 @@ public class NotesManager {
         notes.add(new Note(t, s, lock));
         Collections.sort(notes);
 
-        File file = new File(Tuils.getFolder(), PATH);
+        File file = new File(Utils.getFolder(), PATH);
         if(!file.exists()) {
             resetFile(file, NAME);
         }
 
         String output = XMLPrefsManager.add(file, NOTE_NODE, new String[] {CREATION_TIME, VALUE_ATTRIBUTE, LOCK}, new String[] {String.valueOf(t), s, String.valueOf(lock)});
         if(output != null) {
-            if(output.length() > 0) Tuils.sendOutput(mContext, output);
-            else Tuils.sendOutput(mContext, R.string.output_error);
+            if(output.length() > 0) Utils.sendOutput(mContext, output);
+            else Utils.sendOutput(mContext, R.string.output_error);
         }
 
         invalidateNotes();
@@ -384,20 +384,20 @@ public class NotesManager {
     private void rmNote(String s) {
         int index = findNote(s);
         if(index == -1) {
-            Tuils.sendOutput(mContext, R.string.note_not_found);
+            Utils.sendOutput(mContext, R.string.note_not_found);
             return;
         }
 
         long time = notes.remove(index).creationTime;
 
-        File file = new File(Tuils.getFolder(), PATH);
+        File file = new File(Utils.getFolder(), PATH);
         if(!file.exists()) {
             resetFile(file, NAME);
         }
 
         String output = XMLPrefsManager.removeNode(file, new String[] {CREATION_TIME}, new String[] {String.valueOf(time)});
         if(output != null) {
-            if(output.length() > 0) Tuils.sendOutput(mContext, output);
+            if(output.length() > 0) Utils.sendOutput(mContext, output);
         }
 
         invalidateNotes();
@@ -405,13 +405,13 @@ public class NotesManager {
 
     private void cpNote(String s) {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.HONEYCOMB) {
-            Tuils.sendOutput(mContext, R.string.api_low);
+            Utils.sendOutput(mContext, R.string.api_low);
             return;
         }
 
         int index = findNote(s);
         if(index == -1) {
-            Tuils.sendOutput(mContext, R.string.note_not_found);
+            Utils.sendOutput(mContext, R.string.note_not_found);
             return;
         }
 
@@ -421,7 +421,7 @@ public class NotesManager {
             final ClipboardManager clipboard = (ClipboardManager) mContext.getSystemService(CLIPBOARD_SERVICE);
             ClipData clip = ClipData.newPlainText("note", text);
             clipboard.setPrimaryClip(clip);
-            Tuils.sendOutput(mContext, mContext.getString(R.string.copied) + Tuils.SPACE + text);
+            Utils.sendOutput(mContext, mContext.getString(R.string.copied) + Utils.SPACE + text);
         });
     }
 
@@ -432,11 +432,11 @@ public class NotesManager {
             if(!n.lock) iterator.remove();
         }
 
-        File file = new File(Tuils.getFolder(), PATH);
+        File file = new File(Utils.getFolder(), PATH);
         if(!file.exists()) resetFile(file, NAME);
 
         String output = XMLPrefsManager.removeNode(file, new String[] {LOCK}, new String[] {String.valueOf(false)}, true, true);
-        if(output != null && output.length() > 0) Tuils.sendOutput(ThemeEngine.errorColor(), context, output);
+        if(output != null && output.length() > 0) Utils.sendOutput(ThemeEngine.errorColor(), context, output);
 
         invalidateNotes();
     }
@@ -446,16 +446,16 @@ public class NotesManager {
 
         for(int j = 0; j < notes.size(); j++) {
             Note n = notes.get(j);
-            builder.append(" - ").append(j + 1).append(n.lock ? " [locked]" : Tuils.EMPTYSTRING).append(" -> ").append(n.text).append(Tuils.NEWLINE);
+            builder.append(" - ").append(j + 1).append(n.lock ? " [locked]" : Utils.EMPTYSTRING).append(" -> ").append(n.text).append(Utils.NEWLINE);
         }
 
-        Tuils.sendOutput(c, builder.toString().trim());
+        Utils.sendOutput(c, builder.toString().trim());
     }
 
     private void lockNote(Context context, String s, boolean lock) {
         int index = findNote(s);
         if(index == -1) {
-            Tuils.sendOutput(context, R.string.note_not_found);
+            Utils.sendOutput(context, R.string.note_not_found);
             return;
         }
 
@@ -465,13 +465,13 @@ public class NotesManager {
 
         long time = n.creationTime;
 
-        File file = new File(Tuils.getFolder(), PATH);
+        File file = new File(Utils.getFolder(), PATH);
         if(!file.exists()) {
             resetFile(file, NAME);
         }
 
         String output = XMLPrefsManager.set(file, NOTE_NODE, new String[] {CREATION_TIME}, new String[] {String.valueOf(time)}, new String[] {LOCK}, new String[] {String.valueOf(lock)}, true);
-        if(output != null && output.length() > 0) Tuils.sendOutput(context, output);
+        if(output != null && output.length() > 0) Utils.sendOutput(context, output);
 
         invalidateNotes();
     }
@@ -523,7 +523,7 @@ public class NotesManager {
                     }
                 }
 
-                t = Tuils.span(t.toString(), color);
+                t = Utils.span(t.toString(), color);
                 note = TextUtils.replace(note, new String[] {match}, new CharSequence[] {t});
             }
 
@@ -588,9 +588,9 @@ public class NotesManager {
                 case SORTING_TIME_DOWNUP:
                     return (int) (o.creationTime - creationTime);
                 case SORTING_ALPHA_UPDOWN:
-                    return Tuils.alphabeticCompare(text, o.text);
+                    return Utils.alphabeticCompare(text, o.text);
                 case SORTING_ALPHA_DOWNUP:
-                    return Tuils.alphabeticCompare(o.text, text);
+                    return Utils.alphabeticCompare(o.text, text);
                 case SORTING_LOCK_BEFORE:
                     if(lock) {
                         if(o.lock) return 0;

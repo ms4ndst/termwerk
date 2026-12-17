@@ -25,6 +25,7 @@ object CommandRegistry {
         ohi.andre.consolelauncher.commands.main.raw.ctrlc(),
         ohi.andre.consolelauncher.commands.main.raw.devutils(),
         ohi.andre.consolelauncher.commands.main.raw.donate(),
+        ohi.andre.consolelauncher.commands.main.raw.edit(),
         ohi.andre.consolelauncher.commands.main.raw.exit(),
         ohi.andre.consolelauncher.commands.main.raw.fastfetch(),
         ohi.andre.consolelauncher.commands.main.raw.flash(),
@@ -46,23 +47,22 @@ object CommandRegistry {
         ohi.andre.consolelauncher.commands.main.raw.shellcommands(),
         ohi.andre.consolelauncher.commands.main.raw.shortcut(),
         ohi.andre.consolelauncher.commands.main.raw.status(),
+        ohi.andre.consolelauncher.commands.main.raw.termwerk(),
         ohi.andre.consolelauncher.commands.main.raw.theme(),
         ohi.andre.consolelauncher.commands.main.raw.time(),
-        ohi.andre.consolelauncher.commands.main.raw.tui(),
-        ohi.andre.consolelauncher.commands.main.raw.tuiweather(),
-        ohi.andre.consolelauncher.commands.main.raw.tuixt(),
         ohi.andre.consolelauncher.commands.main.raw.tutorial(),
         ohi.andre.consolelauncher.commands.main.raw.uninstall(),
         ohi.andre.consolelauncher.commands.main.raw.vibrate(),
         ohi.andre.consolelauncher.commands.main.raw.volume(),
+        ohi.andre.consolelauncher.commands.main.raw.weather(),
         ohi.andre.consolelauncher.commands.main.raw.wifi(),
     )
 
     /** The text editor's commands. */
     @JvmStatic
-    fun tuixt(): List<CommandAbstraction> = listOf(
-        ohi.andre.consolelauncher.commands.tuixt.raw.exit(),
-        ohi.andre.consolelauncher.commands.tuixt.raw.help(),
-        ohi.andre.consolelauncher.commands.tuixt.raw.save(),
+    fun editor(): List<CommandAbstraction> = listOf(
+        ohi.andre.consolelauncher.commands.editor.raw.exit(),
+        ohi.andre.consolelauncher.commands.editor.raw.help(),
+        ohi.andre.consolelauncher.commands.editor.raw.save(),
     )
 }

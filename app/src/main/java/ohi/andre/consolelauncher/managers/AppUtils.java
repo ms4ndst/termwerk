@@ -5,7 +5,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.ServiceInfo;
 import java.util.ArrayList;
 import java.util.List;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 public class AppUtils {
     
@@ -46,6 +46,6 @@ public class AppUtils {
 
     public static String printApps(List<String> labels) {
         if(labels == null || labels.isEmpty()) return "[]";
-        return Tuils.toPlanString(labels, Tuils.NEWLINE);
+        return Utils.toPlanString(labels, Utils.NEWLINE);
     }
 }

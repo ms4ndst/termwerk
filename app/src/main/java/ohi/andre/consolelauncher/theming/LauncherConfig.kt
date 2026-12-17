@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
+import ohi.andre.consolelauncher.utils.OldNames
 
 /**
  * `config.json`: the theme and every setting that isn't at its default; [ohi.andre.consolelauncher.managers.xml.Settings] reads those.
@@ -58,7 +59,7 @@ data class LauncherConfig(val theme: Theme = Theme(), val settings: Map<String, 
             allowTrailingComma = true
         }
 
-        fun parse(text: String): Result<LauncherConfig> = runCatching { json.decodeFromString(serializer(), text) }
+        fun parse(text: String): Result<LauncherConfig> = runCatching { json.decodeFromString(serializer(), text).let { it.copy(settings = OldNames.settings(it.settings)) } }
         fun encode(config: LauncherConfig): String = json.encodeToString(serializer(), config) + "\n"
     }
 }

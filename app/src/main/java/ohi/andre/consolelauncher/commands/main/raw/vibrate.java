@@ -7,7 +7,7 @@ import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.commands.CommandAbstraction;
 import ohi.andre.consolelauncher.commands.ExecutePack;
 import ohi.andre.consolelauncher.commands.main.MainPack;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by francescoandreuzzi on 29/04/2017.
@@ -20,7 +20,7 @@ public class vibrate implements CommandAbstraction {
         String text = pack.getString();
         Context context = ((MainPack) pack).context;
 
-        char separator = Tuils.firstNonDigit(text);
+        char separator = Utils.firstNonDigit(text);
 
         if(separator == 0) {
             int ms;
@@ -35,14 +35,14 @@ public class vibrate implements CommandAbstraction {
             }
         } else {
             if(separator == ' ') {
-                char s2 = Tuils.firstNonDigit(Tuils.removeSpaces(text));
+                char s2 = Utils.firstNonDigit(Utils.removeSpaces(text));
                 if(s2 != 0) {
-                    text = Tuils.removeSpaces(text);
+                    text = Utils.removeSpaces(text);
                     separator = s2;
                 }
             }
 
-            String[] split = text.split(separator + Tuils.EMPTYSTRING);
+            String[] split = text.split(separator + Utils.EMPTYSTRING);
             long pattern[] = new long[split.length];
 
             for(int c = 0; c < split.length; c++) {

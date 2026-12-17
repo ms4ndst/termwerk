@@ -6,7 +6,7 @@ import java.io.File;
 
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsRoot;
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by francescoandreuzzi on 24/09/2017.
@@ -94,7 +94,7 @@ public enum Behavior implements XMLPrefsSave {
             return XMLPrefsSave.BOOLEAN;
         }
     },
-    tui_notification {
+    termwerk_notification {
         @Override
         public String defaultValue() {
             return "false";
@@ -530,12 +530,12 @@ public enum Behavior implements XMLPrefsSave {
         @Override
         public String defaultValue() {
             String path = System.getenv("SECONDARY_STORAGE");
-            if(path == null) return Tuils.EMPTYSTRING;
+            if(path == null) return Utils.EMPTYSTRING;
 
             File file = new File(path);
             if(file != null && file.exists()) return file.getAbsolutePath();
 
-            return Tuils.EMPTYSTRING;
+            return Utils.EMPTYSTRING;
         }
 
         @Override
@@ -612,7 +612,7 @@ public enum Behavior implements XMLPrefsSave {
             return XMLPrefsSave.INTEGER;
         }
     },
-    tui_notification_title {
+    termwerk_notification_title {
         @Override
         public String defaultValue() {
             return "termwerk";
@@ -628,7 +628,7 @@ public enum Behavior implements XMLPrefsSave {
             return XMLPrefsSave.TEXT;
         }
     },
-    tui_notification_subtitle {
+    termwerk_notification_subtitle {
         @Override
         public String defaultValue() {
             return "termwerk is running";
@@ -644,7 +644,7 @@ public enum Behavior implements XMLPrefsSave {
             return XMLPrefsSave.TEXT;
         }
     },
-    tui_notification_click_cmd {
+    termwerk_notification_click_cmd {
         @Override
         public String defaultValue() {
             return "";
@@ -660,7 +660,7 @@ public enum Behavior implements XMLPrefsSave {
             return XMLPrefsSave.TEXT;
         }
     },
-    tui_notification_click_showhome {
+    termwerk_notification_click_showhome {
         @Override
         public String defaultValue() {
             return "true";
@@ -676,7 +676,7 @@ public enum Behavior implements XMLPrefsSave {
             return XMLPrefsSave.BOOLEAN;
         }
     },
-    tui_notification_lastcmds_size {
+    termwerk_notification_lastcmds_size {
         @Override
         public String defaultValue() {
             return "5";
@@ -692,7 +692,7 @@ public enum Behavior implements XMLPrefsSave {
             return XMLPrefsSave.INTEGER;
         }
     },
-    tui_notification_lastcmds_updown {
+    termwerk_notification_lastcmds_updown {
         @Override
         public String defaultValue() {
             return "true";
@@ -708,7 +708,7 @@ public enum Behavior implements XMLPrefsSave {
             return XMLPrefsSave.BOOLEAN;
         }
     },
-    tui_notification_priority {
+    termwerk_notification_priority {
         @Override
         public String defaultValue() {
             return "0";
@@ -884,7 +884,7 @@ public enum Behavior implements XMLPrefsSave {
             return XMLPrefsSave.TEXT;
         }
     },
-    tui_notification_time_color {
+    termwerk_notification_time_color {
         @Override
         public String defaultValue() {
             return Theme.time_color.defaultValue();
@@ -900,7 +900,7 @@ public enum Behavior implements XMLPrefsSave {
             return XMLPrefsSave.COLOR;
         }
     },
-    tui_notification_input_color {
+    termwerk_notification_input_color {
         @Override
         public String defaultValue() {
             return Theme.input_color.defaultValue();
@@ -924,7 +924,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "Where the weather is for: latitude and longitude separated by a comma, like 59.33,18.06";
+            return "Where the weather is for: latitude and longitude separated by a comma, like 59.33,18.06. The command \"weather\" has a list to pick from; by default it's wherever the phone is";
         }
 
         @Override
@@ -1068,7 +1068,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "The weather update time in seconds. This can only be used if you\'re using a custom weather key";
+            return "How often the weather is updated, in seconds";
         }
 
         @Override
@@ -1090,38 +1090,6 @@ public enum Behavior implements XMLPrefsSave {
         @Override
         public String type() {
             return XMLPrefsSave.BOOLEAN;
-        }
-    },
-    location_update_mintime {
-        @Override
-        public String defaultValue() {
-            return "20";
-        }
-
-        @Override
-        public String info() {
-            return "The amount of time between two location updates (in minutes, must be an integer value)";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.INTEGER;
-        }
-    },
-    location_update_mindistance {
-        @Override
-        public String defaultValue() {
-            return "500";
-        }
-
-        @Override
-        public String info() {
-            return "The minimum distance (in meters) to get a location update";
-        }
-
-        @Override
-        public String type() {
-            return XMLPrefsSave.INTEGER;
         }
     },
     show_weather_updates {

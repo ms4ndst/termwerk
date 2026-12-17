@@ -9,7 +9,7 @@ import java.io.FileOutputStream;
 import java.io.FilenameFilter;
 import java.io.IOException;
 
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 public class FileManager {
 
@@ -18,7 +18,7 @@ public class FileManager {
     public static final int IOERROR = 12;
 
     private static final String ASTERISK = "*";
-    private static final String DOT = Tuils.DOT;
+    private static final String DOT = Utils.DOT;
 
     public static String writeOn(File file, String text) {
         try {
@@ -42,7 +42,7 @@ public class FileManager {
             return FileManager.ISDIRECTORY;
         }
 
-        Intent intent = Tuils.openFile(c, file);
+        Intent intent = Utils.openFile(c, file);
 
         c.startActivity(intent);
         return 0;
@@ -192,7 +192,7 @@ public class FileManager {
 
         @Override
         public boolean accept(File dir, String filename) {
-            int dot = filename.lastIndexOf(Tuils.DOT);
+            int dot = filename.lastIndexOf(Utils.DOT);
             if(dot == -1) {
                 return false;
             }
@@ -212,7 +212,7 @@ public class FileManager {
 
         @Override
         public boolean accept(File dir, String filename) {
-            int dot = filename.lastIndexOf(Tuils.DOT);
+            int dot = filename.lastIndexOf(Utils.DOT);
             if(dot == -1) {
                 return false;
             }

@@ -10,7 +10,7 @@ import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.commands.CommandAbstraction;
 import ohi.andre.consolelauncher.commands.ExecutePack;
 import ohi.andre.consolelauncher.commands.main.MainPack;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 public class help implements CommandAbstraction {
 
@@ -19,7 +19,7 @@ public class help implements CommandAbstraction {
         MainPack info = (MainPack) pack;
         CommandAbstraction cmd = info.get(CommandAbstraction.class);
         int res = cmd == null ? R.string.output_commandnotfound : cmd.helpRes();
-        return "Priority: " + info.cmdPrefs.getPriority(cmd) + Tuils.NEWLINE + info.res.getString(res);
+        return "Priority: " + info.cmdPrefs.getPriority(cmd) + Utils.NEWLINE + info.res.getString(res);
     }
 
     @Override
@@ -42,13 +42,13 @@ public class help implements CommandAbstraction {
         MainPack info = (MainPack) pack;
         List<String> toPrint = new ArrayList<>(Arrays.asList(info.commandGroup.getCommandNames()));
 
-        Collections.sort(toPrint, Tuils::alphabeticCompare);
+        Collections.sort(toPrint, Utils::alphabeticCompare);
 
-        Tuils.addPrefix(toPrint, Tuils.DOUBLE_SPACE);
-        Tuils.addSeparator(toPrint, Tuils.TRIBLE_SPACE);
-        Tuils.insertHeaders(toPrint, true);
+        Utils.addPrefix(toPrint, Utils.DOUBLE_SPACE);
+        Utils.addSeparator(toPrint, Utils.TRIBLE_SPACE);
+        Utils.insertHeaders(toPrint, true);
 
-        return Tuils.toPlanString(toPrint, "");
+        return Utils.toPlanString(toPrint, "");
     }
 
     @Override

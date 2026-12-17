@@ -12,7 +12,7 @@ import ohi.andre.consolelauncher.commands.CommandAbstraction;
 import ohi.andre.consolelauncher.commands.ExecutePack;
 import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by francescoandreuzzi on 27/03/2018.
@@ -93,7 +93,7 @@ public class volume extends ParamCommand {
             String[] labels = {"Voice call", "System", "Ring", "Media", "Alarm", "Notifications"};
 
             private void appendInfo(StringBuilder builder, AudioManager manager, int stream) {
-                builder.append(labels[stream]).append(":").append(Tuils.SPACE).append(manager.getStreamVolume(stream) * 100 / manager.getStreamMaxVolume(stream)).append("%").append(Tuils.NEWLINE);
+                builder.append(labels[stream]).append(":").append(Utils.SPACE).append(manager.getStreamVolume(stream) * 100 / manager.getStreamMaxVolume(stream)).append("%").append(Utils.NEWLINE);
             }
 
             @Override
@@ -151,7 +151,7 @@ public class volume extends ParamCommand {
 
         @Override
         public String label() {
-            return Tuils.MINUS + name();
+            return Utils.MINUS + name();
         }
 
         @Override

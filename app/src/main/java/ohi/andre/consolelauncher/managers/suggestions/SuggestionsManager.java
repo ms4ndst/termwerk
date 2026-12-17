@@ -20,7 +20,7 @@ import it.andreuzzi.comparestring2.StringableObject;
 import it.andreuzzi.comparestring2.algs.interfaces.Algorithm;
 import ohi.andre.consolelauncher.commands.Command;
 import ohi.andre.consolelauncher.commands.CommandAbstraction;
-import ohi.andre.consolelauncher.commands.CommandTuils;
+import ohi.andre.consolelauncher.commands.CommandUtils;
 import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.Param;
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
@@ -40,7 +40,7 @@ import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
 import ohi.andre.consolelauncher.managers.xml.options.Suggestions;
 import ohi.andre.consolelauncher.terminal.TerminalState;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by francescoandreuzzi on 25/12/15.
@@ -49,8 +49,8 @@ public class SuggestionsManager {
 
     public static final String SINGLE_QUOTE = "'", DOUBLE_QUOTES = "\"";
 
-    private final String[] SPLITTERS = {Tuils.SPACE};
-    private final String[] FILE_SPLITTERS = {Tuils.SPACE, "-", "_"};
+    private final String[] SPLITTERS = {Utils.SPACE};
+    private final String[] FILE_SPLITTERS = {Utils.SPACE, "-", "_"};
     private final String[] XML_PREFS_SPLITTERS = {"_"};
 
     private final boolean showAliasDefault, clickToLaunch, showAppsGpDefault, doubleSpaceFirstSuggestion;
@@ -109,7 +109,7 @@ public class SuggestionsManager {
             int type = Integer.parseInt(m.group(1));
 
             if(type >= indexes.length) {
-                Tuils.sendOutput(ThemeEngine.errorColor(), pack.context, "Invalid suggestion type: " + type);
+                Utils.sendOutput(ThemeEngine.errorColor(), pack.context, "Invalid suggestion type: " + type);
 
                 indexes = null;
                 counts = null;
@@ -137,7 +137,7 @@ public class SuggestionsManager {
             int type = Integer.parseInt(m.group(1));
 
             if(type >= noInputIndexes.length) {
-                Tuils.sendOutput(ThemeEngine.errorColor(), pack.context, "Invalid suggestion type: " + type);
+                Utils.sendOutput(ThemeEngine.errorColor(), pack.context, "Invalid suggestion type: " + type);
 
                 noInputIndexes = null;
                 noInputCounts = null;
@@ -263,21 +263,21 @@ public class SuggestionsManager {
                 String[] split = input.split(multipleCmdSeparator);
 
 //                not using it
-                if(split.length == 1) mTerminalAdapter.setInput(text + (addSpace ? Tuils.SPACE : Tuils.EMPTYSTRING), suggestion.object);
+                if(split.length == 1) mTerminalAdapter.setInput(text + (addSpace ? Utils.SPACE : Utils.EMPTYSTRING), suggestion.object);
 
 //                yes
                 else {
-                    split[split.length - 1] = Tuils.EMPTYSTRING;
+                    split[split.length - 1] = Utils.EMPTYSTRING;
 
-                    String beforeInputs = Tuils.EMPTYSTRING;
+                    String beforeInputs = Utils.EMPTYSTRING;
                     for(int count = 0; count < split.length - 1; count++) {
                         beforeInputs = beforeInputs + split[count] + multipleCmdSeparator;
                     }
 
-                    mTerminalAdapter.setInput(beforeInputs + text + (addSpace ? Tuils.SPACE : Tuils.EMPTYSTRING), suggestion.object);
+                    mTerminalAdapter.setInput(beforeInputs + text + (addSpace ? Utils.SPACE : Utils.EMPTYSTRING), suggestion.object);
                 }
             } else {
-                mTerminalAdapter.setInput(text + (addSpace ? Tuils.SPACE : Tuils.EMPTYSTRING), suggestion.object);
+                mTerminalAdapter.setInput(text + (addSpace ? Utils.SPACE : Utils.EMPTYSTRING), suggestion.object);
             }
         }
 
@@ -301,16 +301,16 @@ public class SuggestionsManager {
                     if(split.length > 0) lastInput = split[split.length - 1];
                 }
 
-                int lastSpace = lastInput.lastIndexOf(Tuils.SPACE);
-                String before = lastSpace == -1 ? Tuils.EMPTYSTRING : lastInput.substring(0, lastSpace);
+                int lastSpace = lastInput.lastIndexOf(Utils.SPACE);
+                String before = lastSpace == -1 ? Utils.EMPTYSTRING : lastInput.substring(0, lastSpace);
                 String lastWord = lastInput.substring(lastSpace + 1);
 
                 final List<Suggestion> suggestions;
                 try {
                     suggestions = getSuggestions(before, lastWord);
                 } catch (Exception e) {
-                    Tuils.log(e);
-                    Tuils.toFile(e);
+                    Utils.log(e);
+                    Utils.toFile(e);
                     return;
                 }
 
@@ -387,7 +387,7 @@ public class SuggestionsManager {
 //                check if this is a command
                 Command cmd = null;
                 try {
-                    cmd = CommandTuils.parse(beforeLastSpace , pack);
+                    cmd = CommandUtils.parse(beforeLastSpace , pack);
                 } catch (Exception e) {}
 
                 if (cmd != null) {
@@ -405,7 +405,7 @@ public class SuggestionsManager {
                     }
 
                 } else {
-                    String[] split = rmQuotes.matcher(beforeLastSpace).replaceAll(Tuils.EMPTYSTRING).split(Tuils.SPACE);
+                    String[] split = rmQuotes.matcher(beforeLastSpace).replaceAll(Utils.EMPTYSTRING).split(Utils.SPACE);
                     boolean isShellCmd = false;
                     for(String s : split) {
                         if(needsFileSuggestion(s)) {
@@ -415,10 +415,10 @@ public class SuggestionsManager {
                     }
 
                     if(isShellCmd) {
-                        suggestFile(pack, suggestionList, Tuils.EMPTYSTRING, beforeLastSpace );
+                        suggestFile(pack, suggestionList, Utils.EMPTYSTRING, beforeLastSpace );
                     } else {
 //                        ==> app
-                        if(!suggestAppInsideGroup(pack, suggestionList, Tuils.EMPTYSTRING, beforeLastSpace , false)) suggestApp(pack, suggestionList, beforeLastSpace  + Tuils.SPACE, Tuils.EMPTYSTRING);
+                        if(!suggestAppInsideGroup(pack, suggestionList, Utils.EMPTYSTRING, beforeLastSpace , false)) suggestApp(pack, suggestionList, beforeLastSpace  + Utils.SPACE, Utils.EMPTYSTRING);
                     }
 
                 }
@@ -433,7 +433,7 @@ public class SuggestionsManager {
 //                lastword > 0 && beforeLastSpace  > 0
                 Command cmd = null;
                 try {
-                    cmd = CommandTuils.parse(beforeLastSpace , pack);
+                    cmd = CommandUtils.parse(beforeLastSpace , pack);
                 } catch (Exception e) {}
 
                 if (cmd != null) {
@@ -446,7 +446,7 @@ public class SuggestionsManager {
                     } else suggestArgs(pack, cmd.nextArg(), suggestionList, lastWord, beforeLastSpace );
                 } else {
 
-                    String[] split = beforeLastSpace .replaceAll("['\"]", Tuils.EMPTYSTRING).split(Tuils.SPACE);
+                    String[] split = beforeLastSpace .replaceAll("['\"]", Utils.EMPTYSTRING).split(Utils.SPACE);
                     boolean isShellCmd = false;
                     for(String s : split) {
                         if(needsFileSuggestion(s)) {
@@ -458,7 +458,7 @@ public class SuggestionsManager {
                     if(isShellCmd) {
                         suggestFile(pack, suggestionList, lastWord, beforeLastSpace );
                     } else {
-                        if(!suggestAppInsideGroup(pack, suggestionList, lastWord, beforeLastSpace , false)) suggestApp(pack, suggestionList, beforeLastSpace  + Tuils.SPACE + lastWord, Tuils.EMPTYSTRING);
+                        if(!suggestAppInsideGroup(pack, suggestionList, lastWord, beforeLastSpace , false)) suggestApp(pack, suggestionList, beforeLastSpace  + Utils.SPACE + lastWord, Utils.EMPTYSTRING);
                     }
                 }
 
@@ -466,7 +466,7 @@ public class SuggestionsManager {
             } else {
                 suggestCommand(pack, suggestionList, lastWord, beforeLastSpace );
                 suggestAlias(pack.aliasManager, suggestionList, lastWord);
-                suggestApp(pack, suggestionList, lastWord, Tuils.EMPTYSTRING);
+                suggestApp(pack, suggestionList, lastWord, Utils.EMPTYSTRING);
                 suggestAppGroup(pack, suggestionList, lastWord, beforeLastSpace );
             }
         }
@@ -491,7 +491,7 @@ public class SuggestionsManager {
             names = setting == null ? null : setting.choices();
             if(names != null) {
                 for(String name : names) {
-                    if(name.startsWith(lastWord)) suggestions.add(new Suggestion(Tuils.toPlanString(words, Tuils.SPACE), name, clickToLaunch, Suggestion.TYPE_BOOLEAN));
+                    if(name.startsWith(lastWord)) suggestions.add(new Suggestion(Utils.toPlanString(words, Utils.SPACE), name, clickToLaunch, Suggestion.TYPE_BOOLEAN));
                 }
                 return true;
             }
@@ -499,8 +499,8 @@ public class SuggestionsManager {
         if(names == null) return false;
 
         comparator.noInput = false;
-        String command = words[0] + Tuils.SPACE + words[1];
-        String typed = ((words.length > 2 ? words[2] + Tuils.SPACE : Tuils.EMPTYSTRING) + lastWord).trim();
+        String command = words[0] + Utils.SPACE + words[1];
+        String typed = ((words.length > 2 ? words[2] + Utils.SPACE : Utils.EMPTYSTRING) + lastWord).trim();
         if(typed.length() == 0) {
             for(String name : names) suggestions.add(new Suggestion(command, name, clickToLaunch, Suggestion.TYPE_BOOLEAN));
         } else {
@@ -528,13 +528,13 @@ public class SuggestionsManager {
         if(lastWord == null || lastWord.length() == 0) {
             for(AliasManager.Alias a : aliasManager.getAliases(true)) {
                 if (canInsert-- == 0) return;
-                suggestions.add(new Suggestion(Tuils.EMPTYSTRING, a.name, clickToLaunch && !a.isParametrized, Suggestion.TYPE_ALIAS));
+                suggestions.add(new Suggestion(Utils.EMPTYSTRING, a.name, clickToLaunch && !a.isParametrized, Suggestion.TYPE_ALIAS));
             }
             return;
         }
 
         for(Fuzzy.Ranked<AliasManager.Alias> r : Fuzzy.top(lastWord, aliasManager.getAliases(true), canInsert, a -> a.name)) {
-            suggestions.add(new Suggestion(Tuils.EMPTYSTRING, r.item.name, clickToLaunch && !r.item.isParametrized, Suggestion.TYPE_ALIAS).matching(r.match));
+            suggestions.add(new Suggestion(Utils.EMPTYSTRING, r.item.name, clickToLaunch && !r.item.isParametrized, Suggestion.TYPE_ALIAS).matching(r.match));
         }
     }
 
@@ -648,8 +648,8 @@ public class SuggestionsManager {
 
 //            if it's ../../
             if (!afterLastSpaceNotEndsWithSeparator) {
-                String total = beforeLastSpace + Tuils.SPACE + afterLastSpace;
-                int quotesCount = total.length() - total.replace(DOUBLE_QUOTES, Tuils.EMPTYSTRING).replace(SINGLE_QUOTE, Tuils.EMPTYSTRING).length();
+                String total = beforeLastSpace + Utils.SPACE + afterLastSpace;
+                int quotesCount = total.length() - total.replace(DOUBLE_QUOTES, Utils.EMPTYSTRING).replace(SINGLE_QUOTE, Utils.EMPTYSTRING).length();
 
                 if(quotesCount > 0) {
                     int singleQIndex = total.lastIndexOf(SINGLE_QUOTE);
@@ -671,7 +671,7 @@ public class SuggestionsManager {
 //            if it's ../..
             else {
                 String originalAfterLastSpace = afterLastSpace;
-                afterLastSpace = rmQuotes.matcher(afterLastSpace).replaceAll(Tuils.EMPTYSTRING);
+                afterLastSpace = rmQuotes.matcher(afterLastSpace).replaceAll(Utils.EMPTYSTRING);
 
                 int index = afterLastSpace.lastIndexOf(File.separator);
                 FileManager.DirInfo dirInfo = FileManager.cd(info.currentDirectory, afterLastSpace.substring(0,index));
@@ -699,7 +699,7 @@ public class SuggestionsManager {
             return;
         }
 
-        String temp = rmQuotes.matcher(afterLastSeparator).replaceAll(Tuils.EMPTYSTRING);
+        String temp = rmQuotes.matcher(afterLastSeparator).replaceAll(Utils.EMPTYSTRING);
 
         int counter = addMatches(temp, files, suggestions, beforeLastSpace, suggestionsPerCategory, false, Suggestion.TYPE_FILE, afterLastSpaceWithoutALS);
         if(counter > 0) return;
@@ -747,7 +747,7 @@ public class SuggestionsManager {
                 suggestions.add(new Suggestion(beforeLastSpace , s, false, Suggestion.TYPE_FILE, afterLastSpaceHolder));
             }
         } catch (NullPointerException e) {
-            Tuils.log(e);
+            Utils.log(e);
         }
     }
 
@@ -948,29 +948,29 @@ public class SuggestionsManager {
     private boolean suggestAppInsideGroup(MainPack pack, List<Suggestion> suggestions, String afterLastSpace, String beforeLastSpace, boolean keepGroupName) {
         int index = -1;
 
-        String app = Tuils.EMPTYSTRING;
+        String app = Utils.EMPTYSTRING;
 
-        if(!beforeLastSpace.contains(Tuils.SPACE)) {
-            index = Tuils.find(beforeLastSpace , pack.appsManager.groups);
+        if(!beforeLastSpace.contains(Utils.SPACE)) {
+            index = Utils.find(beforeLastSpace , pack.appsManager.groups);
             app = afterLastSpace;
-            if(!keepGroupName) beforeLastSpace  = Tuils.EMPTYSTRING;
+            if(!keepGroupName) beforeLastSpace  = Utils.EMPTYSTRING;
         } else {
-            String[] split = beforeLastSpace.split(Tuils.SPACE);
+            String[] split = beforeLastSpace.split(Utils.SPACE);
             for(int count = 0; count < split.length; count++) {
-                index = Tuils.find(split[count], pack.appsManager.groups);
+                index = Utils.find(split[count], pack.appsManager.groups);
                 if(index != -1) {
 
-                    beforeLastSpace = Tuils.EMPTYSTRING;
+                    beforeLastSpace = Utils.EMPTYSTRING;
                     for(int i = 0; (keepGroupName ? i <= count : i < count); i++) {
-                        beforeLastSpace = beforeLastSpace + split[i] + Tuils.SPACE;
+                        beforeLastSpace = beforeLastSpace + split[i] + Utils.SPACE;
                     }
                     beforeLastSpace = beforeLastSpace.trim();
 
                     count += 1;
                     for(; count < split.length; count++) {
-                        app = app + split[count] + Tuils.SPACE;
+                        app = app + split[count] + Utils.SPACE;
                     }
-                    if(afterLastSpace != null) app = app + Tuils.SPACE + afterLastSpace;
+                    if(afterLastSpace != null) app = app + Utils.SPACE + afterLastSpace;
                     app = app.trim();
 
                     break;
@@ -1097,29 +1097,29 @@ public class SuggestionsManager {
 
                 if(c.numbers.size() <= c.getSelectedNumber()) c.setSelectedNumber(0);
 
-                return textBefore + Tuils.SPACE + c.numbers.get(c.getSelectedNumber());
+                return textBefore + Utils.SPACE + c.numbers.get(c.getSelectedNumber());
             } else if(type == Suggestion.TYPE_PERMANENT) {
                 return text;
             } else if(type == Suggestion.TYPE_FILE) {
                 String lastWord = object == null ? null : (String) object;
                 if(lastWord == null) {
-                    lastWord = Tuils.EMPTYSTRING;
+                    lastWord = Utils.EMPTYSTRING;
                 }
 
                 boolean textIsSpecial = (text.equals(File.separator) || text.equals(DOUBLE_QUOTES) || text.equals(SINGLE_QUOTE));
                 boolean appendLastWord = lastWord.endsWith(File.separator) || textIsSpecial;
 
                 return textBefore +
-                        Tuils.SPACE +
-                        (appendLastWord ? lastWord : Tuils.EMPTYSTRING) +
-                        (appendQuotesBeforeFile && !appendLastWord ? SINGLE_QUOTE : Tuils.EMPTYSTRING) +
+                        Utils.SPACE +
+                        (appendLastWord ? lastWord : Utils.EMPTYSTRING) +
+                        (appendQuotesBeforeFile && !appendLastWord ? SINGLE_QUOTE : Utils.EMPTYSTRING) +
                         text;
             }
 
             if(textBefore == null || textBefore.length() == 0) {
                 return text;
             } else {
-                return textBefore + Tuils.SPACE + text;
+                return textBefore + Utils.SPACE + text;
             }
         }
 

@@ -17,7 +17,7 @@ import ohi.andre.consolelauncher.R
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager
 import ohi.andre.consolelauncher.managers.xml.classes.XMLPrefsSave
 import ohi.andre.consolelauncher.managers.xml.options.Theme
-import ohi.andre.consolelauncher.tuils.GenericFileProvider
+import ohi.andre.consolelauncher.utils.GenericFileProvider
 import java.io.File
 import java.io.OutputStream
 import java.util.zip.ZipEntry

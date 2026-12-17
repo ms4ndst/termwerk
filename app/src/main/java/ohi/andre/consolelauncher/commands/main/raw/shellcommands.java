@@ -13,7 +13,7 @@ import java.util.Set;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.commands.CommandAbstraction;
 import ohi.andre.consolelauncher.commands.ExecutePack;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by francescoandreuzzi on 19/04/16.
@@ -25,13 +25,13 @@ public class shellcommands implements CommandAbstraction {
         Collection<String> cmds = getOSCommands();
         List<String> commands = new ArrayList<>(cmds);
 
-        Collections.sort(commands, Tuils::alphabeticCompare);
+        Collections.sort(commands, Utils::alphabeticCompare);
 
-        Tuils.addPrefix(commands, Tuils.DOUBLE_SPACE);
-        Tuils.addSeparator(commands, Tuils.SPACE);
-        Tuils.insertHeaders(commands, true);
+        Utils.addPrefix(commands, Utils.DOUBLE_SPACE);
+        Utils.addSeparator(commands, Utils.SPACE);
+        Utils.insertHeaders(commands, true);
 
-        return Tuils.toPlanString(commands, Tuils.EMPTYSTRING);
+        return Utils.toPlanString(commands, Utils.EMPTYSTRING);
     }
 
     private final String[] path = {

@@ -5,7 +5,8 @@ import android.content.Intent;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.commands.CommandAbstraction;
 import ohi.andre.consolelauncher.commands.ExecutePack;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Links;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by francescoandreuzzi on 10/07/2017.
@@ -13,11 +14,9 @@ import ohi.andre.consolelauncher.tuils.Tuils;
 
 public class tutorial implements CommandAbstraction {
 
-    final String url = "https://github.com/fandreuz/TUI-ConsoleLauncher/wiki";
-
     @Override
     public String exec(ExecutePack pack) throws Exception {
-        Intent intent = Tuils.webPage(url);
+        Intent intent = Utils.webPage(Links.README);
         if(intent != null) pack.context.startActivity(intent);
         return null;
     }

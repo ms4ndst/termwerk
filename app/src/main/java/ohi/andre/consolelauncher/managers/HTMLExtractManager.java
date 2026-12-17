@@ -42,8 +42,8 @@ import ohi.andre.consolelauncher.UIManager;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
 import ohi.andre.consolelauncher.managers.xml.options.Theme;
-import ohi.andre.consolelauncher.tuils.LongClickableSpan;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.LongClickableSpan;
+import ohi.andre.consolelauncher.utils.Utils;
 import okhttp3.CacheControl;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -102,21 +102,21 @@ public class HTMLExtractManager {
                     if(tag.equals(StoreableValue.Type.format.name())) {
                         for(int c = 0; c < formats.size(); c++) {
                             if(formats.get(c).id == id) {
-                                Tuils.sendOutput(context, R.string.id_already);
+                                Utils.sendOutput(context, R.string.id_already);
                                 return;
                             }
                         }
                     } else {
                         for(int c = 0; c < xpaths.size(); c++) {
                             if(xpaths.get(c).id == id) {
-                                Tuils.sendOutput(context, R.string.id_already);
+                                Utils.sendOutput(context, R.string.id_already);
                                 return;
                             }
                         }
 
                         for(int c = 0; c < jsons.size(); c++) {
                             if(jsons.get(c).id == id) {
-                                Tuils.sendOutput(context, R.string.id_already);
+                                Utils.sendOutput(context, R.string.id_already);
                                 return;
                             }
                         }
@@ -160,7 +160,7 @@ public class HTMLExtractManager {
                         }
                     }
 
-                    if(!check) Tuils.sendOutput(context, R.string.id_notfound);
+                    if(!check) Utils.sendOutput(context, R.string.id_notfound);
                 } else if(action.equals(ACTION_EDIT)) {
                     int id = intent.getIntExtra(ID, Integer.MAX_VALUE);
                     String newExpression = intent.getStringExtra(XMLPrefsManager.VALUE_ATTRIBUTE);
@@ -187,7 +187,7 @@ public class HTMLExtractManager {
                         }
                     }
 
-                    Tuils.sendOutput(context, R.string.id_notfound);
+                    Utils.sendOutput(context, R.string.id_notfound);
                 } else if(action.equals(ACTION_LS)) {
                     String tag = intent.getStringExtra(TAG_NAME);
 
@@ -198,37 +198,37 @@ public class HTMLExtractManager {
                         values = getListFromType(p);
 
                         for(StoreableValue v : values) {
-                            builder.append("- ID: ").append(v.id).append(" -> ").append(v.value).append(Tuils.NEWLINE);
+                            builder.append("- ID: ").append(v.id).append(" -> ").append(v.value).append(Utils.NEWLINE);
                         }
                     } catch (Exception e) {
-                        builder.append("XPaths:").append(Tuils.NEWLINE);
-                        if(xpaths.size() == 0) builder.append("[]").append(Tuils.NEWLINE);
+                        builder.append("XPaths:").append(Utils.NEWLINE);
+                        if(xpaths.size() == 0) builder.append("[]").append(Utils.NEWLINE);
                         else {
                             for(StoreableValue v : xpaths) {
-                                builder.append(Tuils.DOUBLE_SPACE).append("- ID: ").append(v.id).append(" -> ").append(v.value).append(Tuils.NEWLINE);
+                                builder.append(Utils.DOUBLE_SPACE).append("- ID: ").append(v.id).append(" -> ").append(v.value).append(Utils.NEWLINE);
                             }
                         }
 
-                        builder.append("JsonPaths:").append(Tuils.NEWLINE);
-                        if(jsons.size() == 0) builder.append("[]").append(Tuils.NEWLINE);
+                        builder.append("JsonPaths:").append(Utils.NEWLINE);
+                        if(jsons.size() == 0) builder.append("[]").append(Utils.NEWLINE);
                         else {
                             for(StoreableValue v : jsons) {
-                                builder.append(Tuils.DOUBLE_SPACE).append("- ID: ").append(v.id).append(" -> ").append(v.value).append(Tuils.NEWLINE);
+                                builder.append(Utils.DOUBLE_SPACE).append("- ID: ").append(v.id).append(" -> ").append(v.value).append(Utils.NEWLINE);
                             }
                         }
 
-                        builder.append("Formats:").append(Tuils.NEWLINE);
-                        if(formats.size() == 0) builder.append("[]").append(Tuils.NEWLINE);
+                        builder.append("Formats:").append(Utils.NEWLINE);
+                        if(formats.size() == 0) builder.append("[]").append(Utils.NEWLINE);
                         else {
                             for(StoreableValue v : formats) {
-                                builder.append(Tuils.DOUBLE_SPACE).append("- ID: ").append(v.id).append(" -> ").append(v.value).append(Tuils.NEWLINE);
+                                builder.append(Utils.DOUBLE_SPACE).append("- ID: ").append(v.id).append(" -> ").append(v.value).append(Utils.NEWLINE);
                             }
                         }
                     }
 
                     String text = builder.toString().trim();
                     if(text.length() == 0) text = "[]";
-                    Tuils.sendOutput(context, text);
+                    Utils.sendOutput(context, text);
                 } else if(action.equals(ACTION_QUERY)) {
                     String website = intent.getStringExtra(XMLPrefsManager.VALUE_ATTRIBUTE);
                     boolean weatherArea = intent.getBooleanExtra(WEATHER_AREA, false);
@@ -251,7 +251,7 @@ public class HTMLExtractManager {
                             }
 
                             if(format == null) {
-                                Tuils.sendOutput(context, context.getString(R.string.id_notfound) + ": " + formatId + "(" + StoreableValue.Type.format.name() + ")");
+                                Utils.sendOutput(context, context.getString(R.string.id_notfound) + ": " + formatId + "(" + StoreableValue.Type.format.name() + ")");
                             }
                         }
                     }
@@ -277,7 +277,7 @@ public class HTMLExtractManager {
                         }
 
                         if(path == null) {
-                            Tuils.sendOutput(context, context.getString(R.string.id_notfound) + ": " + pathId);
+                            Utils.sendOutput(context, context.getString(R.string.id_notfound) + ": " + pathId);
                             return;
                         }
                     }
@@ -315,10 +315,10 @@ public class HTMLExtractManager {
         jsons = new ArrayList<>();
         formats = new ArrayList<>();
 
-        File file = new File(Tuils.getFolder(), PATH);
+        File file = new File(Utils.getFolder(), PATH);
         
         // Copy default HTML extract file from assets if it doesn't exist
-        Tuils.copyAssetFileIfNeeded(context, PATH, file);
+        Utils.copyAssetFileIfNeeded(context, PATH, file);
         
         if(!file.exists()) {
             resetFile(file, NAME);
@@ -328,14 +328,14 @@ public class HTMLExtractManager {
         try {
             o = XMLPrefsManager.buildDocument(file, NAME);
             if(o == null) {
-                Tuils.sendXMLParseError(context, PATH);
+                Utils.sendXMLParseError(context, PATH);
                 return;
             }
         } catch (SAXParseException e) {
-            Tuils.sendXMLParseError(context, PATH, e);
+            Utils.sendXMLParseError(context, PATH, e);
             return;
         } catch (Exception e) {
-            Tuils.log(e);
+            Utils.log(e);
             return;
         }
 
@@ -373,7 +373,7 @@ public class HTMLExtractManager {
             public void run() {
                 super.run();
 
-                if (!Tuils.hasInternetAccess()) {
+                if (!Utils.hasInternetAccess()) {
                     output(R.string.no_internet, context, weatherArea);
                     return;
                 }
@@ -393,7 +393,8 @@ public class HTMLExtractManager {
 
                         return;
                     } else if(!response.isSuccessful()) {
-                        String message = context.getString(R.string.internet_error) + Tuils.SPACE + response.code();
+                        String message = weatherArea && response.code() == Smhi.OUTSIDE ? context.getString(R.string.weather_outside) :
+                                context.getString(R.string.internet_error) + Utils.SPACE + response.code();
 
                         if(weatherArea) {
                             Intent i = new Intent(UIManager.ACTION_WEATHER);
@@ -408,12 +409,12 @@ public class HTMLExtractManager {
 
                     InputStream inputStream = response.body().byteStream();
 
-                    CharSequence output = Tuils.span(Tuils.EMPTYSTRING, outputColor);
+                    CharSequence output = Utils.span(Utils.EMPTYSTRING, outputColor);
 
                     if(weatherArea) {
-                        String json = Tuils.inputStreamToString(inputStream);
+                        String json = Utils.inputStreamToString(inputStream);
 
-                        CharSequence o = Tuils.span(weatherFormat, weatherColor);
+                        CharSequence o = Utils.span(weatherFormat, weatherColor);
 
                         if(Smhi.isFor(url)) {
                             Smhi.Weather weather = Smhi.parse(json);
@@ -432,14 +433,14 @@ public class HTMLExtractManager {
                                 if("temp".equalsIgnoreCase(name) || "t".equalsIgnoreCase(name)) {
                                     double d = weather.getCelsius();
                                     if(converter != null && converter.length() > 0) {
-                                        try { d = Tuils.textCalculus(d, converter); } catch (Exception ex) { Tuils.log(ex); }
+                                        try { d = Utils.textCalculus(d, converter); } catch (Exception ex) { Utils.log(ex); }
                                     }
                                     value = String.format(java.util.Locale.US, "%.1f", d);
                                 } else if("main".equalsIgnoreCase(name) || "condition".equalsIgnoreCase(name) || "wsymb2".equalsIgnoreCase(name)) {
                                     value = weather.getSky();
                                 } else if("name".equalsIgnoreCase(name)) {
                                     // Use the location passed from UIManager
-                                    value = location != null ? location : Tuils.EMPTYSTRING;
+                                    value = location != null ? location : Utils.EMPTYSTRING;
                                 }
 
                                 if(value != null) {
@@ -463,7 +464,7 @@ public class HTMLExtractManager {
                         TagNode node = cleaner.clean(inputStream);
                         Object[] nodes = node.evaluateXPath(path);
                         if(nodes.length == 0) {
-                            Tuils.sendOutput(context, R.string.no_result);
+                            Utils.sendOutput(context, R.string.no_result);
                             return;
                         }
 
@@ -471,7 +472,7 @@ public class HTMLExtractManager {
                             node = (TagNode) nodes[c];
 
                             String f = format == null ? defaultFormat : format;
-                            CharSequence copy = Tuils.span(f, outputColor);
+                            CharSequence copy = Utils.span(f, outputColor);
 
                             copy = replaceAllAttributesString(copy, node.getAttributes().entrySet());
                             copy = replaceTagNameString(copy, node.getName(), node.getAttributes());
@@ -480,7 +481,7 @@ public class HTMLExtractManager {
                             copy = replaceLinkColorReplace(context, copy, url);
                             copy = removeDelimiter(copy);
 
-                            if(copy.toString().trim().length() > 0) output = TextUtils.concat(output, (c != 0 ? Tuils.NEWLINE + Tuils.NEWLINE : Tuils.EMPTYSTRING), copy);
+                            if(copy.toString().trim().length() > 0) output = TextUtils.concat(output, (c != 0 ? Utils.NEWLINE + Utils.NEWLINE : Utils.EMPTYSTRING), copy);
                         }
 
                         output(output, context, weatherArea, TerminalManager.CATEGORY_NO_COLOR);
@@ -491,7 +492,7 @@ public class HTMLExtractManager {
 //                            this should be a single JSON object
 
                             String f = format == null ? defaultFormat : format;
-                            CharSequence copy = Tuils.span(f, outputColor);
+                            CharSequence copy = Utils.span(f, outputColor);
 
                             copy = replaceAllAttributesObject(copy, ((Map) o).entrySet());
                             copy = replaceTagNameObject(copy, null, (Map<String, Object>) o);
@@ -508,7 +509,7 @@ public class HTMLExtractManager {
 
                             for(int c = 0; c < a.size(); c++) {
                                 String f = format == null ? defaultFormat : format;
-                                CharSequence copy = Tuils.span(f, outputColor);
+                                CharSequence copy = Utils.span(f, outputColor);
 
                                 LinkedHashMap<String,Object> m = (LinkedHashMap<String, Object>) a.get(c);
 
@@ -518,21 +519,21 @@ public class HTMLExtractManager {
                                 copy = replaceLinkColorReplace(context, copy, url);
                                 copy = removeDelimiter(copy);
 
-                                if(copy.toString().trim().length() > 0) output = TextUtils.concat(output, (c != 0 ? Tuils.NEWLINE + Tuils.NEWLINE : Tuils.EMPTYSTRING), copy);
+                                if(copy.toString().trim().length() > 0) output = TextUtils.concat(output, (c != 0 ? Utils.NEWLINE + Utils.NEWLINE : Utils.EMPTYSTRING), copy);
                             }
 
                             output(output, context, weatherArea, TerminalManager.CATEGORY_NO_COLOR);
                         } else if(o instanceof String) {
-                            output = Tuils.span(o.toString(), outputColor);
+                            output = Utils.span(o.toString(), outputColor);
                             output(output, context, weatherArea, TerminalManager.CATEGORY_NO_COLOR);
                         } else {
-                            Tuils.sendOutput(outputColor, context, o.toString());
+                            Utils.sendOutput(outputColor, context, o.toString());
                         }
                     }
                 } catch (Exception e) {
                     output(e.toString(), context, weatherArea);
-                    Tuils.toFile(e);
-                    Tuils.log(e);
+                    Utils.toFile(e);
+                    Utils.log(e);
                 }
             }
         }.start();
@@ -556,8 +557,8 @@ public class HTMLExtractManager {
             i.putExtra(XMLPrefsManager.VALUE_ATTRIBUTE, s);
             LocalBroadcastManager.getInstance(context.getApplicationContext()).sendBroadcast(i);
         } else {
-            if(category != Integer.MAX_VALUE) Tuils.sendOutput(context, s, category);
-            else Tuils.sendOutput(context, s);
+            if(category != Integer.MAX_VALUE) Utils.sendOutput(context, s, category);
+            else Utils.sendOutput(context, s);
         }
     }
 
@@ -599,7 +600,7 @@ public class HTMLExtractManager {
 
                 String temp = first;
                 temp = attributeName.matcher(temp).replaceAll(e.getKey());
-                temp = attributeValue.matcher(temp).replaceAll(Tuils.removeUnncesarySpaces(e.getValue().toString().trim()));
+                temp = attributeValue.matcher(temp).replaceAll(Utils.removeUnncesarySpaces(e.getValue().toString().trim()));
 
                 b.append(temp);
                 if(c != l.size() - 1) b.append(separator);
@@ -648,7 +649,7 @@ public class HTMLExtractManager {
 
                 String temp = first;
                 temp = attributeName.matcher(temp).replaceAll(e.getKey());
-                temp = attributeValue.matcher(temp).replaceAll(Tuils.removeUnncesarySpaces(e.getValue().trim()));
+                temp = attributeValue.matcher(temp).replaceAll(Utils.removeUnncesarySpaces(e.getValue().trim()));
 
                 b.append(temp);
                 if(c != l.size() - 1) b.append(separator);
@@ -684,14 +685,14 @@ public class HTMLExtractManager {
 
     public static CharSequence replaceNodeValue(CharSequence original, String nodeValue) {
         nodeValue = Jsoup.parse(nodeValue).text();
-        return TextUtils.replace(original, new String[] {nodeValuePattern}, new CharSequence[] {delimiterStart + Tuils.removeUnncesarySpaces(nodeValue).trim() + delimiterEnd});
+        return TextUtils.replace(original, new String[] {nodeValuePattern}, new CharSequence[] {delimiterStart + Utils.removeUnncesarySpaces(nodeValue).trim() + delimiterEnd});
     }
 
     public static CharSequence replaceNewline(CharSequence original) {
         int before;
         do {
             before = original.length();
-            original = TextUtils.replace(original, new String[] {Tuils.patternNewline.pattern()}, new CharSequence[] {Tuils.NEWLINE});;
+            original = TextUtils.replace(original, new String[] {Utils.patternNewline.pattern()}, new CharSequence[] {Utils.NEWLINE});;
         } while (original.length() < before);
 
         return original;
@@ -711,16 +712,16 @@ public class HTMLExtractManager {
 
 //    this is used to know where a group begins and when it ends
     static String delimiterStart = "@#&", delimiterEnd = new StringBuilder(delimiterStart).reverse().toString(), optionalValueSeparator;
-    static String[] delimiterArray = {delimiterStart, delimiterEnd}, delimiterReplacementArray = {Tuils.EMPTYSTRING, Tuils.EMPTYSTRING};
+    static String[] delimiterArray = {delimiterStart, delimiterEnd}, delimiterReplacementArray = {Utils.EMPTYSTRING, Utils.EMPTYSTRING};
 
     public static CharSequence replaceLinkColorReplace(Context context, CharSequence original, String url) {
         Matcher m = colorPattern.matcher(original);
         while(m.find()) {
             try {
                 int cl = Color.parseColor(m.group(1));
-                original = TextUtils.replace(original, new String[] {m.group()}, new CharSequence[] {Tuils.span(m.group(2), cl)});
+                original = TextUtils.replace(original, new String[] {m.group()}, new CharSequence[] {Utils.span(m.group(2), cl)});
             } catch (Exception e) {
-                Tuils.sendOutput(context, context.getString(R.string.output_invalidcolor) + ": " + m.group(1));
+                Utils.sendOutput(context, context.getString(R.string.output_invalidcolor) + ": " + m.group(1));
             }
         }
 
@@ -750,7 +751,7 @@ public class HTMLExtractManager {
 
             String[] groups = replaceGroups.split("]");
             for(int c = 0; c < groups.length; c++) {
-                groups[c] = groups[c].replaceAll("[\\[\\]]", Tuils.EMPTYSTRING);
+                groups[c] = groups[c].replaceAll("[\\[\\]]", Utils.EMPTYSTRING);
 
                 String[] split = groups[c].split(optionalValueSeparator);
                 if(split.length == 0) continue;
@@ -805,20 +806,20 @@ public class HTMLExtractManager {
         public static StoreableValue create(List<StoreableValue> values, Context context, String tag, String path, int id) {
             for(int c = 0; c < values.size(); c++) {
                 if(values.get(c).id == id) {
-                    Tuils.sendOutput(context, R.string.id_already);
+                    Utils.sendOutput(context, R.string.id_already);
                     return null;
                 }
             }
 
-            File file = new File(Tuils.getFolder(), PATH);
+            File file = new File(Utils.getFolder(), PATH);
             if(!file.exists()) {
                 resetFile(file, NAME);
             }
 
             String output = XMLPrefsManager.add(file, tag, new String[] {ID, XMLPrefsManager.VALUE_ATTRIBUTE}, new String[] {String.valueOf(id), path});
             if(output != null) {
-                if(output.length() > 0) Tuils.sendOutput(ThemeEngine.errorColor(), context, output);
-                else Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.output_error);
+                if(output.length() > 0) Utils.sendOutput(ThemeEngine.errorColor(), context, output);
+                else Utils.sendOutput(ThemeEngine.errorColor(), context, R.string.output_error);
                 return null;
             }
 
@@ -826,31 +827,31 @@ public class HTMLExtractManager {
         }
 
         public void remove(Context context) {
-            File file = new File(Tuils.getFolder(), PATH);
+            File file = new File(Utils.getFolder(), PATH);
             if(!file.exists()) {
                 resetFile(file, NAME);
             }
 
             String output = XMLPrefsManager.removeNode(file, type.name(), new String[] {ID}, new String[] {String.valueOf(id)});
             if(output != null) {
-                if(output.length() > 0) Tuils.sendOutput(ThemeEngine.errorColor(), context, output);
+                if(output.length() > 0) Utils.sendOutput(ThemeEngine.errorColor(), context, output);
                 else {
-                    Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.id_notfound);
+                    Utils.sendOutput(ThemeEngine.errorColor(), context, R.string.id_notfound);
                 }
             }
         }
 
         public void edit(Context context, String newExpression) {
-            File file = new File(Tuils.getFolder(), PATH);
+            File file = new File(Utils.getFolder(), PATH);
             if(!file.exists()) {
                 resetFile(file, NAME);
             }
 
             String output = XMLPrefsManager.set(file, type.name(), new String[] {ID}, new String[] {String.valueOf(id)}, new String[] {XMLPrefsManager.VALUE_ATTRIBUTE}, new String[] {newExpression}, false);
             if(output != null) {
-                if(output.length() > 0) Tuils.sendOutput(ThemeEngine.errorColor(), context, output);
+                if(output.length() > 0) Utils.sendOutput(ThemeEngine.errorColor(), context, output);
                 else {
-                    Tuils.sendOutput(ThemeEngine.errorColor(), context, R.string.id_notfound);
+                    Utils.sendOutput(ThemeEngine.errorColor(), context, R.string.id_notfound);
                 }
             } else {
                 this.value = newExpression;

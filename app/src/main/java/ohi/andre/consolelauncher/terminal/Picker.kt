@@ -63,10 +63,13 @@ class Picker(
 ) {
     class Row(
         val name: String,
-        val note: String? = null,
+        note: String? = null,
         val colors: (Boolean) -> TerminalColors? = { null },
         val typeface: (Context) -> Typeface? = { null },
-    )
+    ) {
+        /** What's beside the name. It may become known only later. */
+        var note by mutableStateOf(note)
+    }
 
     var selected by mutableIntStateOf(start.coerceIn(rows.indices))
         private set

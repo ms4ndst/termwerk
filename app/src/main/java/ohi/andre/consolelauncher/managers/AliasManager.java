@@ -25,7 +25,7 @@ import ohi.andre.consolelauncher.BuildConfig;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 public class AliasManager {
 
@@ -66,7 +66,7 @@ public class AliasManager {
                 } else if(action.equals(ACTION_RM)) {
                     remove(context, intent.getStringExtra(NAME));
                 } else if(action.equals(ACTION_LS)) {
-                    Tuils.sendOutput(context, printAliases());
+                    Utils.sendOutput(context, printAliases());
                 }
             }
         };
@@ -81,9 +81,9 @@ public class AliasManager {
     }
 
     public String printAliases() {
-        String output = Tuils.EMPTYSTRING;
+        String output = Utils.EMPTYSTRING;
         for (Alias a : aliases) {
-            output = output.concat(a.name + " --> " + a.value + Tuils.NEWLINE);
+            output = output.concat(a.name + " --> " + a.value + Utils.NEWLINE);
         }
 
         return output.trim();
@@ -94,17 +94,17 @@ public class AliasManager {
 //    [2] = residualString
     public String[] getAlias(String alias, boolean supportSpaces) {
         if(supportSpaces) {
-            String args = Tuils.EMPTYSTRING;
+            String args = Utils.EMPTYSTRING;
 
             String aliasValue = null;
             while (true) {
                 aliasValue = getALias(alias);
                 if(aliasValue != null) break;
                 else {
-                    int index = alias.lastIndexOf(Tuils.SPACE);
+                    int index = alias.lastIndexOf(Utils.SPACE);
                     if(index == -1) return new String[] {null, null, alias};
 
-                    args = alias.substring(index + 1) + Tuils.SPACE + args;
+                    args = alias.substring(index + 1) + Utils.SPACE + args;
                     args = args.trim();
                     alias = alias.substring(0,index);
                 }
@@ -112,7 +112,7 @@ public class AliasManager {
 
             return new String[] {aliasValue, alias, args};
         } else {
-            return new String[] {getALias(alias), alias, Tuils.EMPTYSTRING};
+            return new String[] {getALias(alias), alias, Utils.EMPTYSTRING};
         }
     }
 
@@ -163,7 +163,7 @@ public class AliasManager {
     private final Pattern pa = Pattern.compile("%a", Pattern.CASE_INSENSITIVE | Pattern.LITERAL);
     public String formatLabel(String aliasName, String aliasValue) {
         String a = aliasLabelFormat;
-        a = Tuils.patternNewline.matcher(a).replaceAll(Matcher.quoteReplacement(Tuils.NEWLINE));
+        a = Utils.patternNewline.matcher(a).replaceAll(Matcher.quoteReplacement(Utils.NEWLINE));
         a = pv.matcher(a).replaceAll(Matcher.quoteReplacement(aliasValue));
         a = pa.matcher(a).replaceAll(Matcher.quoteReplacement(aliasName));
         return a;
@@ -173,7 +173,7 @@ public class AliasManager {
         if(aliases != null) aliases.clear();
         else aliases = new ArrayList<>();
 
-        File root = Tuils.getFolder();
+        File root = Utils.getFolder();
         if(root == null) return;
 
         File file = new File(root, PATH);
@@ -188,7 +188,7 @@ public class AliasManager {
                 String[] splatted = line.split("=");
                 if(splatted.length < 2) continue;
 
-                String name, value = Tuils.EMPTYSTRING;
+                String name, value = Utils.EMPTYSTRING;
                 name = splatted[0];
 
                 for(int c = 1; c < splatted.length; c++) {
@@ -200,17 +200,17 @@ public class AliasManager {
                 value = value.trim();
 
                 if(name.equalsIgnoreCase(value)) {
-                    Tuils.sendOutput(ThemeEngine.errorColor(), context,
-                            context.getString(R.string.output_notaddingalias1) + Tuils.SPACE + name + Tuils.SPACE + context.getString(R.string.output_notaddingalias2));
-                } else if(value.startsWith(name + Tuils.SPACE)) {
-                    Tuils.sendOutput(ThemeEngine.errorColor(), context,
-                            context.getString(R.string.output_notaddingalias1) + Tuils.SPACE + name + Tuils.SPACE + context.getString(R.string.output_notaddingalias3));
+                    Utils.sendOutput(ThemeEngine.errorColor(), context,
+                            context.getString(R.string.output_notaddingalias1) + Utils.SPACE + name + Utils.SPACE + context.getString(R.string.output_notaddingalias2));
+                } else if(value.startsWith(name + Utils.SPACE)) {
+                    Utils.sendOutput(ThemeEngine.errorColor(), context,
+                            context.getString(R.string.output_notaddingalias1) + Utils.SPACE + name + Utils.SPACE + context.getString(R.string.output_notaddingalias3));
                 } else {
                     aliases.add(new Alias(name, value, parameterPattern));
                 }
             }
         } catch (Exception e) {
-            Tuils.log(e);
+            Utils.log(e);
         }
     }
 
@@ -221,20 +221,20 @@ public class AliasManager {
     public void add(Context context, String name, String value) {
         for(Alias a : aliases) {
             if(name.equals(a.name)) {
-                Tuils.sendOutput(context, R.string.unavailable_name);
+                Utils.sendOutput(context, R.string.unavailable_name);
                 return;
             }
         }
 
         FileOutputStream fos;
         try {
-            fos = new FileOutputStream(new File(Tuils.getFolder(), PATH), true);
-            fos.write((Tuils.NEWLINE + name + "=" + value).getBytes());
+            fos = new FileOutputStream(new File(Utils.getFolder(), PATH), true);
+            fos.write((Utils.NEWLINE + name + "=" + value).getBytes());
             fos.close();
 
             aliases.add(new Alias(name, value, parameterPattern));
         } catch (Exception e) {
-            Tuils.sendOutput(context, e.toString());
+            Utils.sendOutput(context, e.toString());
         }
 
     }
@@ -243,13 +243,13 @@ public class AliasManager {
         reload();
 
         if(!removeAlias(name)) {
-            Tuils.sendOutput(context, R.string.invalid_name);
+            Utils.sendOutput(context, R.string.invalid_name);
             return;
         }
 
         try {
-            File inputFile = new File(Tuils.getFolder(), PATH);
-            File tempFile = new File(Tuils.getFolder(), PATH + "2");
+            File inputFile = new File(Utils.getFolder(), PATH);
+            File tempFile = new File(Utils.getFolder(), PATH + "2");
 
             BufferedReader reader = new BufferedReader(new FileReader(inputFile));
             BufferedWriter writer = new BufferedWriter(new FileWriter(tempFile));
@@ -258,14 +258,14 @@ public class AliasManager {
             String line;
             while((line = reader.readLine()) != null) {
                 if(line.startsWith(prefix)) continue;
-                writer.write(line + Tuils.NEWLINE);
+                writer.write(line + Utils.NEWLINE);
             }
             writer.close();
             reader.close();
 
             tempFile.renameTo(inputFile);
         } catch (Exception e) {
-            Tuils.sendOutput(context, e.toString());
+            Utils.sendOutput(context, e.toString());
         }
     }
 

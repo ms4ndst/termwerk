@@ -3,7 +3,7 @@ package ohi.andre.consolelauncher.commands;
 import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.commands.main.Param;
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 public class Command {
 
@@ -19,7 +19,7 @@ public class Command {
         if(cmd instanceof ParamCommand) {
             if(indexNotFound == 0) {
                 if(mArgs[0].toString().trim().length() == 0) return ((ParamCommand) cmd).onNothingTyped(info);
-                return info.context.getString(R.string.output_invalid_param) + Tuils.SPACE + mArgs[0];
+                return info.context.getString(R.string.output_invalid_param) + Utils.SPACE + mArgs[0];
             }
 
             ParamCommand pCmd = (ParamCommand) cmd;

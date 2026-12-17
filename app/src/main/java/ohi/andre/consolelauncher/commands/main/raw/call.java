@@ -13,7 +13,7 @@ import ohi.andre.consolelauncher.R;
 import ohi.andre.consolelauncher.commands.CommandAbstraction;
 import ohi.andre.consolelauncher.commands.ExecutePack;
 import ohi.andre.consolelauncher.commands.main.MainPack;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.Utils;
 
 public class call implements CommandAbstraction {
 
@@ -30,7 +30,7 @@ public class call implements CommandAbstraction {
         String number = info.getString();
         if(number == null) return pack.context.getString(R.string.invalid_number);
 
-        StringBuilder s = new StringBuilder(Tuils.EMPTYSTRING);
+        StringBuilder s = new StringBuilder(Utils.EMPTYSTRING);
         for(char c : number.toCharArray()) {
             if(c == '#') s.append(Uri.encode("#"));
             else s.append(c);

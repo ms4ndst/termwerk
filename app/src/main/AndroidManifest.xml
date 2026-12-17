@@ -38,7 +38,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK"  />
-    <!-- for tui_notification and enable_music, which are off by default -->
+    <!-- for termwerk_notification and enable_music, which are off by default -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -87,7 +87,7 @@
         android:theme="@style/Custom.Solid">
 
         <provider
-            android:name=".tuils.GenericFileProvider"
+            android:name=".utils.GenericFileProvider"
             android:authorities="${applicationId}.FILE_PROVIDER"
             android:exported="false"
             android:grantUriPermissions="true">
@@ -118,7 +118,7 @@
         </activity>
 
         <receiver
-            android:name=".tuils.stuff.PolicyReceiver"
+            android:name=".utils.stuff.PolicyReceiver"
             android:description="@string/admin_permission"
             android:permission="android.permission.BIND_DEVICE_ADMIN"
             android:exported="true">
@@ -139,7 +139,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Keeps a notification to run the launcher's commands from any app, if the user turns on tui_notification" />
+                android:value="Keeps a notification to run the launcher's commands from any app, if the user turns on termwerk_notification" />
         </service>
         <service
             android:name=".managers.music.MusicService"
@@ -148,9 +148,9 @@
             android:foregroundServiceType="mediaPlayback" />
 
         <activity
-            android:name=".commands.tuixt.TuixtActivity"
+            android:name=".commands.editor.EditorActivity"
             android:excludeFromRecents="true"
-            android:label="@string/tuixt_label"
+            android:label="@string/editor_label"
             android:noHistory="true"
             android:theme="@style/Custom.Solid"
             android:windowSoftInputMode="stateAlwaysVisible|adjustResize"
@@ -238,7 +238,7 @@
         <service android:name=".managers.notifications.NotificationMonitorService" android:exported="false"/>
 
         <activity
-            android:name=".tuils.stuff.FakeLauncherActivity"
+            android:name=".utils.stuff.FakeLauncherActivity"
             android:enabled="false"
             android:exported="false">
             <intent-filter>

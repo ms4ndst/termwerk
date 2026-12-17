@@ -11,7 +11,7 @@ import ohi.andre.consolelauncher.terminal.PickerHost
 import ohi.andre.consolelauncher.theming.KeyboardTheme
 import ohi.andre.consolelauncher.theming.LauncherConfig
 import ohi.andre.consolelauncher.theming.ThemeEngine
-import ohi.andre.consolelauncher.tuils.Tuils
+import ohi.andre.consolelauncher.utils.Utils
 
 /** `theme set gruvbox`, `theme mode light`, … The theme itself lives in [ThemeEngine]. */
 class theme : ParamCommand() {
@@ -81,7 +81,7 @@ class theme : ParamCommand() {
         };
 
         override fun args() = types
-        override fun label() = Tuils.MINUS + name
+        override fun label() = Utils.MINUS + name
         override fun onNotArgEnough(pack: ExecutePack, n: Int): String = pack.context.getString(R.string.help_theme)
         override fun onArgNotFound(pack: ExecutePack, index: Int): String = pack.context.getString(R.string.help_theme)
     }
@@ -145,7 +145,7 @@ class theme : ParamCommand() {
             Thread {
                 val message = change()
                 ThemeEngine.cancelPreview() // in case it couldn't be saved
-                Tuils.sendOutput(pack.context, message)
+                Utils.sendOutput(pack.context, message)
             }.start()
         }
 

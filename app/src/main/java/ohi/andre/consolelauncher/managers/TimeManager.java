@@ -18,8 +18,8 @@ import java.util.regex.Pattern;
 import ohi.andre.consolelauncher.managers.xml.XMLPrefsManager;
 import ohi.andre.consolelauncher.managers.xml.options.Behavior;
 import ohi.andre.consolelauncher.managers.xml.options.Theme;
-import ohi.andre.consolelauncher.tuils.SimpleMutableEntry;
-import ohi.andre.consolelauncher.tuils.Tuils;
+import ohi.andre.consolelauncher.utils.SimpleMutableEntry;
+import ohi.andre.consolelauncher.utils.Utils;
 
 /**
  * Created by francescoandreuzzi on 26/07/2017.
@@ -51,18 +51,18 @@ public class TimeManager {
 
         for(int c = 0; c < dateFormatList.length; c++) {
             try {
-                formats[c] = Tuils.patternNewline.matcher(formats[c]).replaceAll(Tuils.NEWLINE);
+                formats[c] = Utils.patternNewline.matcher(formats[c]).replaceAll(Utils.NEWLINE);
 
                 int color = XMLPrefsManager.getColor(Theme.time_color);
                 Matcher m = colorPattern.matcher(formats[c]);
                 if(m.find()) {
                     color = Color.parseColor(m.group());
-                    formats[c] = m.replaceAll(Tuils.EMPTYSTRING);
+                    formats[c] = m.replaceAll(Utils.EMPTYSTRING);
                 }
 
                 dateFormatList[c] = new SimpleMutableEntry<>(color, new SimpleDateFormat(formats[c]));
             } catch (Exception e) {
-                Tuils.sendOutput(ThemeEngine.errorColor(), context,"Invalid time format: " + formats[c]);
+                Utils.sendOutput(ThemeEngine.errorColor(), context,"Invalid time format: " + formats[c]);
                 dateFormatList[c] = dateFormatList[0];
             }
         }
@@ -108,8 +108,8 @@ public class TimeManager {
         }
 
         if(cs instanceof String) {
-            Tuils.log(Thread.currentThread().getStackTrace());
-            Tuils.log("cant span a string!", cs.toString());
+            Utils.log(Thread.currentThread().getStackTrace());
+            Utils.log("cant span a string!", cs.toString());
         }
 
         Date date = new Date(tm);
@@ -179,7 +179,7 @@ public class TimeManager {
     }
 
     private CharSequence span(Context context, Map.Entry<Integer, SimpleDateFormat> entry, int color, Date date, int size) {
-        if(entry == null) return Tuils.EMPTYSTRING;
+        if(entry == null) return Utils.EMPTYSTRING;
 
         String tf = entry.getValue().format(date);
         int clr = color != TerminalManager.NO_COLOR ? color : entry.getKey();
@@ -188,7 +188,7 @@ public class TimeManager {
         spannableString.setSpan(new ForegroundColorSpan(clr), 0, tf.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
 
         if(size != Integer.MAX_VALUE && context != null) {
-            spannableString.setSpan(new AbsoluteSizeSpan(Tuils.convertSpToPixels(size, context)), 0, tf.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            spannableString.setSpan(new AbsoluteSizeSpan(Utils.convertSpToPixels(size, context)), 0, tf.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
 
         return spannableString;

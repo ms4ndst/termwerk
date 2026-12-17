@@ -512,6 +512,7 @@ internal fun androidx.compose.foundation.layout.RowScope.Key(label: String, desc
 @Composable
 private fun StatusLines(state: TerminalState, style: TerminalStyle) {
     val session = state.status(Place.Session)
+    val start = state.status(Place.Start)
     val main = state.status(Place.Main)
     val more = state.status(Place.More)
     val density = LocalDensity.current
@@ -522,7 +523,7 @@ private fun StatusLines(state: TerminalState, style: TerminalStyle) {
                 StatusItems(more, style, density)
             }
         }
-        if (session.isNotEmpty() || main.isNotEmpty()) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        if (session.isNotEmpty() || start.isNotEmpty() || main.isNotEmpty()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             session.forEach {
                 BasicText(
                     it.toString(),
@@ -530,6 +531,7 @@ private fun StatusLines(state: TerminalState, style: TerminalStyle) {
                     style = style.statusText.copy(color = style.on(style.session), fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
+            Row(Modifier.weight(1f).padding(start = GUTTER, top = 2.dp, bottom = 2.dp)) { StatusItems(start, style, density) }
             Row(Modifier.padding(horizontal = GUTTER, vertical = 2.dp)) { StatusItems(main, style, density) }
         }
     }
@@ -550,5 +552,5 @@ private fun Modifier.fadingEdges(scroll: ScrollState) = graphicsLayer { composit
 @Composable
 private fun StatusItems(items: List<CharSequence>, style: TerminalStyle, density: androidx.compose.ui.unit.Density) = items.forEachIndexed { i, item ->
     if (i > 0) BasicText(" │ ", style = style.statusText.copy(color = style.outline))
-    BasicText(remember(item, density, style) { TerminalText.annotate(item, density, style.recolor) }, style = style.statusText, maxLines = 1, softWrap = false)
+    BasicText(remember(item, density, style) { TerminalText.annotate(item, density, style.recolor) }, style = style.statusText, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
 }

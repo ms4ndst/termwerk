@@ -36,8 +36,8 @@ Please don't send problems with this version there. See [LICENSE](LICENSE) for w
   `thin-still` does both.
 - **Completion** is fuzzy: `gmp` finds Google Maps. Tab takes the first suggestion, shown greyed out behind the cursor when
   it continues what you typed. It also knows theme and font names.
-- **The status line** has the device, battery and time, and above them the other labels you have switched on
-  (`show_ram`, `show_weather`, ...). Their default texts are shortened to fit; a format of your own is used as you wrote it.
+- **The status line** has the network (the WiFi's name, or your operator and 4G or 5G), battery and time, and above them the
+  other labels you have switched on (`show_ram`, `show_weather`, `show_device_name`, `show_unlock_counter`, ...). Their default texts are shortened to fit; a format of your own is used as you wrote it.
 - **Hardware keyboard:** Tab or → completes, ↑ ↓ go through the history, Ctrl+L clears the screen, Ctrl+U the input.
 
 ## Themes

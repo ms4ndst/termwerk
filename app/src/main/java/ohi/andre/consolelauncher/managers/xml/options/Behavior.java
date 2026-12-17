@@ -374,7 +374,7 @@ public enum Behavior implements XMLPrefsSave {
 
         @Override
         public String info() {
-            return "Define the network format";
+            return "Define the network format. %wn is the name of the WiFi, %op the mobile operator and %dt its speed, like 5G";
         }
 
         @Override

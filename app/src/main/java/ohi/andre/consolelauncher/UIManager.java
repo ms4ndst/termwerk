@@ -41,6 +41,7 @@ import java.util.regex.Pattern;
 import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.specific.RedirectCommand;
 import ohi.andre.consolelauncher.managers.HTMLExtractManager;
+import ohi.andre.consolelauncher.managers.MobileNetwork;
 import ohi.andre.consolelauncher.managers.NotesManager;
 import ohi.andre.consolelauncher.managers.Position;
 import ohi.andre.consolelauncher.managers.Places;
@@ -419,6 +420,7 @@ public class UIManager {
     };
 
     private NetworkRunnable networkRunnable;
+    private MobileNetwork mobileNetwork;
     private class NetworkRunnable implements Runnable {
 //        %() -> wifi
 //        %[] -> data
@@ -454,6 +456,7 @@ public class UIManager {
         final Pattern ip4 = Pattern.compile("%ip4", Pattern.CASE_INSENSITIVE | Pattern.LITERAL);
         final Pattern ip6 = Pattern.compile("%ip6", Pattern.CASE_INSENSITIVE | Pattern.LITERAL);
         final Pattern dt = Pattern.compile("%dt", Pattern.CASE_INSENSITIVE | Pattern.LITERAL);
+        final Pattern op = Pattern.compile("%op", Pattern.CASE_INSENSITIVE | Pattern.LITERAL);
 
         Pattern optionalWifi, optionalData, optionalBluetooth;
 
@@ -474,7 +477,7 @@ public class UIManager {
         @Override
         public void run() {
             if (format == null) {
-                format = statusFormat(Behavior.network_info_format, "%(wifi %wn/%[%dt/offline])");
+                format = statusFormat(Behavior.network_info_format, "%(wifi %wn/%[%op %dt/offline])");
                 color = XMLPrefsManager.getColor(Theme.network_info_color);
                 maxDepth = XMLPrefsManager.getInt(Behavior.max_optional_depth);
 
@@ -541,12 +544,10 @@ public class UIManager {
             } catch (Exception e) {
             }
 
-            String mobileType = null;
-            if (mobileOn) {
-                mobileType = Utils.getNetworkType(mContext);
-            } else {
-                mobileType = "unknown";
-            }
+//            it can be switched on without a connection, as in flight mode
+            if (connectivityManager != null && connectivityManager.getActiveNetwork() == null) mobileOn = false;
+
+            mobileNetwork.refresh();
 
 //            bluetooth
             boolean bluetoothOn = mBluetoothAdapter != null && mBluetoothAdapter.isEnabled();
@@ -579,10 +580,13 @@ public class UIManager {
             copy = b4.matcher(copy).replaceAll(bluetoothOn ? TRUE : FALSE);
             copy = ip4.matcher(copy).replaceAll(NetworkUtils.getIPAddress(true));
             copy = ip6.matcher(copy).replaceAll(NetworkUtils.getIPAddress(false));
-            copy = dt.matcher(copy).replaceAll(mobileType);
+            copy = dt.matcher(copy).replaceAll(mobileOn ? mobileNetwork.getGeneration() : Utils.EMPTYSTRING);
+            copy = op.matcher(copy).replaceAll(mobileOn ? Matcher.quoteReplacement(mobileNetwork.getOperator()) : Utils.EMPTYSTRING);
             copy = Utils.patternNewline.matcher(copy).replaceAll(Utils.NEWLINE);
 
-            updateText(Label.network, Utils.span(mContext, copy, color, labelSizes[Label.network.ordinal()]));
+            updateText(Label.network, Utils.span(mContext, copy.trim(), color, labelSizes[Label.network.ordinal()]));
+            if(handler == null) return;
+            handler.removeCallbacks(this);
             handler.postDelayed(this, updateTime);
         }
 
@@ -681,6 +685,7 @@ public class UIManager {
         Place place;
         switch (l) {
             case device: place = Place.Session; break;
+            case network: place = Place.Start; break;
             case battery: case time: place = Place.Main; break;
             case notes: place = Place.Notes; break;
             default: place = Place.More;
@@ -877,6 +882,7 @@ public class UIManager {
 
         if(show[Label.network.ordinal()]) {
             networkRunnable = new NetworkRunnable();
+            mobileNetwork = new MobileNetwork(context, () -> { if(handler != null) handler.post(networkRunnable); });
             handler.post(networkRunnable);
         }
 
@@ -927,9 +933,9 @@ public class UIManager {
             lastUnlocks = new long[times];
             Arrays.fill(lastUnlocks, -1);
 
-            registerLockReceiver();
             handler.post(unlockTimeRunnable);
         }
+        if(show[Label.unlock.ordinal()] || clearOnLock) registerLockReceiver();
 
         mTerminalAdapter = new TerminalManager(context, state, mainPack, executer);
         if(XMLPrefsManager.getBoolean(Suggestions.show_suggestions)) {
@@ -1103,6 +1109,8 @@ public class UIManager {
         if(notesManager != null) notesManager.dispose(mContext);
         LocalBroadcastManager.getInstance(mContext.getApplicationContext()).unregisterReceiver(receiver);
         if(batteryReceiver != null) mContext.unregisterReceiver(batteryReceiver);
+
+        if(mobileNetwork != null) mobileNetwork.stop();
 
         Utils.cancelFont();
 

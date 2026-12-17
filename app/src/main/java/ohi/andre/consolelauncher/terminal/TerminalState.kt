@@ -16,8 +16,8 @@ class Entry(val id: Long, val block: Int, val text: CharSequence, val isCommand:
     val lines = text.count { it == '\n' } + 1
 }
 
-/** Where a piece of information goes. [Main] is the status line, [More] the line above it. */
-enum class Place { Session, Main, More, Notes }
+/** Where a piece of information goes. [Main] is the right side of the status line, [Start] its left side, [More] the line above it. */
+enum class Place { Session, Start, Main, More, Notes }
 
 class StatusItem(val place: Place, val order: Float, val text: CharSequence)
 

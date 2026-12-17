@@ -3,6 +3,8 @@ package ohi.andre.consolelauncher.theming
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.provider.Settings
 import androidx.core.content.FileProvider
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -32,6 +34,7 @@ import java.util.zip.ZipOutputStream
 object KeyboardTheme {
     private const val ID = "ohi.andre.consolelauncher.theme"
     private const val MIME = "application/vnd.florisboard.extension+zip"
+    private const val FLORISBOARD = "dev.patrickgold.florisboard" // and .beta, .debug
     private const val FONT = "fonts/termwerk.ttf"
 
     /** Opens FlorisBoard with the theme. Returns what went wrong, or null. */
@@ -46,9 +49,14 @@ object KeyboardTheme {
         val base = context.assets.open("keyboard/stylesheet.json").use { it.reader().readText() }
         file.outputStream().use { write(it, base, ThemeEngine.currentPalette, colors(context, day), colors(context, night), font(context)) }
         val uri = FileProvider.getUriForFile(context, GenericFileProvider.PROVIDER_NAME, file)
-        context.startActivity(
-            Intent(Intent.ACTION_VIEW).setDataAndType(uri, MIME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        )
+        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, MIME)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // Apps that take any file, like Termux, would make Android ask which one to use.
+        val keyboard = context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            .map { it.activityInfo.packageName }.filter { it.startsWith(FLORISBOARD) }
+        val current = Settings.Secure.getString(context.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/')
+        val target = keyboard.firstOrNull { it == current } ?: keyboard.firstOrNull() ?: throw ActivityNotFoundException()
+        context.startActivity(intent.setPackage(target))
         null
     } catch (e: ActivityNotFoundException) {
         context.getString(R.string.theme_no_keyboard)

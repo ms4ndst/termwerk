@@ -8,6 +8,15 @@ It is an unofficial version of **T-UI** by **Francesco Andreuzzi** from Trieste,
 [original on Google Play](https://play.google.com/store/apps/details?id=ohi.andre.consolelauncher&hl=en).
 Please don't send problems with this version there. See [LICENSE](LICENSE) for what you may do with the code.
 
+<p>
+  <img src="images/keyboard.png" width="24%" alt="fastfetch in the theme Synthwave '84, with FlorisBoard in the same colours and font">
+  <img src="images/themes.png" width="24%" alt="The theme list, with the terminal showing Kanagawa as a preview">
+  <img src="images/weather.png" width="24%" alt="The list of places for the weather, in the theme Ayu">
+  <img src="images/light.png" width="24%" alt="Commands and their output in the light version of Rosé Pine">
+</p>
+
+*The same theme in the terminal and the keyboard · trying out themes · choosing a place for the weather · a light theme*
+
 ## Compatibility
 
 ✅ **Needs Android 12 (API 31) or newer**

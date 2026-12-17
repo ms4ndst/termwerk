@@ -8,6 +8,7 @@ import ohi.andre.consolelauncher.commands.main.Param
 import ohi.andre.consolelauncher.commands.main.specific.ParamCommand
 import ohi.andre.consolelauncher.terminal.Picker
 import ohi.andre.consolelauncher.terminal.PickerHost
+import ohi.andre.consolelauncher.theming.KeyboardTheme
 import ohi.andre.consolelauncher.theming.LauncherConfig
 import ohi.andre.consolelauncher.theming.ThemeEngine
 import ohi.andre.consolelauncher.tuils.Tuils
@@ -44,6 +45,11 @@ class theme : ParamCommand() {
             override fun completions() = listOf("now", "on", "off")
             override fun exec(pack: ExecutePack) = wallpaper(pack, home = false)
         },
+        keyboard(CommandAbstraction.NO_SPACE_STRING) {
+            override fun completions() = listOf("now", "on", "off")
+            override fun exec(pack: ExecutePack) = keyboard(pack, pack.string.orEmpty().lowercase())
+            override fun onNotArgEnough(pack: ExecutePack, n: Int) = keyboard(pack, "now")
+        },
         info {
             override fun exec(pack: ExecutePack): String {
                 val t = ThemeEngine.theme
@@ -53,6 +59,7 @@ class theme : ParamCommand() {
                     "font: ${ThemeEngine.currentFont ?: "termwerk's own"}",
                     "wallpaper: ${onOff(t.matchingWallpaper)}",
                     "lock screen: ${onOff(t.matchingLockScreen)}",
+                    "keyboard: ${onOff(t.matchingKeyboard)}",
                     (if (ThemeEngine.isActive) t.colors else t.custom).takeIf { it.isNotEmpty() }?.entries?.joinToString("\n", "changed colours:\n") { "  ${it.key} ${it.value}" },
                 ).plus(ThemeEngine.errors).joinToString("\n")
             }
@@ -129,7 +136,8 @@ class theme : ParamCommand() {
             val problem = if (ThemeEngine.isActive && ThemeEngine.currentPalette != LauncherConfig.WALLPAPER && (t.matchingWallpaper || t.matchingLockScreen)) {
                 ThemeEngine.applyWallpaper(pack.context, t.matchingWallpaper, t.matchingLockScreen)
             } else null
-            return pack.context.getString(message) + " " + what + problem?.let { "\nwallpaper: $it" }.orEmpty()
+            val keyboard = if (t.matchingKeyboard) KeyboardTheme.send(pack.context) else null
+            return pack.context.getString(message) + " " + what + problem?.let { "\nwallpaper: $it" }.orEmpty() + keyboard?.let { "\nkeyboard: $it" }.orEmpty()
         }
 
         /** Runs [change] like a command: off the main thread, as wallpapers take a while, and printing what it returns. */
@@ -139,6 +147,15 @@ class theme : ParamCommand() {
                 ThemeEngine.cancelPreview() // in case it couldn't be saved
                 Tuils.sendOutput(pack.context, message)
             }.start()
+        }
+
+        private fun keyboard(pack: ExecutePack, choice: String): String {
+            fun save(on: Boolean) = ThemeEngine.update { it.copy(matchingKeyboard = on) }
+            if (choice == "off") return if (save(false)) "off" else pack.context.getString(R.string.theme_unable)
+            if (choice != "on" && choice != "now") return pack.context.getString(R.string.theme_wallpaper_usage)
+            KeyboardTheme.send(pack.context)?.let { return it }
+            if (choice == "on" && !save(true)) return pack.context.getString(R.string.theme_unable)
+            return pack.context.getString(R.string.theme_keyboard_sent)
         }
 
         private fun wallpaper(pack: ExecutePack, home: Boolean): String {

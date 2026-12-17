@@ -49,6 +49,8 @@
     <string name="theme_mode_usage">Use dark, light or system</string>
     <string name="theme_needs_palette">Pick a theme first, e.g. \"theme set gruvbox\"</string>
     <string name="theme_wallpaper_usage">Use on, off or now</string>
+    <string name="theme_keyboard_sent">Tap Import in FlorisBoard. The first time, also choose \"termwerk day\" and \"termwerk night\" at the bottom of the lists in its theme settings</string>
+    <string name="theme_no_keyboard">This needs the keyboard FlorisBoard, which isn\'t installed</string>
     <string name="theme_wallpaper_set">Wallpaper set</string>
     <string name="font_applied">Font applied:</string>
     <string name="font_not_found">Font not found</string>
@@ -309,6 +311,7 @@
         \n-mode [dark|light|system] -> the theme\'s dark or light version
         \n-wallpaper [on|off|now] -> a wallpaper in the theme\'s colours: with every theme, never, or just once
         \n-lockscreen [on|off|now] -> the same for the lock screen
+        \n-keyboard [on|off|now] -> the same for the keyboard FlorisBoard, which asks you to import it
         \n-info -> what\'s in use, and any problems with your theme files
         \n-old -> go back to the theme before this one
         \n\nYour own themes go in the palettes folder, next to config.json</string>

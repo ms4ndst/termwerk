@@ -24,6 +24,8 @@ data class LauncherConfig(val theme: Theme = Theme(), val settings: Map<String, 
         val matchingWallpaper: Boolean = false,
         /** Do the same for the lock screen. */
         val matchingLockScreen: Boolean = false,
+        /** Offer the theme to the keyboard FlorisBoard when it changes. */
+        val matchingKeyboard: Boolean = false,
         /** Single colours that override the palette's, by the names `config ls theme` and `config ls suggestions` show. */
         val colors: Map<String, String> = emptyMap(),
         /** The colours of the palette "custom"; those that aren't here are the original ones. */

@@ -44,6 +44,7 @@ Twenty-one themes with their own monospace fonts, most with a dark and a light v
 | `theme set wallpaper` | colours from your wallpaper (Material You) |
 | `theme set custom` | your own colours, one by one; those from an older version's `theme.xml` end up here |
 | `theme wallpaper now\|on\|off` | a matching wallpaper; `theme lockscreen` does the same for the lock screen |
+| `theme keyboard now\|on\|off` | the same colours and font for the keyboard [FlorisBoard](https://florisboard.org) 0.5 or newer. It asks you to import them; the first time, also choose "termwerk day" and "termwerk night" in its theme settings |
 | `theme old`, `theme info` | go back one theme; what's in use and any mistakes in your files |
 | `font`, `font list`, `font set fira code` | the same for fonts: try them out, list them, use another font; `font set theme` goes back to the theme's own |
 

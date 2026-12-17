@@ -173,6 +173,7 @@ keytool -genkeypair -v -keystore release.keystore -alias termwerk -keyalg RSA -k
 
 `tools/change_signing_password.sh` changes the password of a key you have and updates `keystore.properties`. The key stays
 the same, so phones keep accepting updates. Keep a copy of both files somewhere safe: without them you can't update the app.
+If only `keystore.properties` is lost, `tools/restore_signing_settings.sh` makes it again from the key and its password.
 
 ## Official links from the original project by  **[fandreuz](mailto:andreuzzi.francesco@gmail.com)**
 

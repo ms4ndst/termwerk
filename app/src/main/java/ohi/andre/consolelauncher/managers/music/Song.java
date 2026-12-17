@@ -25,6 +25,7 @@ public class Song implements StringableObject  {
         name = name.substring(0,dot);
 
         this.title = name;
+        this.lowercaseTitle = name.toLowerCase();
         this.path = file.getAbsolutePath();
         this.id = -1;
     }

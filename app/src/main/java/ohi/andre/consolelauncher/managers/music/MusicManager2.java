@@ -1,5 +1,6 @@
 package ohi.andre.consolelauncher.managers.music;
 
+import android.Manifest;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -33,11 +34,14 @@ public class MusicManager2 implements MediaController.MediaPlayerControl {
 
     public static final String[] MUSIC_EXTENSIONS = {".mp3", ".wav", ".ogg", ".flac"};
 
+    public static final String PERMISSION = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ?
+            Manifest.permission.READ_MEDIA_AUDIO : Manifest.permission.READ_EXTERNAL_STORAGE;
+
     final int WAITING_NEXT = 10, WAITING_PREVIOUS = 11, WAITING_PLAY = 12, WAITING_LISTEN = 13;
 
     Context mContext;
 
-    List<Song> songs;
+    final List<Song> songs = new ArrayList<>();
 
     MusicService musicSrv;
     boolean musicBound=false;
@@ -181,8 +185,7 @@ public class MusicManager2 implements MediaController.MediaPlayerControl {
             @Override
             public void run() {
                 try {
-                    if(songs == null) songs = new ArrayList<>();
-                    else songs.clear();
+                    songs.clear();
 
                     if(XMLPrefsManager.getBoolean(Behavior.songs_from_mediastore)) {
                         ContentResolver musicResolver = mContext.getContentResolver();
@@ -216,9 +219,7 @@ public class MusicManager2 implements MediaController.MediaPlayerControl {
                     Tuils.toFile(e);
                 }
 
-                synchronized (songs) {
-                    songs.notify();
-                }
+                if(XMLPrefsManager.getBoolean(Behavior.random_play)) Collections.shuffle(songs);
             }
         };
         loader.start();
@@ -233,11 +234,9 @@ public class MusicManager2 implements MediaController.MediaPlayerControl {
             musicSrv.setShuffle(XMLPrefsManager.getBoolean(Behavior.random_play));
 
             if(loader.isAlive()) {
-                synchronized (songs) {
-                    try {
-                        songs.wait();
-                    } catch (InterruptedException e) {}
-                }
+                try {
+                    loader.join();
+                } catch (InterruptedException e) {}
             }
 
             musicSrv.setList(songs);

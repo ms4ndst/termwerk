@@ -1,6 +1,8 @@
 package ohi.andre.consolelauncher.managers.music;
 
 import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.ContentUris;
@@ -10,7 +12,6 @@ import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Binder;
-import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
 import androidx.core.app.NotificationCompat;
@@ -32,6 +33,7 @@ public class MusicService extends Service implements
         MediaPlayer.OnCompletionListener {
 
     public static final int NOTIFY_ID=100001;
+    private static final String CHANNEL_ID = "music";
 
     private MediaPlayer player;
     private List<Song> songs;
@@ -55,22 +57,16 @@ public class MusicService extends Service implements
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if(System.currentTimeMillis() - lastNotificationChange < 500 || songTitle == null || songTitle.length() == 0) return super.onStartCommand(intent, flags, startId);
+        if(System.currentTimeMillis() - lastNotificationChange >= 500) showNotification();
 
-        lastNotificationChange = System.currentTimeMillis();
-        startForeground(NOTIFY_ID, buildNotification(this.getApplicationContext(), songTitle));
-
-        return super.onStartCommand(intent, flags, startId);
+//        the launcher starts it again; alone it has no songs
+        return START_NOT_STICKY;
     }
 
     @Override
     public void onPrepared(MediaPlayer mp) {
-        if(songTitle == null || songTitle.length() == 0) return;
-
-        lastNotificationChange = System.currentTimeMillis();
-
         mp.start();
-        startForeground(NOTIFY_ID, buildNotification(this.getApplicationContext(), songTitle));
+        showNotification();
     }
 
     public void initMusicPlayer(){
@@ -103,6 +99,8 @@ public class MusicService extends Service implements
     }
 
     public String playSong(){
+        if(songs.size() == 0) return getString(R.string.no_songs);
+
         try {
             player.reset();
         } catch (Exception e) {
@@ -112,6 +110,7 @@ public class MusicService extends Service implements
 
         Song playSong = songs.get(songPosn);
 
+        songTitle = playSong.getTitle();
         long id = playSong.getID();
         if(id == -1) {
             String path = playSong.getPath();
@@ -123,7 +122,6 @@ public class MusicService extends Service implements
                 return null;
             }
         } else {
-            songTitle=playSong.getTitle();
             long currSong = playSong.getID();
             Uri trackUri = ContentUris.withAppendedId(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, currSong);
             try {
@@ -158,40 +156,44 @@ public class MusicService extends Service implements
         return false;
     }
 
-    public static Notification buildNotification(Context context, String songTitle) {
-        Intent notIntent = new Intent(context, LauncherActivity.class);
-        PendingIntent pendInt = PendingIntent.getActivity(context, 0, notIntent, PendingIntent.FLAG_UPDATE_CURRENT);
+    private void showNotification() {
+        if(songTitle == null || songTitle.length() == 0) return;
 
-        Notification not;
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context);
-        builder.setContentIntent(pendInt)
+        lastNotificationChange = System.currentTimeMillis();
+        try {
+            startForeground(NOTIFY_ID, buildNotification(getApplicationContext(), songTitle, player.isPlaying()));
+        } catch (RuntimeException e) {
+//            Android can refuse, or the player is gone
+            Tuils.log(e);
+        }
+    }
+
+    public static Notification buildNotification(Context context, String songTitle, boolean playing) {
+        NotificationChannel channel = new NotificationChannel(CHANNEL_ID, context.getString(R.string.music_channel), NotificationManager.IMPORTANCE_LOW);
+        context.getSystemService(NotificationManager.class).createNotificationChannel(channel);
+
+        Intent notIntent = new Intent(context, LauncherActivity.class);
+        PendingIntent pendInt = PendingIntent.getActivity(context, 0, notIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        String label = "cmd";
+        RemoteInput remoteInput = new RemoteInput.Builder(PrivateIOReceiver.TEXT)
+                .setLabel(label)
+                .build();
+
+//        Mutable, because Android puts what's typed in it. That needs a receiver that can't be someone else's.
+        Intent i = new Intent(PublicIOReceiver.ACTION_CMD).setPackage(context.getPackageName());
+        i.putExtra(MainManager.MUSIC_SERVICE, true);
+        PendingIntent typed = PendingIntent.getBroadcast(context.getApplicationContext(), 10, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+
+        return new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setContentIntent(pendInt)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setTicker(songTitle)
                 .setOngoing(true)
-                .setContentTitle("Playing")
-                .setContentText(songTitle);
-
-        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            String label = "cmd";
-            RemoteInput remoteInput = new RemoteInput.Builder(PrivateIOReceiver.TEXT)
-                    .setLabel(label)
-                    .build();
-
-            Intent i = new Intent(PublicIOReceiver.ACTION_CMD);
-            i.putExtra(MainManager.MUSIC_SERVICE, true);
-
-            NotificationCompat.Action action = new NotificationCompat.Action.Builder(R.drawable.ic_notification, label,
-                    PendingIntent.getBroadcast(context.getApplicationContext(), 10, i, PendingIntent.FLAG_UPDATE_CURRENT))
-                    .addRemoteInput(remoteInput)
-                    .build();
-
-            builder.addAction(action);
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN) not = builder.build();
-        else not = builder.build();
-
-        return not;
+                .setContentTitle(context.getString(playing ? R.string.music_playing : R.string.music_paused))
+                .setContentText(songTitle)
+                .addAction(new NotificationCompat.Action.Builder(R.drawable.ic_notification, label, typed).addRemoteInput(remoteInput).build())
+                .build();
     }
 
     public int getPosn(){
@@ -208,6 +210,7 @@ public class MusicService extends Service implements
 
     public void pausePlayer(){
         player.pause();
+        showNotification();
     }
 
     public void stop() {
@@ -224,6 +227,7 @@ public class MusicService extends Service implements
 
     public void playPlayer() {
         player.start();
+        showNotification();
     }
 
     public void seek(int posn){
@@ -267,7 +271,6 @@ public class MusicService extends Service implements
         super.onDestroy();
 
         player.release();
-        songs.clear();
 
         stopForeground(true);
     }

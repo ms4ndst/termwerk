@@ -414,4 +414,7 @@
         \n$ open [pathToFile]
     </string>
 
+    <string name="music_channel">Music player</string>
+    <string name="music_playing">Playing</string>
+    <string name="music_paused">Paused</string>
 </resources>

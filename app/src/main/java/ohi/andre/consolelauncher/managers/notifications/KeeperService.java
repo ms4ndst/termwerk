@@ -153,7 +153,10 @@ public class KeeperService extends Service {
             startMain.addCategory(Intent.CATEGORY_HOME);
             startMain.setClass(c, LauncherActivity.class); // also when another app is the home screen
             startMain.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if(clickCmd != null && clickCmd.length() > 0) startMain.putExtra(PrivateIOReceiver.TEXT, clickCmd);
+            if(clickCmd != null && clickCmd.length() > 0) {
+                startMain.putExtra(PrivateIOReceiver.TEXT, clickCmd);
+                startMain.putExtra(LauncherActivity.OWN_INTENT, LauncherActivity.OWN_INTENT_KEY);
+            }
 
             pendingIntent = PendingIntent.getActivity(c, 0, startMain, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         } else if(clickCmd != null && clickCmd.length() > 0) {

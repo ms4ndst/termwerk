@@ -25,6 +25,8 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Toast;
 
+import java.util.ArrayList;
+import java.util.UUID;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -38,6 +40,7 @@ import ohi.andre.consolelauncher.managers.RegexManager;
 import ohi.andre.consolelauncher.managers.TerminalManager;
 import ohi.andre.consolelauncher.managers.TimeManager;
 import ohi.andre.consolelauncher.managers.TuiLocationManager;
+import ohi.andre.consolelauncher.managers.music.MusicManager2;
 import ohi.andre.consolelauncher.managers.notifications.KeeperService;
 import ohi.andre.consolelauncher.managers.notifications.NotificationManager;
 import ohi.andre.consolelauncher.managers.notifications.NotificationMonitorService;
@@ -68,6 +71,10 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
     public static final int COMMAND_SUGGESTION_REQUEST_PERMISSION = 12;
     public static final int LOCATION_REQUEST_PERMISSION = 13;
     public static final int NOTIFICATION_REQUEST_PERMISSION = 14;
+
+//    Every app can open the launcher. A command that comes along is only run with this key, which they can't know.
+    public static final String OWN_INTENT = BuildConfig.APPLICATION_ID + ".own_intent";
+    public static final String OWN_INTENT_KEY = UUID.randomUUID().toString();
 
     public static final int TUIXT_REQUEST = 10;
 
@@ -259,15 +266,18 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
         if (showNotification) {
             keeperIntent.putExtra(KeeperService.PATH_KEY, XMLPrefsManager.get(Behavior.home_path));
             startService(keeperIntent);
-
-            if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_REQUEST_PERMISSION);
-            }
         } else {
             try {
                 stopService(keeperIntent);
             } catch (Exception e) {}
         }
+
+        boolean music = XMLPrefsManager.getBoolean(Behavior.enable_music);
+        List<String> missing = new ArrayList<>();
+        if(music) missing.add(MusicManager2.PERMISSION);
+        if((music || showNotification) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) missing.add(Manifest.permission.POST_NOTIFICATIONS);
+        missing.removeIf(p -> checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED);
+        if(!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), NOTIFICATION_REQUEST_PERMISSION);
 
         boolean fullscreen = XMLPrefsManager.getBoolean(Ui.fullscreen);
         if(fullscreen) {
@@ -630,9 +640,16 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
                     }
                     break;
                 case NOTIFICATION_REQUEST_PERMISSION:
-//                    Android dropped the first one, show it now
-                    if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                        startService(new Intent(this, KeeperService.class).putExtra(KeeperService.PATH_KEY, XMLPrefsManager.get(Behavior.home_path)));
+                    for(int c = 0; c < grantResults.length; c++) {
+                        if(grantResults[c] != PackageManager.PERMISSION_GRANTED) continue;
+
+                        if(permissions[c].equals(MusicManager2.PERMISSION)) {
+                            MusicManager2 player = main.getMainPack().player;
+                            if(player != null) player.updateSongs();
+                        } else if(XMLPrefsManager.getBoolean(Behavior.tui_notification)) {
+//                            Android dropped the first one, show it now
+                            startService(new Intent(this, KeeperService.class).putExtra(KeeperService.PATH_KEY, XMLPrefsManager.get(Behavior.home_path)));
+                        }
                     }
                     break;
                 case LOCATION_REQUEST_PERMISSION:
@@ -654,7 +671,7 @@ public class LauncherActivity extends AppCompatActivity implements Reloadable, P
         if(ui != null) ui.closePicker();
 
         String cmd = intent.getStringExtra(PrivateIOReceiver.TEXT);
-        if(cmd != null) {
+        if(cmd != null && OWN_INTENT_KEY.equals(intent.getStringExtra(OWN_INTENT))) {
             Intent i = new Intent(MainManager.ACTION_EXEC);
             i.putExtra(MainManager.CMD_COUNT, MainManager.commandCount);
             i.putExtra(MainManager.CMD, cmd);

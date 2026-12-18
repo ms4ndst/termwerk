@@ -32,8 +32,8 @@ android {
         applicationId "ohi.andre.consolelauncher"
         minSdk = libs.versions.minSdk.get().toInteger()
         targetSdk = libs.versions.targetSdk.get().toInteger()
-        versionName "v7.2"
-        versionCode 212
+        versionName "v7.3"
+        versionCode 213
     }
     buildTypes {
         debug {

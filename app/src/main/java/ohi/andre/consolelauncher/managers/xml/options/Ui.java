@@ -652,6 +652,22 @@ public enum Ui implements XMLPrefsSave {
             return XMLPrefsSave.INTEGER;
         }
     },
+    show_alarm {
+        @Override
+        public String defaultValue() {
+            return "true";
+        }
+
+        @Override
+        public String info() {
+            return "If true, the status line shows the next alarm, when there's one within a week";
+        }
+
+        @Override
+        public String type() {
+            return XMLPrefsSave.BOOLEAN;
+        }
+    },
     show_weather {
         @Override
         public String defaultValue() {

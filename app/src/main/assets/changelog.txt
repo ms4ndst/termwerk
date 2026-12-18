@@ -8,6 +8,7 @@ New
   - weather: for the whole world. Choose the place from a list, type
     any name, or use your own location
   - cursor_style: blinking or still, block or line
+  - The status line shows your network and your next alarm
   - Settings are in one file, config.json
 
 Changed

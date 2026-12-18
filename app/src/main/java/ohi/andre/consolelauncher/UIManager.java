@@ -3,6 +3,7 @@ package ohi.andre.consolelauncher;
 import ohi.andre.consolelauncher.theming.ThemeEngine;
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.AlarmManager;
 import android.app.KeyguardManager;
 import android.app.admin.DevicePolicyManager;
 import android.bluetooth.BluetoothAdapter;
@@ -33,6 +34,7 @@ import java.io.FileOutputStream;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -42,6 +44,7 @@ import ohi.andre.consolelauncher.commands.main.MainPack;
 import ohi.andre.consolelauncher.commands.main.specific.RedirectCommand;
 import ohi.andre.consolelauncher.managers.HTMLExtractManager;
 import ohi.andre.consolelauncher.managers.MobileNetwork;
+import ohi.andre.consolelauncher.managers.NextAlarm;
 import ohi.andre.consolelauncher.managers.NotesManager;
 import ohi.andre.consolelauncher.managers.Position;
 import ohi.andre.consolelauncher.managers.Places;
@@ -99,7 +102,8 @@ public class UIManager {
         network,
         notes,
         weather,
-        unlock
+        unlock,
+        alarm
     }
 
     private final int RAM_DELAY = 3000;
@@ -337,6 +341,23 @@ public class UIManager {
         }
     };
 
+    private final SimpleDateFormat STATUS_TIME = new SimpleDateFormat("d MMM HH:mm");
+
+    private AlarmRunnable alarmRunnable;
+    private BroadcastReceiver alarmReceiver;
+//    the next alarm, which is told when it changes, but "Fri 06:30" also has to become "06:30"
+    private class AlarmRunnable implements Runnable {
+        @Override
+        public void run() {
+            AlarmManager.AlarmClockInfo next = ((AlarmManager) mContext.getSystemService(Context.ALARM_SERVICE)).getNextAlarmClock();
+            String text = NextAlarm.text(next == null ? null : next.getTriggerTime(), System.currentTimeMillis(), android.text.format.DateFormat.is24HourFormat(mContext));
+            updateText(Label.alarm, Utils.span(mContext, text, XMLPrefsManager.getColor(Theme.time_color), labelSizes[Label.alarm.ordinal()]));
+            if(handler == null) return;
+            handler.removeCallbacks(this);
+            handler.postDelayed(this, 60 * 1000);
+        }
+    }
+
     private TimeRunnable timeRunnable;
     private class TimeRunnable implements Runnable {
 
@@ -348,7 +369,11 @@ public class UIManager {
                 active = true;
             }
 
-            updateText(Label.time, TimeManager.instance.getCharSequence(mContext, labelSizes[Label.time.ordinal()], "%t0"));
+//            the year and the seconds don't fit beside everything else
+            CharSequence time = XMLPrefsManager.get(Behavior.time_format).equals(Behavior.time_format.defaultValue())
+                    ? Utils.span(mContext, STATUS_TIME.format(new java.util.Date()), XMLPrefsManager.getColor(Theme.time_color), labelSizes[Label.time.ordinal()])
+                    : TimeManager.instance.getCharSequence(mContext, labelSizes[Label.time.ordinal()], "%t0");
+            updateText(Label.time, time);
             handler.postDelayed(this, TIME_DELAY);
         }
     };
@@ -686,7 +711,7 @@ public class UIManager {
         switch (l) {
             case device: place = Place.Session; break;
             case network: place = Place.Start; break;
-            case battery: case time: place = Place.Main; break;
+            case alarm: case battery: case time: place = Place.Main; break;
             case notes: place = Place.Notes; break;
             default: place = Place.More;
         }
@@ -802,6 +827,7 @@ public class UIManager {
         rootView.setPadding(Utils.mmToPx(metrics, displayMargins[0]), Utils.mmToPx(metrics, displayMargins[1]), Utils.mmToPx(metrics, displayMargins[2]), Utils.mmToPx(metrics, displayMargins[3]));
 
         labelSizes[Label.time.ordinal()] = XMLPrefsManager.getInt(Ui.time_size);
+        labelSizes[Label.alarm.ordinal()] = labelSizes[Label.time.ordinal()];
         labelSizes[Label.ram.ordinal()] = XMLPrefsManager.getInt(Ui.ram_size);
         labelSizes[Label.battery.ordinal()] = XMLPrefsManager.getInt(Ui.battery_size);
         labelSizes[Label.storage.ordinal()] = XMLPrefsManager.getInt(Ui.storage_size);
@@ -816,6 +842,7 @@ public class UIManager {
         show[Label.ram.ordinal()] = XMLPrefsManager.getBoolean(Ui.show_ram);
         show[Label.device.ordinal()] = XMLPrefsManager.getBoolean(Ui.show_device_name);
         show[Label.time.ordinal()] = XMLPrefsManager.getBoolean(Ui.show_time);
+        show[Label.alarm.ordinal()] = XMLPrefsManager.getBoolean(Ui.show_alarm);
         show[Label.battery.ordinal()] = XMLPrefsManager.getBoolean(Ui.show_battery);
         show[Label.network.ordinal()] = XMLPrefsManager.getBoolean(Ui.show_network_info);
         show[Label.storage.ordinal()] = XMLPrefsManager.getBoolean(Ui.show_storage_info);
@@ -862,6 +889,20 @@ public class UIManager {
             deviceFormat = Utils.patternNewline.matcher(deviceFormat).replaceAll(Matcher.quoteReplacement(Utils.NEWLINE));
 
             updateText(Label.device, Utils.span(mContext, deviceFormat, XMLPrefsManager.getColor(Theme.device_color), labelSizes[Label.device.ordinal()]));
+        }
+
+//        before the battery
+        labelIndexes[Label.alarm.ordinal()] = labelIndexes[Label.battery.ordinal()] - 0.5f;
+        if(show[Label.alarm.ordinal()]) {
+            alarmRunnable = new AlarmRunnable();
+            alarmReceiver = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context c, Intent intent) {
+                    if(handler != null) handler.post(alarmRunnable);
+                }
+            };
+            androidx.core.content.ContextCompat.registerReceiver(context, alarmReceiver, new IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED), androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+            handler.post(alarmRunnable);
         }
 
         if(show[Label.time.ordinal()]) {
@@ -1109,6 +1150,7 @@ public class UIManager {
         if(notesManager != null) notesManager.dispose(mContext);
         LocalBroadcastManager.getInstance(mContext.getApplicationContext()).unregisterReceiver(receiver);
         if(batteryReceiver != null) mContext.unregisterReceiver(batteryReceiver);
+        if(alarmReceiver != null) mContext.unregisterReceiver(alarmReceiver);
 
         if(mobileNetwork != null) mobileNetwork.stop();
 

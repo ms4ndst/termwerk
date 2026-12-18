@@ -33,6 +33,8 @@ app/app.iml
 *.jks
 
 *.md
+!README.md
+!CHANGELOG.md
 
 # Needed to build from a fresh clone
 !gradle.properties
